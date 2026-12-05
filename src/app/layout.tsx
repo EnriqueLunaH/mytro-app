@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className="light" data-theme="light">
+    <html lang="es" className="dark" data-theme="dark">
       <body className={`${geistSans.variable} ${geistMono.variable} bg-background text-foreground antialiased`}>{children}</body>
     </html>
   );

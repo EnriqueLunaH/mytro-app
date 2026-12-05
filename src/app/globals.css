@@ -1,15 +1,55 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
-/* Tema "libro contable": acento verde sobrio, poco radio, sombras planas. */
-@layer theme {
-  :root,
-  [data-theme="light"] {
-    --accent: oklch(0.45 0.09 160);
-    --accent-foreground: oklch(0.99 0 0);
-    --background: oklch(0.975 0.004 90);
-    --radius: 0.5rem;
-  }
+/*
+ * Tema "Obsidiana y oro" (oscuro por defecto).
+ * Neutros grafito cálidos + dorado como acento. Sin verde, azul, morado ni naranja:
+ *  - acento / éxito: dorado y champán (tono 88–95)
+ *  - advertencia:    amarillo limón   (tono 105)
+ *  - peligro:        carmesí          (tono 22)
+ * Se declara fuera de @layer para que gane sobre las variables base de HeroUI.
+ */
+:root,
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --radius: 0.5rem;
+
+  /* Neutros */
+  --background: oklch(0.15 0.004 90);
+  --foreground: oklch(0.95 0.008 90);
+  --surface: oklch(0.2 0.005 90);
+  --surface-foreground: var(--foreground);
+  --surface-secondary: oklch(0.235 0.006 90);
+  --surface-secondary-foreground: var(--foreground);
+  --surface-tertiary: oklch(0.265 0.007 90);
+  --surface-tertiary-foreground: var(--foreground);
+  --overlay: oklch(0.22 0.005 90);
+  --overlay-foreground: var(--foreground);
+  --muted: oklch(0.7 0.012 90);
+  --default: oklch(0.28 0.006 90);
+  --default-foreground: var(--foreground);
+  --segment: oklch(0.33 0.008 90);
+  --segment-foreground: var(--foreground);
+  --field-background: oklch(0.2 0.005 90);
+  --field-foreground: var(--foreground);
+  --field-placeholder: var(--muted);
+  --border: oklch(0.3 0.008 90);
+  --separator: oklch(0.27 0.006 90);
+
+  /* Acento: dorado */
+  --accent: oklch(0.82 0.12 88);
+  --accent-foreground: oklch(0.18 0.02 88);
+  --focus: var(--accent);
+  --link: var(--accent);
+
+  /* Estados */
+  --success: oklch(0.86 0.07 95);
+  --success-foreground: oklch(0.18 0.02 95);
+  --warning: oklch(0.9 0.15 105);
+  --warning-foreground: oklch(0.2 0.03 105);
+  --danger: oklch(0.64 0.21 22);
+  --danger-foreground: oklch(0.98 0.005 22);
 }
 
 @theme inline {
