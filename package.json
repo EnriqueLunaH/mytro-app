@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "sample": "tsx scripts/write-sample.ts",
-    "eval": "tsx scripts/eval.ts"
+    "eval": "tsx scripts/eval.ts",
+    "eval:check": "tsx scripts/eval.ts --check"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

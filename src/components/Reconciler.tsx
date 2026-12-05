@@ -8,7 +8,7 @@ import type { Finding, ReconciliationResult, TraceEvent } from "@/lib/types";
 interface SavedEval {
   fecha: string;
   dataset: { cfdi: number; movimientos: number; conciliacionesEsperadas: number; hallazgosEsperados: number };
-  runs: { modo: string; descripcion: string; modelo: string | null; ms: number; tokens?: { input: number; output: number }; reporte: EvalReport }[];
+  runs: { modo: string; descripcion: string; modelo: string | null; fecha?: string; ms: number; tokens?: { input: number; output: number }; costoUsd?: number; reporte: EvalReport }[];
 }
 
 type Status = { kind: "idle" } | { kind: "loading"; label: string } | { kind: "error"; message: string; trace?: TraceEvent[] } | { kind: "done"; result: ReconciliationResult; evalReport?: EvalReport };
@@ -40,8 +40,9 @@ export default function Reconciler({ savedEval }: { savedEval: SavedEval }) {
     setStatus({ kind: "loading", label });
     try {
       const res = await fetch("/api/reconcile", { method: "POST", ...init });
-      const data = await res.json();
-      if (!res.ok) setStatus({ kind: "error", message: data.error ?? `Error ${res.status}`, trace: data.trace });
+      // Si la plataforma corta la función (504) la respuesta no es JSON: mostramos el código.
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) setStatus({ kind: "error", message: data.error ?? `El servidor respondió ${res.status}. Intenta de nuevo o usa el CSV.`, trace: data.trace });
       else setStatus({ kind: "done", result: data.result, evalReport: data.eval });
     } catch {
       setStatus({ kind: "error", message: "No se pudo contactar al servidor." });
@@ -458,7 +459,9 @@ function EvalTable({ savedEval }: { savedEval: SavedEval }) {
               <Table.Column className="text-right">Conciliación P / R</Table.Column>
               <Table.Column className="text-right">Hallazgos P / R</Table.Column>
               <Table.Column className="text-right">A revisión</Table.Column>
+              <Table.Column className="text-right">IDs inventados</Table.Column>
               <Table.Column className="text-right">Tiempo</Table.Column>
+              <Table.Column className="text-right">Costo</Table.Column>
             </Table.Header>
             <Table.Body>
               {savedEval.runs.map((r) => (
@@ -474,14 +477,19 @@ function EvalTable({ savedEval }: { savedEval: SavedEval }) {
                     {pct(r.reporte.hallazgos.precision)} / {pct(r.reporte.hallazgos.recall)}
                   </Table.Cell>
                   <Table.Cell className="num text-right">{r.reporte.enRevision}</Table.Cell>
-                  <Table.Cell className="num text-right">{r.ms} ms</Table.Cell>
+                  <Table.Cell className="num text-right">{r.reporte.idsInventados ?? 0}</Table.Cell>
+                  <Table.Cell className="num text-right">{r.ms.toLocaleString("es-MX")} ms</Table.Cell>
+                  <Table.Cell className="num text-right">{r.costoUsd != null ? `US$${r.costoUsd.toFixed(4)}` : "—"}</Table.Cell>
                 </Table.Row>
               ))}
             </Table.Body>
           </Table.Content>
         </Table.ScrollContainer>
       </Table>
-      <p className="text-xs text-muted">P = precisión (de lo que el sistema afirmó, cuánto es correcto). R = cobertura (de lo que debía encontrar, cuánto encontró).</p>
+      <p className="text-xs text-muted">
+        P = precisión (de lo que el sistema afirmó, cuánto es correcto). R = cobertura (de lo que debía encontrar, cuánto encontró). IDs inventados = referencias a CFDI o
+        movimientos que no existen. Costo estimado con precios de lista.
+      </p>
     </section>
   );
 }

@@ -18,8 +18,8 @@ Cada mes, millones de freelancers y pymes en México tienen que **cuadrar sus fa
 | Criterio (peso) | Cómo lo atacamos |
 |---|---|
 | **Arquitectura técnica (35 %)** | Sistema multiagente **híbrido**: código determinista donde se necesita exactitud (leer XML, sumar montos, reglas fiscales) y LLM solo donde aporta (leer estados de cuenta desordenados, desempatar coincidencias ambiguas, explicar hallazgos). Salidas estructuradas validadas con esquemas, umbrales de confianza, manejo de errores y una traza visible de cada paso de cada agente. |
-| **Innovación y originalidad (25 %)** | No es "chatea con tu PDF". Casi nadie en un hackathon global va a atacar la facturación electrónica mexicana. La idea de usar los CFDI como **verdad exacta** para **medir** la precisión del agente es poco común. |
-| **Utilidad real y escalabilidad (25 %)** | Ataca un flujo de trabajo concreto y recurrente (cierre mensual) con un usuario claro (freelancer, pyme, despacho contable). El mismo patrón sirve para cualquier país con facturación electrónica (Brasil, Chile, Colombia, India, la UE con e-invoicing). |
+| **Innovación y originalidad (25 %)** | No es "chatea con tu PDF". Casi nadie en un hackathon global va a atacar la facturación electrónica mexicana. La idea de usar los CFDI como **verdad exacta** para **medir** la precisión del agente es poco común. Y lo demostramos con una **ablación**: el mismo problema resuelto por un solo prompt "wrapper" contra nuestro diseño híbrido, medidos con la misma respuesta correcta. |
+| **Utilidad real y escalabilidad (25 %)** | Ataca un flujo de trabajo concreto y recurrente (cierre mensual) con un usuario claro (freelancer, pyme, despacho contable). El mismo patrón sirve para cualquier país con facturación electrónica (Brasil, Chile, Colombia, India, la UE con e-invoicing). La IA se llama solo para lo ambiguo, así que el costo no crece con cada fila: casi todo se concilia con reglas. |
 | **Ejecución y demo (15 %)** | Demo de 3 minutos muy visual: subes archivos → ves a los agentes trabajar → reporte con alertas. Botón "probar con datos de ejemplo" para que el juez la use sin registrarse. |
 
 ## 3. La ventaja que pocos tendrán: precisión medible
@@ -30,6 +30,16 @@ Un CFDI es un XML con datos exactos (monto, fecha, RFC, UUID). Eso nos permite:
 3. Mostrar esas métricas en la app y en el README.
 
 Los jueces son ingenieros; un número medido y reproducible pesa más que cualquier afirmación. **Regla de oro:** solo publicamos métricas que salgan de correr el código (las reglas descalifican por inventar resultados).
+
+### La ablación: ¿por qué no le damos todo a Claude y ya?
+
+Es la primera pregunta que hará un juez. `npm run eval` la responde con datos: además de nuestros modos, corre un **baseline "solo LLM"** ([`src/lib/baseline.ts`](src/lib/baseline.ts)), que es lo que haría un wrapper genérico: un solo prompt con los XML crudos y los movimientos, el mismo catálogo de hallazgos que usa el Auditor, salida JSON con esquema y **ninguna** regla ni verificación. Se mide con la misma respuesta correcta y la tabla muestra, por modo:
+
+- precisión y cobertura de conciliaciones y de hallazgos;
+- **IDs inventados**: referencias a CFDI o movimientos que no existen (alucinaciones);
+- tiempo y costo estimado.
+
+La hipótesis que queremos demostrar (o corregir si los números dicen otra cosa): el híbrido nunca afirma algo falso y cuesta una fracción, porque la IA solo ve los casos ambiguos. Ese contraste es el corazón del pitch.
 
 ## 4. Arquitectura en una vista
 
@@ -48,6 +58,20 @@ Los jueces son ingenieros; un número medido y reproducible pesa más que cualqu
 | Conciliador | Empareja facturas ↔ movimientos por monto, fecha y RFC/nombre; desempata con LLM | Híbrido |
 | Auditor | Marca problemas: PPD sin complemento, gasto sin factura, factura sin pago, cancelada, RFC distinto | Reglas (+ LLM para explicar) |
 | Cola de revisión | Lo que sale con baja confianza va a un humano en vez de adivinar | — |
+| Orquestador | Reparte un **plazo de tiempo** entre los agentes, aplica la cuota de IA y deja avisos en la traza | No |
+
+### Cómo falla con gracia
+
+| Falla | Qué pasa | Dónde |
+|---|---|---|
+| La API de Claude no responde, da 429 o 5xx | El SDK reintenta con backoff; si se agota, los empates van a revisión humana y el resto del reporte sale igual | `llm.ts` (`guarded`), `reconcile.ts` |
+| Una llamada tardaría más que el límite de la función (120 s) | Plazo compartido por petición: cada llamada usa solo el tiempo que queda; la autocorrección del extractor se salta si no hay tiempo | `deadline.ts`, `llm.ts` (`callOptions`) |
+| El modelo rechaza la petición | Respaldo del lado del servidor (`fallbacks: "default"`); si aun así rechaza, error claro | `llm.ts` |
+| La salida no cumple el esquema | Se descarta, nunca se usa a medias | `llm.ts` |
+| La IA inventa un id o decide con poca confianza | Solo se aceptan pares candidatos y confianza ≥ 0.75; lo demás va a revisión | `reconcile.ts` |
+| El extractor lee mal un movimiento | La cadena de saldos lo detecta; una ronda de autocorrección con las filas exactas | `bank-csv.ts`, `llm.ts` |
+| Alguien abusa del endpoint público | Cuota de IA por IP y por día; un CSV degrada a solo reglas, un PDF recibe 429; tope de 30 páginas | `limits.ts`, `route.ts` |
+| Varios empates a la vez | Se consultan en paralelo (máximo 4) y se aplican en orden fijo | `reconcile.ts` (`mapLimit`) |
 
 ## 5. Riesgos y cómo los mitigamos
 
@@ -57,6 +81,11 @@ Los jueces son ingenieros; un número medido y reproducible pesa más que cualqu
 | Tres días es poco tiempo | Alcance cerrado: conciliación + auditoría. **No** calculamos impuestos ni declaramos. |
 | Datos reales son privados | Generamos CFDI y estados de cuenta sintéticos realistas (RFC genéricos de prueba). |
 | La app depende de la API de Claude | Los pasos deterministas funcionan sin LLM; el demo con CSV corre aunque falle la API. |
+| La app desplegada gasta nuestra clave sin control | Cuota por IP y por día, tope de páginas del PDF y de tamaño del texto. |
+| La función se corta a mitad de una llamada y el usuario ve un error genérico | Plazo compartido que respeta el límite de la función; la UI muestra el código si la respuesta no es JSON. |
+| Un juez piensa que es "otro wrapper" | Ablación medida contra un baseline de un solo prompt (sección 3). |
+| La parte con IA nunca se probó contra la API real | Correr `npm run eval` con clave antes del video y publicar el resultado tal cual. |
+| Los jueces no leen español | README en inglés; pendiente: interfaz y video en inglés. |
 
 ## 6. Qué queda fuera (a propósito)
 - Cálculo de ISR/IVA y presentación de declaraciones.
@@ -64,3 +93,24 @@ Los jueces son ingenieros; un número medido y reproducible pesa más que cualqu
 - Conexión directa a bancos.
 
 Están en el roadmap del README, pero no compiten por tiempo con lo que los jueces sí van a evaluar.
+
+## 7. Estado y plan (actualizado el 5 de diciembre de 2026)
+
+Ya está hecho:
+- [x] Pipeline completo: parser CFDI, extractor (CSV sin IA, PDF/texto con Claude), conciliador con resolutor IA, auditor, cola de revisión y traza.
+- [x] Evaluación reproducible contra la respuesta correcta (`npm run eval`).
+- [x] Plazo de tiempo compartido por petición, errores del SDK traducidos y resolutor en paralelo con tope.
+- [x] Cuota de IA por IP y por día, tope de páginas del PDF, archivos omitidos visibles en la traza.
+- [x] Baseline "solo LLM" para la ablación, con conteo de IDs inventados y costo estimado.
+- [x] CI en GitHub Actions: tipos, lint, pruebas, evaluación sin IA (falla si baja la precisión) y build.
+
+Falta, en orden de prioridad:
+1. Subir el repositorio a GitHub (público) y desplegar en Vercel con `ANTHROPIC_API_KEY`.
+2. Correr `npm run eval` con clave y publicar los números reales de los modos con IA y de la ablación.
+3. Interfaz en inglés (con opción de español): textos de la UI, hallazgos y traza.
+4. Dataset más difícil con semilla: más empates, descripciones crípticas, varios formatos de banco, texto con errores tipo OCR; medir también la autocorrección con y sin el aviso de saldos.
+5. Prueba de escala (cientos de CFDI, miles de movimientos) con tiempos medidos.
+6. Traza en vivo (streaming) para que en el demo se vea a cada agente trabajar.
+7. Video de 2:30–3:00 en inglés y envío en Devpost horas antes del cierre del 7 de diciembre.
+
+Desde ahora, commits pequeños y descriptivos: el historial también lo revisan los jueces.

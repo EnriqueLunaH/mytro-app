@@ -32,6 +32,8 @@ export interface PipelineOptions {
   resolverUsage?: () => TraceEvent["llm"];
   /** Para mostrar en la UI qué modelo se usó (o null si no hay IA). */
   llmModel?: string | null;
+  /** Avisos del orquestador (límites de uso, archivos omitidos) que van al inicio de la traza. */
+  notes?: { step: string; detail: string; status?: TraceEvent["status"] }[];
 }
 
 class Tracer {
@@ -63,6 +65,7 @@ export class PipelineError extends Error {
 
 export async function runPipeline(cfdiFiles: { name: string; content: string }[], bank: BankInput, opts: PipelineOptions = {}): Promise<ReconciliationResult> {
   const tr = new Tracer();
+  for (const n of opts.notes ?? []) tr.note("Orquestador", n.step, n.detail, n.status ?? "aviso");
   try {
     // 1. Parser CFDI
     const cfdis = await tr.run("Parser CFDI", "Leer XML timbrados", async () => {

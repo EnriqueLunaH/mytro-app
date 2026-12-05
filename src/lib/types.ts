@@ -109,6 +109,7 @@ export interface Finding {
 }
 
 export type AgentName =
+  | "Orquestador"
   | "Parser CFDI"
   | "Extractor bancario"
   | "Conciliador"

@@ -2,15 +2,23 @@
 // src/data/eval-results.json (la app las muestra tal cual).  Uso: npm run eval
 //
 // Modos:
-//   reglas   - sin IA (siempre se corre)
-//   ia-csv   - CSV + resolutor IA        (solo si hay ANTHROPIC_API_KEY)
-//   ia-texto - texto de PDF + extractor IA + resolutor IA (solo si hay ANTHROPIC_API_KEY)
+//   reglas    - sin IA (siempre se corre)
+//   ia-csv    - CSV + resolutor IA                                   (requiere ANTHROPIC_API_KEY)
+//   ia-texto  - texto de PDF + extractor IA + resolutor IA           (requiere ANTHROPIC_API_KEY)
+//   llm-solo  - ablación: un solo prompt concilia y audita todo, sin reglas ni verificación
+//
+// `npm run eval:check` (CI): corre solo "reglas", no escribe nada y falla si la precisión de la
+// conciliación o la cobertura de hallazgos bajan del 100 %.
+//
+// Sin clave se vuelve a medir solo "reglas" y se conservan, con su fecha, las corridas con IA
+// anteriores: así nunca se borran números medidos ni se mezclan con números inventados.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseBankCsv } from "../src/lib/bank-csv";
-import { evaluate, type EvalReport } from "../src/lib/evaluate";
-import { createResolver, extractBankStatement, llmAvailable, MODEL } from "../src/lib/llm";
+import { reconcileWithLlmOnly } from "../src/lib/baseline";
+import { evaluate, scorePrediction, type EvalReport } from "../src/lib/evaluate";
+import { createExtractor, createResolver, llmAvailable, MODEL } from "../src/lib/llm";
 import { runPipeline, type BankInput } from "../src/lib/pipeline";
 import { buildSampleDataset } from "../src/lib/sample";
 
@@ -18,43 +26,96 @@ interface Run {
   modo: string;
   descripcion: string;
   modelo: string | null;
+  fecha: string;
   ms: number;
   tokens?: { input: number; output: number };
+  /** Estimado con precios de lista por millón de tokens; no incluye reintentos del SDK. */
+  costoUsd?: number;
   reporte: EvalReport;
 }
+
+/** USD por millón de tokens (entrada, salida). */
+const PRICES: Record<string, [number, number]> = { "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5] };
+const cost = (t: { input: number; output: number }) => {
+  const p = PRICES[MODEL];
+  return p ? Math.round(((t.input * p[0] + t.output * p[1]) / 1e6) * 10_000) / 10_000 : undefined;
+};
+
+const OUT = join(process.cwd(), "src", "data", "eval-results.json");
 
 async function main() {
   const ds = buildSampleDataset();
   const csv: BankInput = { name: ds.bankCsv.name, content: ds.bankCsv.content, kind: "csv" };
   const text: BankInput = { name: ds.bankText.name, content: ds.bankText.content, kind: "text" };
   const runs: Run[] = [];
+  const pct = (n: number) => `${(n * 100).toFixed(1)} %`;
+
+  const record = (run: Run) => {
+    runs.push(run);
+    const r = run.reporte;
+    console.log(
+      `${run.modo.padEnd(9)} conciliación P=${pct(r.conciliacion.precision)} R=${pct(r.conciliacion.recall)} | hallazgos P=${pct(r.hallazgos.precision)} R=${pct(r.hallazgos.recall)} | revisión=${r.enRevision} | ids inventados=${r.idsInventados} | ${run.ms} ms${run.costoUsd != null ? ` | ~$${run.costoUsd}` : ""}`,
+    );
+    for (const e of r.errores) console.log(`   · ${e}`);
+  };
 
   const exec = async (modo: string, descripcion: string, bank: BankInput, ia: boolean) => {
     const t0 = performance.now();
     const r = ia ? createResolver() : null;
-    const result = await runPipeline(ds.cfdiFiles, bank, ia ? { extractor: extractBankStatement, resolver: r!.resolver, resolverUsage: r!.usage, llmModel: MODEL } : {});
+    const result = await runPipeline(ds.cfdiFiles, bank, ia ? { extractor: createExtractor(), resolver: r!.resolver, resolverUsage: r!.usage, llmModel: MODEL } : {});
     const tokens = result.trace.reduce((acc, t) => (t.llm ? { input: acc.input + t.llm.inputTokens, output: acc.output + t.llm.outputTokens } : acc), { input: 0, output: 0 });
-    const reporte = evaluate(result, ds);
-    runs.push({ modo, descripcion, modelo: ia ? MODEL : null, ms: Math.round(performance.now() - t0), tokens: ia ? tokens : undefined, reporte });
-    const pct = (n: number) => `${(n * 100).toFixed(1)} %`;
-    console.log(
-      `${modo.padEnd(9)} conciliación P=${pct(reporte.conciliacion.precision)} R=${pct(reporte.conciliacion.recall)} | hallazgos P=${pct(reporte.hallazgos.precision)} R=${pct(reporte.hallazgos.recall)} | revisión=${reporte.enRevision}`,
-    );
-    for (const e of reporte.errores) console.log(`   · ${e}`);
+    record({ modo, descripcion, modelo: ia ? MODEL : null, fecha: new Date().toISOString(), ms: Math.round(performance.now() - t0), tokens: ia ? tokens : undefined, costoUsd: ia ? cost(tokens) : undefined, reporte: evaluate(result, ds) });
   };
 
   await exec("reglas", "Solo reglas deterministas, estado de cuenta en CSV", csv, false);
+
+  if (process.argv.includes("--check")) {
+    const r = runs[0].reporte;
+    const ok = r.conciliacion.precision === 1 && r.hallazgos.precision === 1 && r.hallazgos.recall === 1 && r.idsInventados === 0;
+    console.log(ok ? "OK: las reglas mantienen 100 % de precisión" : "FALLA: bajó la calidad de las reglas");
+    process.exit(ok ? 0 : 1);
+  }
+
   if (llmAvailable()) {
     await exec("ia-csv", "Reglas + resolutor IA, estado de cuenta en CSV", csv, true);
     await exec("ia-texto", "Extractor IA (texto de PDF) + resolutor IA", text, true);
+
+    const t0 = performance.now();
+    const out = await reconcileWithLlmOnly({ rfc: ds.rfc, cfdiFiles: ds.cfdiFiles, txns: parseBankCsv(ds.bankCsv.content) });
+    const tokens = { input: out.llm?.inputTokens ?? 0, output: out.llm?.outputTokens ?? 0 };
+    record({
+      modo: "llm-solo",
+      descripcion: "Ablación: un solo prompt con los XML crudos concilia y audita, sin reglas ni verificación",
+      modelo: MODEL,
+      fecha: new Date().toISOString(),
+      ms: Math.round(performance.now() - t0),
+      tokens,
+      costoUsd: cost(tokens),
+      reporte: scorePrediction(out.prediction, ds),
+    });
+  } else if (existsSync(OUT)) {
+    const prev = JSON.parse(readFileSync(OUT, "utf8")) as { runs: Run[] };
+    const kept = prev.runs.filter((r) => r.modo !== "reglas");
+    runs.push(...kept);
+    console.log(kept.length ? `(sin ANTHROPIC_API_KEY: se conservan ${kept.length} corrida(s) con IA anteriores, con su fecha)` : "(sin ANTHROPIC_API_KEY: se omiten los modos con IA)");
   } else {
     console.log("(sin ANTHROPIC_API_KEY: se omiten los modos con IA)");
   }
 
-  const out = join(process.cwd(), "src", "data");
-  mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, "eval-results.json"), JSON.stringify({ fecha: new Date().toISOString(), dataset: { cfdi: ds.cfdiFiles.length, movimientos: parseBankCsv(ds.bankCsv.content).length, conciliacionesEsperadas: Object.keys(ds.truth.matches).length, hallazgosEsperados: ds.truth.findings.length }, runs }, null, 2) + "\n");
-  console.log(`Guardado en ${join(out, "eval-results.json")}`);
+  mkdirSync(join(process.cwd(), "src", "data"), { recursive: true });
+  writeFileSync(
+    OUT,
+    JSON.stringify(
+      {
+        fecha: new Date().toISOString(),
+        dataset: { cfdi: ds.cfdiFiles.length, movimientos: parseBankCsv(ds.bankCsv.content).length, conciliacionesEsperadas: Object.keys(ds.truth.matches).length, hallazgosEsperados: ds.truth.findings.length },
+        runs,
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  console.log(`Guardado en ${OUT}`);
 }
 
 main().catch((e) => {

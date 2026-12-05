@@ -31,8 +31,10 @@
         "errores": [
           "Conciliación faltante: T09 → F-A106",
           "Conciliación faltante: T10 → F-A105"
-        ]
-      }
+        ],
+        "idsInventados": 0
+      },
+      "fecha": "2026-12-05T05:23:13.620Z"
     }
   ]
 }

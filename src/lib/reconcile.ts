@@ -161,6 +161,21 @@ export interface ReconcileOutput {
 }
 
 const TIE_MARGIN = 0.08;
+export const RESOLVER_CONCURRENCY = 4;
+
+/** Promise.all con a lo más `limit` tareas a la vez; conserva el orden de los resultados. */
+export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
 const MIN_SCORE = 0.6;
 
 export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolver?: Resolver): Promise<ReconcileOutput> {
@@ -263,17 +278,20 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
     });
   }
 
-  for (const g of groups) {
-    stats.grupos++;
-    let decisions: ResolverDecision[] = [];
-    let error: string | undefined;
-    if (resolver) {
-      try {
-        decisions = await resolver(g);
-      } catch (e) {
-        error = (e as Error).message;
-      }
+  // Los grupos no comparten movimientos ni facturas, así que se consultan en paralelo
+  // (con tope para no disparar el límite de peticiones) y se aplican en orden fijo.
+  const outcomes = await mapLimit(groups, RESOLVER_CONCURRENCY, async (g) => {
+    if (!resolver) return { decisions: [] as ResolverDecision[] };
+    try {
+      return { decisions: await resolver(g) };
+    } catch (e) {
+      return { decisions: [] as ResolverDecision[], error: (e as Error).message };
     }
+  });
+
+  for (const [gi, g] of groups.entries()) {
+    stats.grupos++;
+    const { decisions, error } = outcomes[gi];
     const allowed = new Set(g.pairs.map((p) => `${p.txnId}|${p.eventId}`));
     for (const d of decisions.sort((a, b) => b.confidence - a.confidence)) {
       if (d.confidence < RESOLVER_MIN_CONFIDENCE || !allowed.has(`${d.txnId}|${d.eventId}`)) continue;
