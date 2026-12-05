@@ -14,9 +14,16 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
+    "@heroui/react": "^3.2.8",
+    "@heroui/styles": "^3.2.8",
+    "@internationalized/date": "^3.12.4",
+    "@react-aria/ssr": "^3.10.1",
+    "@react-aria/utils": "^3.34.1",
     "fast-xml-parser": "^5.12.1",
     "next": "15.5.29",
     "react": "19.1.0",
+    "react-aria": "^3.54.0",
+    "react-aria-components": "^1.23.0",
     "react-dom": "19.1.0",
     "zod": "^4.6.7"
   },
