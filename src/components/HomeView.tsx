@@ -5,9 +5,9 @@ import Reconciler from "@/components/Reconciler";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useI18n } from "@/i18n/language";
 
-type SavedEval = React.ComponentProps<typeof Reconciler>["savedEval"];
+type ReconcilerProps = React.ComponentProps<typeof Reconciler>;
 
-export default function HomeView({ savedEval }: { savedEval: SavedEval }) {
+export default function HomeView({ savedEval, hardEval }: Pick<ReconcilerProps, "savedEval" | "hardEval">) {
   const { t } = useI18n();
 
   return (
@@ -28,7 +28,7 @@ export default function HomeView({ savedEval }: { savedEval: SavedEval }) {
           <p className="max-w-3xl text-body text-pretty text-foreground/80">{t("hero.lead")}</p>
         </section>
 
-        <Reconciler savedEval={savedEval} />
+        <Reconciler savedEval={savedEval} hardEval={hardEval} />
       </main>
 
       <footer className="border-t border-border/70">

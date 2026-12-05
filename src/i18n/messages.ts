@@ -113,6 +113,19 @@ const en = {
   "trace.skipped": "skipped",
   "unit.ms": "ms",
   "unit.tokens": "tokens",
+  "unit.s": "s",
+  "hard.title": "Ablation on hard months",
+  "hard.intro":
+    "The sample above is small, so a large model alone also gets it right. These months are generated from a seed with a known answer, and they grow: names the bank abbreviates or cuts off, several invoices of the same amount to one client, one deposit that pays 2 or 3 of a client's open invoices, payment complements, invoices from last month, cash, S01 and invoices issued to another RFC. Averaged over {seeds} different months per size. Command:",
+  "hard.lastRun": "Last run:",
+  "hard.col.size": "Month size",
+  "hard.col.false": "False matches",
+  "hard.col.failed": "Failed runs",
+  "hard.col.time": "Avg. time",
+  "hard.size": "~{cfdi} CFDI",
+  "hard.unmeasured": "{n} not measured (API quota)",
+  "hard.note":
+    "Same scoring as the table above. False matches = movements linked to the wrong invoice, added up over every month of that size. Failed runs = the model answered, but the answer was cut off or did not fit the schema; they count as failures and are left out of the averages. Runs the API turned down for quota (429) measure nothing about the model: they are shown as not measured, not as failures.",
 
   "eval.title": "Reproducible evaluation",
   "eval.label": "Reproducible evaluation",
@@ -232,6 +245,19 @@ const es: Dictionary = {
   "trace.skipped": "omitido",
   "unit.ms": "ms",
   "unit.tokens": "tokens",
+  "unit.s": "s",
+  "hard.title": "Ablación en meses difíciles",
+  "hard.intro":
+    "El ejemplo de arriba es pequeño: un modelo grande, solo, también lo resuelve. Estos meses se generan con una semilla y respuesta correcta conocida, y van creciendo: nombres que el banco abrevia o corta, varias facturas del mismo monto a un cliente, un depósito que paga 2 o 3 de las facturas abiertas de un cliente, complementos de pago, facturas del mes anterior, efectivo, S01 y facturas emitidas a otro RFC. Promedio de {seeds} meses distintos por tamaño. Comando:",
+  "hard.lastRun": "Última ejecución:",
+  "hard.col.size": "Tamaño del mes",
+  "hard.col.false": "Conciliaciones falsas",
+  "hard.col.failed": "Corridas fallidas",
+  "hard.col.time": "Tiempo prom.",
+  "hard.size": "~{cfdi} CFDI",
+  "hard.unmeasured": "{n} sin medir (cuota de la API)",
+  "hard.note":
+    "Misma medición que la tabla de arriba. Conciliaciones falsas = movimientos ligados a la factura equivocada, sumados en todos los meses de ese tamaño. Corridas fallidas = el modelo respondió, pero la respuesta se cortó o no cumplió el esquema; cuentan como falla y no entran en los promedios. Las corridas que la API rechazó por cuota (429) no miden nada del modelo: aparecen como sin medir, no como falla.",
 
   "eval.title": "Evaluación reproducible",
   "eval.label": "Evaluación reproducible",

@@ -24,5 +24,7 @@ jobs:
         run: npm test
       - name: Evaluación sin IA (falla si baja la precisión de las reglas)
         run: npm run eval:check
+      - name: Evaluación sin IA en meses difíciles (falla si las reglas afirman una conciliación falsa)
+        run: npm run eval:dificil:check
       - name: Build
         run: npm run build

@@ -228,6 +228,19 @@ const MODES_EN: Record<string, string> = {
   "llm-solo": "Ablation: one prompt with the raw XML reconciles and audits, without rules or verification",
 };
 
+const MODES_ES: Record<string, string> = {
+  reglas: "Solo reglas deterministas, estado de cuenta en CSV",
+  "ia-csv": "Reglas + resolutor IA, estado de cuenta en CSV",
+  "ia-texto": "Extractor IA (texto de PDF) + resolutor IA",
+  "llm-solo": "Ablación: un solo prompt con los XML crudos concilia y audita, sin reglas ni verificación",
+};
+
+/** Nombre de un modo de evaluación sin descripción guardada (tabla de meses difíciles). */
+export function evalModeLabel(modo: string, lang: Lang): string {
+  const m = modo.split("@")[0];
+  return (lang === "es" ? MODES_ES : MODES_EN)[m] ?? modo;
+}
+
 /** El identificador de modo lleva el modelo después de "@"; la descripción se busca solo por el modo. */
 export function translateEvalMode(modo: string, descripcion: string, lang: Lang): string {
   if (lang === "es") return descripcion;

@@ -1,0 +1,2062 @@
+{
+  "fecha": "2026-12-05T21:07:06.547Z",
+  "generador": "src/lib/stress.ts",
+  "semillas": [
+    1,
+    2,
+    3
+  ],
+  "escalas": [
+    1,
+    2,
+    5
+  ],
+  "datasets": [
+    {
+      "seed": 1,
+      "escala": 1,
+      "cfdi": 26,
+      "movimientos": 24,
+      "conciliacionesEsperadas": 17,
+      "hallazgosEsperados": 9
+    },
+    {
+      "seed": 2,
+      "escala": 1,
+      "cfdi": 25,
+      "movimientos": 24,
+      "conciliacionesEsperadas": 17,
+      "hallazgosEsperados": 10
+    },
+    {
+      "seed": 3,
+      "escala": 1,
+      "cfdi": 24,
+      "movimientos": 24,
+      "conciliacionesEsperadas": 17,
+      "hallazgosEsperados": 10
+    },
+    {
+      "seed": 1,
+      "escala": 2,
+      "cfdi": 50,
+      "movimientos": 45,
+      "conciliacionesEsperadas": 33,
+      "hallazgosEsperados": 19
+    },
+    {
+      "seed": 2,
+      "escala": 2,
+      "cfdi": 49,
+      "movimientos": 45,
+      "conciliacionesEsperadas": 33,
+      "hallazgosEsperados": 21
+    },
+    {
+      "seed": 3,
+      "escala": 2,
+      "cfdi": 48,
+      "movimientos": 45,
+      "conciliacionesEsperadas": 33,
+      "hallazgosEsperados": 20
+    },
+    {
+      "seed": 1,
+      "escala": 5,
+      "cfdi": 125,
+      "movimientos": 111,
+      "conciliacionesEsperadas": 84,
+      "hallazgosEsperados": 49
+    },
+    {
+      "seed": 2,
+      "escala": 5,
+      "cfdi": 120,
+      "movimientos": 108,
+      "conciliacionesEsperadas": 81,
+      "hallazgosEsperados": 48
+    },
+    {
+      "seed": 3,
+      "escala": 5,
+      "cfdi": 123,
+      "movimientos": 110,
+      "conciliacionesEsperadas": 83,
+      "hallazgosEsperados": 47
+    }
+  ],
+  "resumen": [
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "escala": 1,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 0.823529411764706,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "enRevision": 3,
+      "idsInventados": 0,
+      "msPromedio": 14,
+      "tokensPromedio": null
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.5-flash-lite",
+      "escala": 1,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 1,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": 1312,
+      "tokensPromedio": 1821
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.5-flash-lite",
+      "escala": 1,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 0.8553921568627452,
+        "recall": 0.8823529411764706,
+        "falsas": 10
+      },
+      "hallazgos": {
+        "precision": 0.6904761904761906,
+        "recall": 0.5888888888888889,
+        "deMas": 9,
+        "faltantes": 12
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": 4088,
+      "tokensPromedio": 22245
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.6-flash",
+      "escala": 1,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 1,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": 4486,
+      "tokensPromedio": 2453
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.6-flash",
+      "escala": 1,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 0.9803921568627452,
+        "recall": 0.9803921568627452,
+        "falsas": 1
+      },
+      "hallazgos": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "enRevision": 0,
+      "idsInventados": 1,
+      "msPromedio": 43746,
+      "tokensPromedio": 31213
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "escala": 2,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 0.8484848484848485,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "enRevision": 6,
+      "idsInventados": 0,
+      "msPromedio": 16,
+      "tokensPromedio": null
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.5-flash-lite",
+      "escala": 2,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 1,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": 1112,
+      "tokensPromedio": 2822
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.5-flash-lite",
+      "escala": 2,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 0.8787878787878789,
+        "recall": 0.8787878787878789,
+        "falsas": 12
+      },
+      "hallazgos": {
+        "precision": 0.8592592592592592,
+        "recall": 0.4741854636591478,
+        "deMas": 6,
+        "faltantes": 32
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": 6383,
+      "tokensPromedio": 42684
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.6-flash",
+      "escala": 2,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 1,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": 6726,
+      "tokensPromedio": 4249
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.6-flash",
+      "escala": 2,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 1,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 1,
+        "recall": 0.9507101086048454,
+        "deMas": 0,
+        "faltantes": 3
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": 103237,
+      "tokensPromedio": 59761
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "escala": 5,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 0.8428528930536962,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 0.9803921568627452,
+        "recall": 0.9931972789115647,
+        "deMas": 3,
+        "faltantes": 1
+      },
+      "enRevision": 15,
+      "idsInventados": 0,
+      "msPromedio": 49,
+      "tokensPromedio": null
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.5-flash-lite",
+      "escala": 5,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 0.9958847736625515,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 0.9743589743589745,
+        "recall": 1,
+        "deMas": 4,
+        "faltantes": 0
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": 2093,
+      "tokensPromedio": 7378
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.5-flash-lite",
+      "escala": 5,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 0.8507898528352372,
+        "recall": 0.826590311864743,
+        "falsas": 36
+      },
+      "hallazgos": {
+        "precision": 0.5766182698124622,
+        "recall": 0.26396728904327693,
+        "deMas": 30,
+        "faltantes": 106
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": 14592,
+      "tokensPromedio": 105165
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.6-flash",
+      "escala": 5,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 3,
+      "conciliacion": {
+        "precision": null,
+        "recall": null,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": null,
+        "recall": null,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": null,
+      "tokensPromedio": null
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.6-flash",
+      "escala": 5,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 3,
+      "conciliacion": {
+        "precision": null,
+        "recall": null,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": null,
+        "recall": null,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": null,
+      "tokensPromedio": null
+    }
+  ],
+  "runs": [
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 1,
+      "escala": 1,
+      "fecha": "2026-12-05T21:02:52.645Z",
+      "ms": 23,
+      "reporte": {
+        "conciliacion": {
+          "tp": 14,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1,
+          "recall": 0.8235294117647058
+        },
+        "hallazgos": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 1,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M008 → F-A105",
+          "Conciliación faltante: M009 → F-A106",
+          "Conciliación faltante: M010 → F-A104"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 1,
+      "escala": 1,
+      "fecha": "2026-12-05T20:47:38.240Z",
+      "ms": 1293,
+      "tokens": {
+        "input": 1583,
+        "output": 184
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 1,
+      "escala": 1,
+      "fecha": "2026-12-05T20:47:39.535Z",
+      "ms": 4063,
+      "tokens": {
+        "input": 21316,
+        "output": 1686
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 14,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1,
+          "recall": 0.8235294117647058
+        },
+        "hallazgos": {
+          "tp": 6,
+          "fp": 6,
+          "fn": 3,
+          "precision": 0.5,
+          "recall": 0.6666666666666666
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M011 → G-003",
+          "Conciliación faltante: M018 → G-005",
+          "Conciliación faltante: M019 → G-006",
+          "Hallazgo de más: GASTO_SIN_CFDI:M005",
+          "Hallazgo de más: GASTO_SIN_CFDI:M021",
+          "Hallazgo de más: GASTO_SIN_CFDI:M015",
+          "Hallazgo de más: GASTO_SIN_CFDI:M023",
+          "Hallazgo de más: GASTO_SIN_CFDI:M024",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A109",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A103",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A115",
+          "Hallazgo faltante: CFDI_AJENO:G-005"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.6-flash",
+      "seed": 1,
+      "escala": 1,
+      "fecha": "2026-12-05T20:47:43.600Z",
+      "ms": 3231,
+      "tokens": {
+        "input": 1583,
+        "output": 589
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.6-flash",
+      "seed": 1,
+      "escala": 1,
+      "fecha": "2026-12-05T20:47:46.831Z",
+      "ms": 42607,
+      "tokens": {
+        "input": 21316,
+        "output": 10344
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 2,
+      "escala": 1,
+      "fecha": "2026-12-05T21:02:52.675Z",
+      "ms": 11,
+      "reporte": {
+        "conciliacion": {
+          "tp": 14,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1,
+          "recall": 0.8235294117647058
+        },
+        "hallazgos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 1,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M020 → F-A115",
+          "Conciliación faltante: M021 → F-A113",
+          "Conciliación faltante: M022 → F-A114"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 2,
+      "escala": 1,
+      "fecha": "2026-12-05T20:48:29.470Z",
+      "ms": 1256,
+      "tokens": {
+        "input": 1570,
+        "output": 294
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 2,
+      "escala": 1,
+      "fecha": "2026-12-05T20:48:30.726Z",
+      "ms": 4135,
+      "tokens": {
+        "input": 20467,
+        "output": 1966
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 15,
+          "fp": 9,
+          "fn": 2,
+          "precision": 0.625,
+          "recall": 0.8823529411764706
+        },
+        "hallazgos": {
+          "tp": 5,
+          "fp": 2,
+          "fn": 5,
+          "precision": 0.7142857142857143,
+          "recall": 0.5
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación incorrecta: M012 →  (esperado: sin factura)",
+          "Conciliación incorrecta: M003 →  (esperado: sin factura)",
+          "Conciliación incorrecta: M015 →  (esperado: sin factura)",
+          "Conciliación incorrecta: M018 → F-A108+F-A109+F-A110+F-A111 (esperado: F-A108+F-A109+F-A110)",
+          "Conciliación incorrecta: M019 →  (esperado: sin factura)",
+          "Conciliación incorrecta: M008 → F-A103+F-A112 (esperado: F-A103)",
+          "Conciliación incorrecta: M010 →  (esperado: sin factura)",
+          "Conciliación incorrecta: M023 →  (esperado: sin factura)",
+          "Conciliación incorrecta: M024 →  (esperado: sin factura)",
+          "Hallazgo de más: EFECTIVO_MAYOR_2000:G-005",
+          "Hallazgo de más: CFDI_SIN_PAGO:G-009",
+          "Hallazgo faltante: CFDI_AJENO:G-002",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A104",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A111",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-009",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A112"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.6-flash",
+      "seed": 2,
+      "escala": 1,
+      "fecha": "2026-12-05T20:48:34.861Z",
+      "ms": 5112,
+      "tokens": {
+        "input": 1570,
+        "output": 999
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.6-flash",
+      "seed": 2,
+      "escala": 1,
+      "fecha": "2026-12-05T20:48:39.972Z",
+      "ms": 43805,
+      "tokens": {
+        "input": 20467,
+        "output": 10927
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 3,
+      "escala": 1,
+      "fecha": "2026-12-05T21:02:52.692Z",
+      "ms": 9,
+      "reporte": {
+        "conciliacion": {
+          "tp": 14,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1,
+          "recall": 0.8235294117647058
+        },
+        "hallazgos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 1,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M014 → F-A105",
+          "Conciliación faltante: M015 → F-A107",
+          "Conciliación faltante: M016 → F-A106"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 3,
+      "escala": 1,
+      "fecha": "2026-12-05T20:49:23.791Z",
+      "ms": 1387,
+      "tokens": {
+        "input": 1558,
+        "output": 274
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 3,
+      "escala": 1,
+      "fecha": "2026-12-05T20:49:25.178Z",
+      "ms": 4066,
+      "tokens": {
+        "input": 19608,
+        "output": 1692
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 16,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.9411764705882353,
+          "recall": 0.9411764705882353
+        },
+        "hallazgos": {
+          "tp": 6,
+          "fp": 1,
+          "fn": 4,
+          "precision": 0.8571428571428571,
+          "recall": 0.6
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación incorrecta: M018 → F-A110+F-A111+F-A112 (esperado: F-A110+F-A111+F-A113)",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A113",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A102",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-004",
+          "Hallazgo faltante: CFDI_AJENO:G-006",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A112"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.6-flash",
+      "seed": 3,
+      "escala": 1,
+      "fecha": "2026-12-05T20:49:29.244Z",
+      "ms": 5114,
+      "tokens": {
+        "input": 1558,
+        "output": 1061
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.6-flash",
+      "seed": 3,
+      "escala": 1,
+      "fecha": "2026-12-05T20:49:34.360Z",
+      "ms": 44826,
+      "tokens": {
+        "input": 19608,
+        "output": 10978
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 16,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.9411764705882353,
+          "recall": 0.9411764705882353
+        },
+        "hallazgos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 1,
+        "errores": [
+          "Conciliación incorrecta: M018 → --3FFB635-C-3D-4D6B-AC5F-EB507A-4FD12+F-A110+F-A113 (esperado: F-A110+F-A111+F-A113)",
+          "1 referencia(s) a CFDI o movimientos que no existen"
+        ]
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 1,
+      "escala": 2,
+      "fecha": "2026-12-05T21:02:52.708Z",
+      "ms": 21,
+      "reporte": {
+        "conciliacion": {
+          "tp": 28,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.8484848484848485
+        },
+        "hallazgos": {
+          "tp": 19,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M003 → F-A104",
+          "Conciliación faltante: M004 → F-A103",
+          "Conciliación faltante: M005 → F-A102",
+          "Conciliación faltante: M007 → F-A106",
+          "Conciliación faltante: M008 → F-A105"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 1,
+      "escala": 2,
+      "fecha": "2026-12-05T20:50:19.220Z",
+      "ms": 1153,
+      "tokens": {
+        "input": 2455,
+        "output": 357
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 33,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 19,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 1,
+      "escala": 2,
+      "fecha": "2026-12-05T20:50:20.373Z",
+      "ms": 7539,
+      "tokens": {
+        "input": 40462,
+        "output": 3734
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 28,
+          "fp": 5,
+          "fn": 5,
+          "precision": 0.8484848484848485,
+          "recall": 0.8484848484848485
+        },
+        "hallazgos": {
+          "tp": 14,
+          "fp": 4,
+          "fn": 5,
+          "precision": 0.7777777777777778,
+          "recall": 0.7368421052631579
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación incorrecta: M016 → F-A112 (esperado: F-A114)",
+          "Conciliación incorrecta: M007 → F-A105 (esperado: F-A106)",
+          "Conciliación incorrecta: M008 → F-A106 (esperado: F-A105)",
+          "Conciliación incorrecta: M011 → F-A108+F-A109+F-A110+F-A111 (esperado: F-A108+F-A110+F-A111)",
+          "Conciliación incorrecta: M032 → F-A125+F-A126+F-A127+F-A128 (esperado: F-A125+F-A126+F-A127)",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A114",
+          "Hallazgo de más: EFECTIVO_MAYOR_2000:G-009",
+          "Hallazgo de más: CFDI_SIN_PAGO:G-010",
+          "Hallazgo de más: CFDI_SIN_PAGO:G-005",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-002",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A109",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A120",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-011",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A129"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.6-flash",
+      "seed": 1,
+      "escala": 2,
+      "fecha": "2026-12-05T20:50:27.920Z",
+      "ms": 5219,
+      "tokens": {
+        "input": 2455,
+        "output": 1725
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 33,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 19,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.6-flash",
+      "seed": 1,
+      "escala": 2,
+      "fecha": "2026-12-05T20:50:33.140Z",
+      "ms": 88507,
+      "tokens": {
+        "input": 40462,
+        "output": 22574
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 33,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 18,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9473684210526315
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-002"
+        ]
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 2,
+      "escala": 2,
+      "fecha": "2026-12-05T21:02:52.735Z",
+      "ms": 17,
+      "reporte": {
+        "conciliacion": {
+          "tp": 28,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.8484848484848485
+        },
+        "hallazgos": {
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M003 → F-A104",
+          "Conciliación faltante: M004 → F-A103",
+          "Conciliación faltante: M006 → F-A108",
+          "Conciliación faltante: M007 → F-A107",
+          "Conciliación faltante: M008 → F-A106"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 2,
+      "escala": 2,
+      "fecha": "2026-12-05T20:52:01.667Z",
+      "ms": 1130,
+      "tokens": {
+        "input": 2474,
+        "output": 322
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 33,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 2,
+      "escala": 2,
+      "fecha": "2026-12-05T20:52:02.797Z",
+      "ms": 5367,
+      "tokens": {
+        "input": 39486,
+        "output": 2566
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 31,
+          "fp": 2,
+          "fn": 2,
+          "precision": 0.9393939393939394,
+          "recall": 0.9393939393939394
+        },
+        "hallazgos": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 15,
+          "precision": 1,
+          "recall": 0.2857142857142857
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación incorrecta: M026 → F-A118+F-A119+F-A121 (esperado: F-A118+F-A120)",
+          "Conciliación incorrecta: M008 → F-A108 (esperado: F-A106)",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A101",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A102",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-001",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A112",
+          "Hallazgo faltante: INGRESO_SIN_CFDI:M010",
+          "Hallazgo faltante: CFDI_AJENO:G-005",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M021",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M022",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A116",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A119",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A121",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A123",
+          "Hallazgo faltante: CFDI_AJENO:G-014",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A128",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:G-019"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.6-flash",
+      "seed": 2,
+      "escala": 2,
+      "fecha": "2026-12-05T20:52:08.164Z",
+      "ms": 6351,
+      "tokens": {
+        "input": 2474,
+        "output": 1990
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 33,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.6-flash",
+      "seed": 2,
+      "escala": 2,
+      "fecha": "2026-12-05T20:52:14.515Z",
+      "ms": 73462,
+      "tokens": {
+        "input": 39486,
+        "output": 18403
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 33,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 19,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1,
+          "recall": 0.9047619047619048
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A112",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A121"
+        ]
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 3,
+      "escala": 2,
+      "fecha": "2026-12-05T21:02:52.761Z",
+      "ms": 11,
+      "reporte": {
+        "conciliacion": {
+          "tp": 28,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.8484848484848485
+        },
+        "hallazgos": {
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M009 → F-A108",
+          "Conciliación faltante: M010 → F-A109",
+          "Conciliación faltante: M027 → F-A122",
+          "Conciliación faltante: M028 → F-A123",
+          "Conciliación faltante: M029 → F-A124"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 3,
+      "escala": 2,
+      "fecha": "2026-12-05T20:53:28.007Z",
+      "ms": 1054,
+      "tokens": {
+        "input": 2437,
+        "output": 421
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 33,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 3,
+      "escala": 2,
+      "fecha": "2026-12-05T20:53:29.062Z",
+      "ms": 6243,
+      "tokens": {
+        "input": 38718,
+        "output": 3085
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 28,
+          "fp": 5,
+          "fn": 5,
+          "precision": 0.8484848484848485,
+          "recall": 0.8484848484848485
+        },
+        "hallazgos": {
+          "tp": 8,
+          "fp": 2,
+          "fn": 12,
+          "precision": 0.8,
+          "recall": 0.4
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación incorrecta: M002 → F-A101+F-A102+F-A103+F-A104 (esperado: F-A101+F-A102+F-A103)",
+          "Conciliación incorrecta: M009 → F-A109 (esperado: F-A108)",
+          "Conciliación incorrecta: M029 → F-A117 (esperado: F-A124)",
+          "Conciliación incorrecta: M017 → F-A110+F-A112+F-A113 (esperado: F-A110+F-A113)",
+          "Conciliación incorrecta: M010 → F-A108 (esperado: F-A109)",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A124",
+          "Hallazgo de más: CFDI_SIN_PAGO:G-011",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-002",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A104",
+          "Hallazgo faltante: CFDI_AJENO:G-004",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A107",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A112",
+          "Hallazgo faltante: INGRESO_SIN_CFDI:M020",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A117",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A121",
+          "Hallazgo faltante: INGRESO_SIN_CFDI:M030",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A126",
+          "Hallazgo faltante: CFDI_AJENO:G-017",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-018"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.6-flash",
+      "seed": 3,
+      "escala": 2,
+      "fecha": "2026-12-05T20:53:35.305Z",
+      "ms": 8607,
+      "tokens": {
+        "input": 2437,
+        "output": 1667
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 33,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.6-flash",
+      "seed": 3,
+      "escala": 2,
+      "fecha": "2026-12-05T20:53:43.913Z",
+      "ms": 147742,
+      "tokens": {
+        "input": 38718,
+        "output": 19640
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 33,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 1,
+      "escala": 5,
+      "fecha": "2026-12-05T21:02:52.786Z",
+      "ms": 31,
+      "reporte": {
+        "conciliacion": {
+          "tp": 70,
+          "fp": 0,
+          "fn": 14,
+          "precision": 1,
+          "recall": 0.8333333333333334
+        },
+        "hallazgos": {
+          "tp": 48,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9795918367346939
+        },
+        "enRevision": 5,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M018 → F-A115",
+          "Conciliación faltante: M019 → F-A116",
+          "Conciliación faltante: M020 → F-A117",
+          "Conciliación faltante: M026 → F-A120",
+          "Conciliación faltante: M027 → F-A121",
+          "Conciliación faltante: M063 → F-A139",
+          "Conciliación faltante: M064 → F-A140",
+          "Conciliación faltante: M065 → F-A138",
+          "Conciliación faltante: M089 → F-A159",
+          "Conciliación faltante: M090 → F-A160",
+          "Conciliación faltante: M091 → F-A158",
+          "Conciliación faltante: M104 → F-A169",
+          "Conciliación faltante: M105 → F-A167",
+          "Conciliación faltante: M106 → F-A168",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A153"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 1,
+      "escala": 5,
+      "fecha": "2026-12-05T20:56:11.918Z",
+      "ms": 2339,
+      "tokens": {
+        "input": 7277,
+        "output": 1083
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 84,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 49,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 1,
+      "escala": 5,
+      "fecha": "2026-12-05T20:56:14.258Z",
+      "ms": 14625,
+      "tokens": {
+        "input": 99944,
+        "output": 7130
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 70,
+          "fp": 10,
+          "fn": 14,
+          "precision": 0.875,
+          "recall": 0.8333333333333334
+        },
+        "hallazgos": {
+          "tp": 13,
+          "fp": 7,
+          "fn": 36,
+          "precision": 0.65,
+          "recall": 0.2653061224489796
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación incorrecta: M044 → F-A127+F-A128+F-A129+F-A130 (esperado: F-A129+F-A130)",
+          "Conciliación incorrecta: M007 → G-010 (esperado: F-A104)",
+          "Conciliación incorrecta: M070 → F-A142+F-A144+F-A145 (esperado: F-A142+F-A144)",
+          "Conciliación incorrecta: M085 → F-A136+F-A152 (esperado: F-A152)",
+          "Conciliación incorrecta: M010 → F-A106+F-A108 (esperado: F-A106+F-A107+F-A108)",
+          "Conciliación incorrecta: M062 → F-A148 (esperado: F-A137)",
+          "Conciliación incorrecta: M076 → F-A117 (esperado: F-A148)",
+          "Conciliación incorrecta: M056 → P-002 (esperado: P-003)",
+          "Conciliación incorrecta: M082 → G-032 (esperado: F-A150)",
+          "Conciliación incorrecta: M060 → F-A153 (esperado: F-A136)",
+          "Conciliación faltante: M032 → G-019",
+          "Conciliación faltante: M043 → G-025",
+          "Conciliación faltante: M047 → G-029",
+          "Conciliación faltante: M073 → G-039",
+          "Hallazgo de más: INGRESO_SIN_CFDI:M098",
+          "Hallazgo de más: EFECTIVO_MAYOR_2000:G-024",
+          "Hallazgo de más: EFECTIVO_MAYOR_2000:G-010",
+          "Hallazgo de más: CFDI_SIN_PAGO:G-027",
+          "Hallazgo de más: CFDI_SIN_PAGO:G-044",
+          "Hallazgo de más: CFDI_SIN_PAGO:G-041",
+          "Hallazgo de más: PUE_PAGADO_OTRO_MES:F-A169",
+          "Hallazgo faltante: CFDI_AJENO:G-005",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A109",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:G-008",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A114",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M021",
+          "Hallazgo faltante: CFDI_AJENO:G-012",
+          "Hallazgo faltante: CFDI_SIN_PAGO:G-013",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-014",
+          "Hallazgo faltante: CFDI_AJENO:G-016",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-017",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A122",
+          "Hallazgo faltante: CFDI_AJENO:G-019",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M040",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A126",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M043",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A127",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A128",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-028",
+          "Hallazgo faltante: CFDI_AJENO:G-029",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A131",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A132",
+          "Hallazgo faltante: GASTO_SIN_CFDI:M061",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A141",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A143",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A145",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A146",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M073",
+          "Hallazgo faltante: GASTO_SIN_CFDI:M074",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M077",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A149",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A151",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-041",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A153",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:G-044",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A161",
+          "Hallazgo faltante: GASTO_SIN_CFDI:M098"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.6-flash",
+      "seed": 1,
+      "escala": 5,
+      "fecha": "2026-12-05T21:02:52.818Z",
+      "ms": 8985,
+      "error": "Empate entre candidatos; el resolutor IA falló (se agotó la cuota de la API de Gemini (429); intenta más tarde)",
+      "sinMedir": true
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.6-flash",
+      "seed": 1,
+      "escala": 5,
+      "fecha": "2026-12-05T21:03:01.802Z",
+      "ms": 74578,
+      "error": "se agotó la cuota de la API de Gemini (429); intenta más tarde",
+      "sinMedir": true
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 2,
+      "escala": 5,
+      "fecha": "2026-12-05T21:04:16.410Z",
+      "ms": 81,
+      "reporte": {
+        "conciliacion": {
+          "tp": 69,
+          "fp": 0,
+          "fn": 12,
+          "precision": 1,
+          "recall": 0.8518518518518519
+        },
+        "hallazgos": {
+          "tp": 48,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.9411764705882353,
+          "recall": 1
+        },
+        "enRevision": 5,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M030 → F-A114",
+          "Conciliación faltante: M031 → F-A115",
+          "Conciliación faltante: M043 → F-A127",
+          "Conciliación faltante: M044 → F-A126",
+          "Conciliación faltante: M045 → F-A128",
+          "Conciliación faltante: M046 → F-A131+F-A129+F-A132",
+          "Conciliación faltante: M047 → F-A133",
+          "Conciliación faltante: M048 → F-A134",
+          "Conciliación faltante: M065 → F-A143",
+          "Conciliación faltante: M066 → F-A142",
+          "Conciliación faltante: M092 → F-A160",
+          "Conciliación faltante: M093 → F-A161",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A129",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A132",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A131"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 2,
+      "escala": 5,
+      "fecha": "2026-12-05T20:57:53.577Z",
+      "ms": 1951,
+      "tokens": {
+        "input": 5409,
+        "output": 793
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 80,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9876543209876543
+        },
+        "hallazgos": {
+          "tp": 48,
+          "fp": 4,
+          "fn": 0,
+          "precision": 0.9230769230769231,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M046 → F-A131+F-A129+F-A132",
+          "Hallazgo de más: INGRESO_SIN_CFDI:M046",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A129",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A132",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A131"
+        ]
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 2,
+      "escala": 5,
+      "fecha": "2026-12-05T20:57:55.529Z",
+      "ms": 14384,
+      "tokens": {
+        "input": 95887,
+        "output": 7073
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 67,
+          "fp": 12,
+          "fn": 14,
+          "precision": 0.8481012658227848,
+          "recall": 0.8271604938271605
+        },
+        "hallazgos": {
+          "tp": 12,
+          "fp": 7,
+          "fn": 36,
+          "precision": 0.631578947368421,
+          "recall": 0.25
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación incorrecta: M024 → G-017 (esperado: G-015)",
+          "Conciliación incorrecta: M061 → G-033 (esperado: G-029)",
+          "Conciliación incorrecta: M065 → F-A142 (esperado: F-A143)",
+          "Conciliación incorrecta: M072 → F-A147+F-A148+F-A149+F-A150 (esperado: F-A147+F-A148+F-A150)",
+          "Conciliación incorrecta: M030 → F-A113 (esperado: F-A114)",
+          "Conciliación incorrecta: M033 → F-A113 (esperado: F-A118)",
+          "Conciliación incorrecta: M048 → F-A133 (esperado: F-A134)",
+          "Conciliación incorrecta: M014 → F-A106 (esperado: F-A107)",
+          "Conciliación incorrecta: M003 → F-A101+F-A102+F-A103+F-A104 (esperado: F-A102+F-A103+F-A104)",
+          "Conciliación incorrecta: M043 → F-A128 (esperado: F-A127)",
+          "Conciliación incorrecta: M063 → F-A138+F-A139+F-A140+F-A141 (esperado: F-A138+F-A140+F-A141)",
+          "Conciliación incorrecta: M018 → F-A108+F-A109+F-A110+F-A111 (esperado: F-A110+F-A111)",
+          "Conciliación faltante: M012 → G-010",
+          "Conciliación faltante: M067 → G-031",
+          "Hallazgo de más: GASTO_SIN_CFDI:M012",
+          "Hallazgo de más: GASTO_SIN_CFDI:M067",
+          "Hallazgo de más: CFDI_AJENO:G-032",
+          "Hallazgo de más: CFDI_AJENO:G-002",
+          "Hallazgo de más: CFDI_AJENO:G-013",
+          "Hallazgo de más: CFDI_AJENO:G-034",
+          "Hallazgo de más: CFDI_AJENO:G-037",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-002",
+          "Hallazgo faltante: CFDI_AJENO:G-005",
+          "Hallazgo faltante: CFDI_SIN_PAGO:G-006",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-007",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M012",
+          "Hallazgo faltante: INGRESO_SIN_CFDI:M013",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A106",
+          "Hallazgo faltante: INGRESO_SIN_CFDI:M021",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-014",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A117",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A118",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M039",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A130",
+          "Hallazgo faltante: CFDI_AJENO:G-024",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A135",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A136",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M053",
+          "Hallazgo faltante: INGRESO_SIN_CFDI:M059",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A139",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M064",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M067",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A145",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A146",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:G-033",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-034",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A149",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A151",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-036",
+          "Hallazgo faltante: CFDI_SIN_PAGO:G-037",
+          "Hallazgo faltante: USO_SIN_EFECTOS_FISCALES:G-038",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A157",
+          "Hallazgo faltante: CFDI_AJENO:G-040",
+          "Hallazgo faltante: CFDI_SIN_PAGO:G-042",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A159",
+          "Hallazgo faltante: CFDI_AJENO:G-049",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:G-050"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.6-flash",
+      "seed": 2,
+      "escala": 5,
+      "fecha": "2026-12-05T21:04:16.492Z",
+      "ms": 9360,
+      "error": "Empate entre candidatos; el resolutor IA falló (se agotó la cuota de la API de Gemini (429); intenta más tarde)",
+      "sinMedir": true
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.6-flash",
+      "seed": 2,
+      "escala": 5,
+      "fecha": "2026-12-05T21:04:25.852Z",
+      "ms": 75602,
+      "error": "se agotó la cuota de la API de Gemini (429); intenta más tarde",
+      "sinMedir": true
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 3,
+      "escala": 5,
+      "fecha": "2026-12-05T21:05:41.472Z",
+      "ms": 36,
+      "reporte": {
+        "conciliacion": {
+          "tp": 70,
+          "fp": 0,
+          "fn": 13,
+          "precision": 1,
+          "recall": 0.8433734939759037
+        },
+        "hallazgos": {
+          "tp": 47,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 5,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M003 → F-A106",
+          "Conciliación faltante: M004 → F-A105",
+          "Conciliación faltante: M031 → F-A122",
+          "Conciliación faltante: M032 → F-A120",
+          "Conciliación faltante: M033 → F-A121",
+          "Conciliación faltante: M053 → F-A135",
+          "Conciliación faltante: M054 → F-A136",
+          "Conciliación faltante: M055 → F-A134",
+          "Conciliación faltante: M077 → F-A143",
+          "Conciliación faltante: M078 → F-A145",
+          "Conciliación faltante: M079 → F-A144",
+          "Conciliación faltante: M104 → F-A170",
+          "Conciliación faltante: M105 → F-A169"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 3,
+      "escala": 5,
+      "fecha": "2026-12-05T20:59:35.011Z",
+      "ms": 1989,
+      "tokens": {
+        "input": 6504,
+        "output": 1067
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 83,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 47,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.5-flash-lite",
+      "seed": 3,
+      "escala": 5,
+      "fecha": "2026-12-05T20:59:37.000Z",
+      "ms": 14768,
+      "tokens": {
+        "input": 98257,
+        "output": 7203
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 68,
+          "fp": 14,
+          "fn": 15,
+          "precision": 0.8292682926829268,
+          "recall": 0.8192771084337349
+        },
+        "hallazgos": {
+          "tp": 13,
+          "fp": 16,
+          "fn": 34,
+          "precision": 0.4482758620689655,
+          "recall": 0.2765957446808511
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación incorrecta: M058 → F-A151 (esperado: F-A137)",
+          "Conciliación incorrecta: M013 → G-025 (esperado: G-009)",
+          "Conciliación incorrecta: M062 → F-A101 (esperado: G-025)",
+          "Conciliación incorrecta: M042 → F-A137 (esperado: F-A127)",
+          "Conciliación incorrecta: M077 → F-A144 (esperado: F-A143)",
+          "Conciliación incorrecta: M086 → F-A156 (esperado: F-A155+F-A157+F-A158)",
+          "Conciliación incorrecta: M079 → F-A154 (esperado: F-A144)",
+          "Conciliación incorrecta: M084 → F-A152+F-A153 (esperado: F-A151+F-A153+F-A154)",
+          "Conciliación incorrecta: M003 → F-A105 (esperado: F-A106)",
+          "Conciliación incorrecta: M001 → F-A102+F-A103 (esperado: F-A102+F-A104)",
+          "Conciliación incorrecta: M022 → F-A114+F-A117 (esperado: F-A115+F-A116+F-A117)",
+          "Conciliación incorrecta: M004 → F-A106 (esperado: F-A105)",
+          "Conciliación incorrecta: M080 → F-A147 (esperado: F-A148+F-A149)",
+          "Conciliación incorrecta: M097 → F-A118 (esperado: G-041)",
+          "Conciliación faltante: M106 → G-046",
+          "Hallazgo de más: GASTO_SIN_CFDI:M090",
+          "Hallazgo de más: GASTO_SIN_CFDI:M056",
+          "Hallazgo de más: GASTO_SIN_CFDI:M052",
+          "Hallazgo de más: GASTO_SIN_CFDI:M059",
+          "Hallazgo de más: GASTO_SIN_CFDI:M072",
+          "Hallazgo de más: INGRESO_SIN_CFDI:M042",
+          "Hallazgo de más: GASTO_SIN_CFDI:M037",
+          "Hallazgo de más: GASTO_SIN_CFDI:M017",
+          "Hallazgo de más: GASTO_SIN_CFDI:M107",
+          "Hallazgo de más: GASTO_SIN_CFDI:M045",
+          "Hallazgo de más: GASTO_SIN_CFDI:M096",
+          "Hallazgo de más: GASTO_SIN_CFDI:M101",
+          "Hallazgo de más: GASTO_SIN_CFDI:M044",
+          "Hallazgo de más: GASTO_SIN_CFDI:M083",
+          "Hallazgo de más: GASTO_SIN_CFDI:M088",
+          "Hallazgo de más: GASTO_SIN_CFDI:M019",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A101",
+          "Hallazgo faltante: CFDI_AJENO:G-001",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M005",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:G-010",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A110",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A111",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A112",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M023",
+          "Hallazgo faltante: CFDI_AJENO:G-015",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A123",
+          "Hallazgo faltante: INGRESO_SIN_CFDI:M035",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A124",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-017",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A125",
+          "Hallazgo faltante: INGRESO_SIN_CFDI:M052",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-022",
+          "Hallazgo faltante: PUE_PAGADO_OTRO_MES:F-A137",
+          "Hallazgo faltante: CFDI_AJENO:G-024",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A140",
+          "Hallazgo faltante: CFDI_AJENO:G-028",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A142",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-030",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M074",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A146",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A163",
+          "Hallazgo faltante: CFDI_AJENO:G-040",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A164",
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:G-041",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-042",
+          "Hallazgo faltante: INGRESO_SIN_CFDI:M099",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A166",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M103",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A171",
+          "Hallazgo faltante: DIFERENCIA_MONTO:M106"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "gemini-3.6-flash",
+      "seed": 3,
+      "escala": 5,
+      "fecha": "2026-12-05T21:05:41.509Z",
+      "ms": 9362,
+      "error": "Empate entre candidatos; el resolutor IA falló (se agotó la cuota de la API de Gemini (429); intenta más tarde)",
+      "sinMedir": true
+    },
+    {
+      "modo": "llm-solo",
+      "modelo": "gemini-3.6-flash",
+      "seed": 3,
+      "escala": 5,
+      "fecha": "2026-12-05T21:05:50.872Z",
+      "ms": 75673,
+      "error": "se agotó la cuota de la API de Gemini (429); intenta más tarde",
+      "sinMedir": true
+    }
+  ]
+}
