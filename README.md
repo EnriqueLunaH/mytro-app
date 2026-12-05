@@ -83,7 +83,7 @@ Measured on Dec 5, 2026 with `MYTRO_EVAL_MODELS=gemini-3.5-flash-lite,gemini-3.6
 
 P = precision, R = recall. The app shows [`src/data/eval-results.json`](src/data/eval-results.json) as-is.
 
-**Why not just ask the LLM to do everything?** The ablation rows answer that. [`src/lib/baseline.ts`](src/lib/baseline.ts) is what a generic wrapper would do: one prompt with the raw XML and the bank movements, the same findings catalog the Auditor uses, schema-validated JSON out, and no rules or checks. It is scored against the same ground truth, including how many ids it references that do not exist, plus time and estimated cost. The app itself never reconciles this way.
+**Why not just ask the LLM to do everything?** The ablation rows answer that. [`src/lib/baseline.ts`](src/lib/baseline.ts) is what a generic wrapper would do: one prompt with the raw XML and the bank movements, the same findings catalog the Auditor uses, schema-validated JSON out, and no rules or checks. It is scored against the same ground truth, including how many ids it references that do not exist, plus time and the tokens it sends to the model. The app itself never reconciles this way.
 
 What the numbers say, without overselling them:
 
