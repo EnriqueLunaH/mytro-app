@@ -456,7 +456,9 @@ function EvalTable({ savedEval }: { savedEval: SavedEval }) {
         <h2 className="text-xl font-semibold">Evaluación reproducible</h2>
         <p className="mt-1 text-sm text-muted">
           Resultado de <code className="num rounded bg-default px-1">npm run eval</code> sobre el dataset de ejemplo ({savedEval.dataset.conciliacionesEsperadas} conciliaciones y{" "}
-          {savedEval.dataset.hallazgosEsperados} hallazgos esperados). Última ejecución: {new Date(savedEval.fecha).toLocaleString("es-MX")}.
+          {savedEval.dataset.hallazgosEsperados} hallazgos esperados). Última ejecución:{" "}
+          {/* Zona fija: el servidor (UTC) y el navegador deben producir el mismo texto o React falla al hidratar. */}
+          {new Date(savedEval.fecha).toLocaleString("es-MX", { timeZone: "America/Mexico_City", dateStyle: "medium", timeStyle: "short" })} (hora del centro de México).
         </p>
       </div>
       <Table>
