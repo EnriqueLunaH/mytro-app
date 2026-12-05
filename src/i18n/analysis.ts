@@ -1,0 +1,250 @@
+// Traducción al inglés de los textos que escribe el backend (hallazgos, motivos de revisión, razones
+// de conciliación, traza y evaluación). El backend escribe estos textos en español: en español se
+// devuelve el original sin cambios.
+//
+// Los errores y las razones de la IA ya llegan en el idioma pedido (ver src/lib/idioma.ts), así que
+// aquí no se traducen. No se traducen tampoco los datos del XML y del banco (conceptos, nombres,
+// descripciones): siguen en el idioma en que llegaron.
+
+import type { AgentName, Cfdi, Finding, ReconciliationResult } from "@/lib/types";
+import type { Lang } from "./messages";
+
+const GENERAL_PUBLIC_RFC = "XAXX010101000";
+
+const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** Mismo criterio de nombre que el auditor: serie + folio, o los primeros 8 caracteres del UUID. */
+const cfdiName = (c: Cfdi) => (c.folio ? (c.serie && !c.folio.startsWith(c.serie) ? c.serie + c.folio : c.folio) : c.uuid.slice(0, 8));
+
+// ---------------------------------------------------------------------------
+// Hallazgos (src/lib/audit.ts): título y detalle según el código del hallazgo.
+// Los datos se toman del resultado (movimiento, CFDI) para no depender del texto en español.
+// ---------------------------------------------------------------------------
+
+export function translateFinding(f: Finding, result: ReconciliationResult, lang: Lang): { titulo: string; detalle: string } {
+  const original = { titulo: f.titulo, detalle: f.detalle };
+  if (lang === "es") return original;
+
+  const txn = f.txnId ? result.txns.find((t) => t.id === f.txnId) : undefined;
+  const cfdi = f.cfdiUuid ? result.cfdis.find((c) => c.uuid === f.cfdiUuid) : undefined;
+  // El contribuyente emitió el CFDI: es ingreso; si no, es gasto.
+  const income = !!cfdi && cfdi.emisor.rfc === result.rfcContribuyente;
+  const other = cfdi ? (income ? cfdi.receptor.nombre : cfdi.emisor.nombre) : "";
+  const name = cfdi ? cfdiName(cfdi) : "";
+
+  switch (f.code) {
+    case "GASTO_SIN_CFDI":
+      if (!txn) return original;
+      return {
+        titulo: "Expense without invoice",
+        detalle: `"${txn.descripcion}" for ${money(txn.monto)} has no CFDI. If it is a business expense, ask the supplier for the invoice; without it, it is not deductible.`,
+      };
+    case "INGRESO_SIN_CFDI":
+      if (!txn) return original;
+      return {
+        titulo: "Income without invoice",
+        detalle: `"${txn.descripcion}" for ${money(txn.monto)} does not match any CFDI you issued. If it is a payment you received, you must invoice it; if it is a loan or a capital contribution, document it.`,
+      };
+    case "CFDI_SIN_PAGO":
+      if (!cfdi || f.monto === undefined) return original;
+      return {
+        titulo: income ? "PUE invoice with no bank receipt" : "PUE invoice with no bank payment",
+        detalle: `${name} (${other}) for ${money(f.monto)} was issued as a single payment (PUE), but it does not appear in the bank statement. If it is paid in another month, it should have been issued as PPD with a payment complement.`,
+      };
+    case "PPD_SIN_COMPLEMENTO":
+      if (!cfdi || f.monto === undefined) return original;
+      return {
+        titulo: "PPD invoice paid without payment complement",
+        detalle: income
+          ? `${name} (${other}) for ${money(f.monto)} has been collected, but there is no payment complement. You must issue it no later than the 5th day of the month after collection.`
+          : `${name} from ${other} has been paid, but the supplier has not issued the payment complement. Without it, the VAT is not creditable.`,
+      };
+    case "PUE_PAGADO_OTRO_MES":
+      if (!cfdi || !txn) return original;
+      return {
+        titulo: "PUE invoice paid in another month",
+        detalle: `${name} was issued in ${cfdi.fecha.slice(0, 7)} as PUE, but it was paid on ${txn.fecha}. It should have been PPD with a payment complement.`,
+      };
+    case "DIFERENCIA_MONTO":
+      if (!txn || f.monto === undefined) return original;
+      return {
+        titulo: "Difference between invoice and bank movement",
+        detalle: `"${txn.descripcion}" differs by ${money(Math.abs(f.monto))} from the invoiced total. Check whether it is a fee, a tip or a data-entry error.`,
+      };
+    case "EFECTIVO_MAYOR_2000":
+      if (!cfdi) return original;
+      return {
+        titulo: "Expense over $2,000 paid in cash",
+        detalle: `${name} from ${cfdi.emisor.nombre} for ${money(cfdi.total)} was paid in cash. Expenses over $2,000 must be paid by transfer, check or card to be deductible (LISR art. 27, fr. III).`,
+      };
+    case "USO_SIN_EFECTOS_FISCALES":
+      if (!cfdi) return original;
+      return {
+        titulo: "Invoice with use “No tax effects”",
+        detalle: `${name} from ${cfdi.emisor.nombre} has CFDI use S01, so it is not deductible. If it was a business expense, ask for it to be reissued with G03 (general expenses).`,
+      };
+    case "CFDI_AJENO":
+      if (!cfdi) return original;
+      return {
+        titulo: "Expense invoice issued to another RFC",
+        detalle: `${name} from ${cfdi.emisor.nombre} is issued to ${cfdi.receptor.rfc}${cfdi.receptor.rfc === GENERAL_PUBLIC_RFC ? " (general public)" : ""}, not to your RFC. It is not deductible: ask the supplier to cancel it and reissue it.`,
+      };
+    default:
+      return original;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Revisión, razones de conciliación y motivos.
+// ---------------------------------------------------------------------------
+
+const MOTIVOS: Record<string, string> = {
+  "Varias combinaciones de facturas suman el mismo monto": "Several invoice combinations add up to the same amount",
+  "Empate entre candidatos; la IA no alcanzó la confianza mínima": "Tie between candidates; the AI did not reach the minimum confidence",
+  "Empate entre candidatos con el mismo monto (IA no disponible)": "Tie between candidates with the same amount (AI unavailable)",
+};
+
+export function translateMotivo(motivo: string, lang: Lang): string {
+  if (lang === "es") return motivo;
+  if (MOTIVOS[motivo]) return MOTIVOS[motivo];
+  // El error entre paréntesis ya llega en inglés desde el backend.
+  const failed = motivo.match(/^Empate entre candidatos; el resolutor IA falló \((.*)\)$/);
+  if (failed) return `Tie between candidates; the AI resolver failed (${failed[1]})`;
+  return motivo;
+}
+
+const REASONS: Record<string, string> = {
+  "monto exacto": "exact amount",
+  "misma fecha": "same date",
+  "contraparte reconocida en la descripción": "counterparty recognized in the description",
+  "contraparte parcialmente reconocida": "counterparty partly recognized",
+  "contraparte no aparece en la descripción": "counterparty not in the description",
+};
+
+export function translateReason(razon: string, lang: Lang): string {
+  if (lang === "es") return razon;
+  if (REASONS[razon]) return REASONS[razon];
+
+  const amount = razon.match(/^diferencia de \$(.+)$/);
+  if (amount) return `difference of $${amount[1]}`;
+
+  const days = razon.match(/^(\d+) día\(s\) (después|antes) de la (fecha de pago|factura)$/);
+  if (days) return `${days[1]} day(s) ${days[2] === "después" ? "after" : "before"} the ${days[3] === "factura" ? "invoice date" : "payment date"}`;
+
+  const folio = razon.match(/^folio (.+) en la descripción$/);
+  if (folio) return `invoice number ${folio[1]} in the description`;
+
+  const combo = razon.match(/^un solo movimiento paga (\d+) facturas \((.*)\)$/);
+  if (combo) return `one payment covers ${combo[1]} invoices (${combo[2]})`;
+
+  // El texto después de "IA:" lo escribió el modelo, ya en inglés si se pidió: se conserva tal cual.
+  const ai = razon.match(/^IA: (.*)$/);
+  if (ai) return `AI: ${ai[1]}`;
+
+  return razon;
+}
+
+// ---------------------------------------------------------------------------
+// Agentes, pasos y detalles de la traza.
+// ---------------------------------------------------------------------------
+
+const AGENTS_EN: Record<AgentName, string> = {
+  Orquestador: "Orchestrator",
+  "Parser CFDI": "CFDI parser",
+  "Extractor bancario": "Bank extractor",
+  Conciliador: "Reconciler",
+  "Resolutor IA": "AI resolver",
+  "Clasificador IA": "AI classifier",
+  Auditor: "Auditor",
+};
+
+export function translateAgent(agent: AgentName, lang: Lang): string {
+  return lang === "es" ? agent : AGENTS_EN[agent];
+}
+
+const STEPS_EN: Record<string, string> = {
+  "Leer XML timbrados": "Read stamped XML files",
+  "Identificar contribuyente": "Identify the taxpayer",
+  "Leer CSV del banco": "Read the bank CSV",
+  "Extraer movimientos de PDF con IA": "Extract movements from the PDF with AI",
+  "Extraer movimientos de texto con IA": "Extract movements from the text with AI",
+  "Verificar cadena de saldos": "Verify the balance chain",
+  "Construir pagos esperados": "Build the expected payments",
+  "Emparejar facturas ↔ movimientos": "Match invoices ↔ movements",
+  "Desempatar candidatos": "Break ties between candidates",
+  "Aplicar reglas fiscales": "Apply tax rules",
+};
+
+export function translateStep(step: string, lang: Lang): string {
+  if (lang === "es") return step;
+  return STEPS_EN[step] ?? step;
+}
+
+const DETAIL_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [
+    /^(\d+) CFDI válidos \((.*?)\)(?:; (\d+) con error: (.*))?$/,
+    (m) => `${m[1]} valid CFDI (${m[2].replace(/tipo/g, "type")})${m[3] ? `; ${m[3]} with error: ${m[4]}` : ""}`,
+  ],
+  [/^RFC del contribuyente: (\S+) \(indicado\)$/, (m) => `Taxpayer RFC: ${m[1]} (provided)`],
+  [/^RFC del contribuyente: (\S+) \(inferido: aparece en más CFDI\)$/, (m) => `Taxpayer RFC: ${m[1]} (inferred: appears on the most CFDI)`],
+  [/^(\d+) movimientos leídos sin IA \(formato tabular\)$/, (m) => `${m[1]} movements read without AI (tabular format)`],
+  [
+    /^(\d+) movimientos extraídos en (\d+) intento\(s\), validados con esquema$/,
+    (m) => `${m[1]} movements extracted in ${m[2]} attempt(s), validated against the schema`,
+  ],
+  [/^El estado de cuenta no trae saldos; no se puede verificar$/, () => "The statement has no balances, so it cannot be verified"],
+  [/^Los (\d+) saldos cuadran movimiento por movimiento$/, (m) => `All ${m[1]} balances match, movement by movement`],
+  [/^La cadena de saldos se rompe en (\d+) fila\(s\): (.*)$/, (m) => `The balance chain breaks in ${m[1]} row(s): ${m[2]}`],
+  [
+    /^(\d+) pagos esperados en el banco \((\d+) PUE, (\d+) de complementos, (\d+) PPD sin complemento\)$/,
+    (m) => `${m[1]} expected bank payments (${m[2]} PUE, ${m[3]} from payment complements, ${m[4]} PPD without complement)`,
+  ],
+  [
+    /^(\d+) por reglas, (\d+) por suma de facturas, (\d+) grupo\(s\) empatado\(s\) → (\d+) resuelto\(s\) por IA, (\d+) a revisión humana$/,
+    (m) => `${m[1]} by rules, ${m[2]} by invoice sum, ${m[3]} tied group(s) → ${m[4]} resolved by AI, ${m[5]} sent to human review`,
+  ],
+  [/^(\d+) decisión\(es\) aceptada\(s\) con confianza ≥ 75 %$/, (m) => `${m[1]} decision(s) accepted with confidence ≥ 75%`],
+  [/^IA no configurada: los empates se enviaron a revisión humana$/, () => "AI not configured: ties were sent to human review"],
+  [/^(\d+) hallazgo\(s\), (\d+) de severidad alta$/, (m) => `${m[1]} finding(s), ${m[2]} high severity`],
+];
+
+export function translateTraceDetail(detail: string, lang: Lang): string {
+  if (lang === "es") return detail;
+  for (const [pattern, make] of DETAIL_PATTERNS) {
+    const m = detail.match(pattern);
+    if (m) return make(m);
+  }
+  return detail;
+}
+
+// ---------------------------------------------------------------------------
+// Evaluación reproducible (src/lib/evaluate.ts y scripts/eval.ts).
+// ---------------------------------------------------------------------------
+
+const MODES_EN: Record<string, string> = {
+  reglas: "Rules only, bank statement as CSV",
+  "ia-csv": "Rules + AI resolver, bank statement as CSV",
+  "ia-texto": "AI extractor (PDF text) + AI resolver",
+  "llm-solo": "Ablation: one prompt with the raw XML reconciles and audits, without rules or verification",
+};
+
+/** El identificador de modo lleva el modelo después de "@"; la descripción se busca solo por el modo. */
+export function translateEvalMode(modo: string, descripcion: string, lang: Lang): string {
+  if (lang === "es") return descripcion;
+  return MODES_EN[modo.split("@")[0]] ?? descripcion;
+}
+
+export function translateEvalError(error: string, lang: Lang): string {
+  if (lang === "es") return error;
+  const wrong = error.match(/^Conciliación incorrecta: (\S+) → (.+) \(esperado: (.+)\)$/);
+  if (wrong) return `Incorrect match: ${wrong[1]} → ${wrong[2]} (expected: ${wrong[3] === "sin factura" ? "no invoice" : wrong[3]})`;
+  const missingMatch = error.match(/^Conciliación faltante: (\S+) → (.+)$/);
+  if (missingMatch) return `Missing match: ${missingMatch[1]} → ${missingMatch[2]}`;
+  const extra = error.match(/^Hallazgo de más: (.+)$/);
+  if (extra) return `Extra finding: ${extra[1]}`;
+  const missing = error.match(/^Hallazgo faltante: (.+)$/);
+  if (missing) return `Missing finding: ${missing[1]}`;
+  const invented = error.match(/^(\d+) referencia\(s\) a CFDI o movimientos que no existen$/);
+  if (invented) return `${invented[1]} reference(s) to CFDI or movements that do not exist`;
+  return error;
+}

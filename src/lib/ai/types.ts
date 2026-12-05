@@ -5,6 +5,7 @@
 
 import type { z } from "zod";
 import type { Deadline } from "../deadline";
+import { pick, type Idioma } from "../idioma";
 
 export type Part = { type: "text"; text: string } | { type: "pdf"; base64: string };
 
@@ -21,6 +22,8 @@ export interface StructuredRequest<T> {
   effort: "low" | "medium" | "high";
   maxTokens: number;
   deadline: Deadline;
+  /** Idioma de los mensajes de error que devuelve esta llamada. */
+  idioma?: Idioma;
 }
 
 export interface Usage {
@@ -47,9 +50,9 @@ export class LlmError extends Error {}
 export const MIN_CALL_MS = 5_000;
 
 /** Tiempo disponible para la siguiente llamada, o error si ya no alcanza. */
-export function ensureTime(deadline: Deadline): number {
+export function ensureTime(deadline: Deadline, idioma: Idioma = "es"): number {
   const ms = deadline.remaining();
-  if (ms < MIN_CALL_MS) throw new LlmError("no queda tiempo para consultar a la IA en esta petición");
+  if (ms < MIN_CALL_MS) throw new LlmError(pick(idioma, "no queda tiempo para consultar a la IA en esta petición", "there is not enough time left to query the AI in this request"));
   return ms;
 }
 
