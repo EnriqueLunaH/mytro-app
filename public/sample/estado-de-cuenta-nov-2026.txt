@@ -1,0 +1,38 @@
+BANCO EJEMPLO S.A., INSTITUCION DE BANCA MULTIPLE
+ESTADO DE CUENTA  CUENTA PYME DIGITAL
+CLIENTE: MARIA FERNANDA LOPEZ RUIZ     RFC: LORM900101AB1
+PERIODO: 01/11/2026 AL 30/11/2026        No. CUENTA: ****4821
+
+RESUMEN
+SALDO ANTERIOR ................ 48,250.75
+DEPOSITOS / ABONOS ............ 117,360.00
+RETIROS / CARGOS .............. 34,358.56
+SALDO FINAL ................... 131,252.19
+
+DETALLE DE MOVIMIENTOS
+FECHA  CONCEPTO                                              CARGOS       ABONOS        SALDO
+01-NOV  SPEI ENVIADO INMOBILIARIA ROMA RENTA NOVIEMBRE          13,920.00                 34,330.75
+05-NOV  SPEI RECIBIDO COMERCIALIZADORA DEL NORTE REF 0011873                 34,800.00    69,130.75
+07-NOV  DOMICILIACION TELEVALLE 88231                              899.00                 68,231.75
+09-NOV  COMPRA TDC CLOUDSERV*MX                                  1,234.56                 66,997.19
+11-NOV  RETIRO CAJERO AUTOMATICO SUC 0451                        3,000.00                 63,997.19
+12-NOV  SPEI RECIBIDO SERV INTEGRALES BAJIO                                  11,600.00    75,597.19
+13-NOV  SPEI ENVIADO JUAN PEREZ GARCIA DISENO LOGO               4,500.00                 71,097.19
+16-NOV  DEPOSITO EFECTIVO SUCURSAL 0451                                       6,000.00    77,097.19
+18-NOV  SPEI RECIBIDO TECNO AZTECA CONCEPTO LICENCIAS NOV                     5,800.00    82,897.19
+19-NOV  SPEI RECIBIDO TECNO AZTECA CONCEPTO SOPORTE OCT                       5,800.00    88,697.19
+
+                         Pagina 1 de 2
+-----------------------------------------------------------------------------------------------
+FECHA  CONCEPTO                                              CARGOS       ABONOS        SALDO
+19-NOV  COMPRA TDC LA CASONA REST                                1,450.00                 87,247.19
+20-NOV  SPEI RECIBIDO GRUPO SOLAR PENINSULAR                                 12,760.00   100,007.19
+22-NOV  SPEI ENVIADO MENSAJERIA RAPIDA                             585.00                 99,422.19
+23-NOV  SPEI ENVIADO FERRETERIA HNOS ESPINOZA                    3,480.00                 95,942.19
+25-NOV  SPEI RECIBIDO CONSULTORES ANDES                                      23,200.00   119,142.19
+26-NOV  PAGO TARJETA DE CREDITO                                  5,000.00                114,142.19
+28-NOV  SPEI RECIBIDO MAREA DIGITAL                                          17,400.00   131,542.19
+30-NOV  COMISION MANEJO DE CUENTA                                  250.00                131,292.19
+30-NOV  IVA COMISION                                                40.00                131,252.19
+
+                         Pagina 2 de 2

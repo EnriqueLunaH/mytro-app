@@ -1,0 +1,27 @@
+{
+  "rfc": "LORM900101AB1",
+  "periodo": "2026-11",
+  "cfdi": [
+    "F-A101.xml",
+    "F-A102.xml",
+    "F-A105.xml",
+    "F-A106.xml",
+    "F-A108.xml",
+    "F-A109.xml",
+    "F-A103.xml",
+    "F-A104.xml",
+    "F-A110.xml",
+    "G-ROMA.xml",
+    "G-TVA.xml",
+    "G-CLOUD.xml",
+    "G-PAPEL.xml",
+    "G-CASONA.xml",
+    "G-MENSA.xml",
+    "G-FERRE.xml",
+    "P-A103.xml"
+  ],
+  "banco": [
+    "estado-de-cuenta-nov-2026.csv",
+    "estado-de-cuenta-nov-2026.txt"
+  ]
+}

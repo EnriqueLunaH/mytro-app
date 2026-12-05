@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="A" Folio="A103" Fecha="2026-11-06T10:15:00" FormaPago="99" MetodoPago="PPD" SubTotal="20000.00" Moneda="MXN" Total="23200.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="06700">
+  <cfdi:Emisor Rfc="LORM900101AB1" Nombre="MARIA FERNANDA LOPEZ RUIZ" RegimenFiscal="626"/>
+  <cfdi:Receptor Rfc="CAN170918JK1" Nombre="CONSULTORES ANDES SC" DomicilioFiscalReceptor="06700" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="81111500" Cantidad="1" ClaveUnidad="E48" Descripcion="Implementacion de CRM fase 1" ValorUnitario="20000.00" Importe="20000.00" ObjetoImp="02">
+      <cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="20000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="3200.00"/></cfdi:Traslados></cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="3200.00"><cfdi:Traslados><cfdi:Traslado Base="20000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="3200.00"/></cfdi:Traslados></cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="-65B9653-825F-4BAF-A76B-B82664494315" FechaTimbrado="2026-11-06T10:16:00" RfcProvCertif="SAT970701NN3" NoCertificadoSAT="00001000000500000000"/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

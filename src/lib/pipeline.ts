@@ -1,0 +1,171 @@
+// Orquestador: ejecuta los agentes en orden y deja una traza de cada paso.
+
+import { audit } from "./audit";
+import { checkBalanceChain, parseBankCsv } from "./bank-csv";
+import { CfdiParseError, inferTaxpayerRfc, parseCfdi } from "./cfdi";
+import { buildPaymentEvents, reconcile, type Resolver } from "./reconcile";
+import type { AgentName, BankTxn, Cfdi, ReconciliationResult, TraceEvent } from "./types";
+
+export interface BankInput {
+  name: string;
+  /** Texto del CSV / TXT, o base64 si es PDF. */
+  content: string;
+  kind: "csv" | "text" | "pdf";
+}
+
+export interface BankExtraction {
+  txns: BankTxn[];
+  saldoInicial?: number;
+  intentos: number;
+  llm?: TraceEvent["llm"];
+}
+
+export type BankExtractor = (input: BankInput) => Promise<BankExtraction>;
+
+export interface PipelineOptions {
+  rfc?: string;
+  /** Extractor con IA para PDF/texto. Si falta, solo se aceptan CSV. */
+  extractor?: BankExtractor;
+  /** Resolutor de empates con IA. Si falta, los empates van a revisión humana. */
+  resolver?: Resolver;
+  /** Tokens que gastó el resolutor (para la traza). */
+  resolverUsage?: () => TraceEvent["llm"];
+  /** Para mostrar en la UI qué modelo se usó (o null si no hay IA). */
+  llmModel?: string | null;
+}
+
+class Tracer {
+  events: TraceEvent[] = [];
+  async run<T>(agent: AgentName, step: string, fn: () => Promise<{ value: T; detail: string; status?: TraceEvent["status"]; llm?: TraceEvent["llm"] }>): Promise<T> {
+    const t0 = performance.now();
+    try {
+      const r = await fn();
+      this.events.push({ agent, step, detail: r.detail, status: r.status ?? "ok", ms: Math.round(performance.now() - t0), llm: r.llm });
+      return r.value;
+    } catch (e) {
+      this.events.push({ agent, step, detail: (e as Error).message, status: "error", ms: Math.round(performance.now() - t0) });
+      throw e;
+    }
+  }
+  note(agent: AgentName, step: string, detail: string, status: TraceEvent["status"] = "ok") {
+    this.events.push({ agent, step, detail, status, ms: 0 });
+  }
+}
+
+export class PipelineError extends Error {
+  constructor(
+    message: string,
+    public trace: TraceEvent[],
+  ) {
+    super(message);
+  }
+}
+
+export async function runPipeline(cfdiFiles: { name: string; content: string }[], bank: BankInput, opts: PipelineOptions = {}): Promise<ReconciliationResult> {
+  const tr = new Tracer();
+  try {
+    // 1. Parser CFDI
+    const cfdis = await tr.run("Parser CFDI", "Leer XML timbrados", async () => {
+      const ok: Cfdi[] = [];
+      const errores: string[] = [];
+      const vistos = new Set<string>();
+      for (const f of cfdiFiles) {
+        try {
+          const c = parseCfdi(f.content, f.name);
+          if (vistos.has(c.uuid)) {
+            errores.push(`${f.name}: UUID duplicado, se ignora`);
+            continue;
+          }
+          vistos.add(c.uuid);
+          ok.push(c);
+        } catch (e) {
+          errores.push(e instanceof CfdiParseError ? e.message : `${f.name}: ${(e as Error).message}`);
+        }
+      }
+      if (!ok.length) throw new Error(`Ningún CFDI válido. ${errores.join("; ")}`);
+      const porTipo = ok.reduce<Record<string, number>>((acc, c) => ((acc[c.tipo] = (acc[c.tipo] ?? 0) + 1), acc), {});
+      return {
+        value: ok,
+        detail: `${ok.length} CFDI válidos (${Object.entries(porTipo).map(([k, v]) => `${v} tipo ${k}`).join(", ")})${errores.length ? `; ${errores.length} con error: ${errores.join("; ")}` : ""}`,
+        status: errores.length ? "aviso" : "ok",
+      };
+    });
+
+    const rfc = (opts.rfc || inferTaxpayerRfc(cfdis)).toUpperCase();
+    tr.note("Parser CFDI", "Identificar contribuyente", `RFC del contribuyente: ${rfc}${opts.rfc ? " (indicado)" : " (inferido: aparece en más CFDI)"}`);
+
+    // 2. Extractor bancario
+    const extraction = await tr.run("Extractor bancario", bank.kind === "csv" ? "Leer CSV del banco" : `Extraer movimientos de ${bank.kind === "pdf" ? "PDF" : "texto"} con IA`, async () => {
+      if (bank.kind === "csv") {
+        const txns = parseBankCsv(bank.content);
+        return { value: { txns, intentos: 1 } as BankExtraction, detail: `${txns.length} movimientos leídos sin IA (formato tabular)` };
+      }
+      if (!opts.extractor) throw new Error("Para leer PDF o texto libre se necesita la IA (configura ANTHROPIC_API_KEY) o sube el estado de cuenta en CSV.");
+      const r = await opts.extractor(bank);
+      return { value: r, detail: `${r.txns.length} movimientos extraídos en ${r.intentos} intento(s), validados con esquema`, llm: r.llm };
+    });
+    const txns = extraction.txns;
+
+    await tr.run("Extractor bancario", "Verificar cadena de saldos", async () => {
+      const chk = checkBalanceChain(txns, extraction.saldoInicial);
+      const conSaldo = txns.filter((t) => t.saldo != null).length;
+      if (!conSaldo) return { value: null, detail: "El estado de cuenta no trae saldos; no se puede verificar", status: "omitido" };
+      return chk.ok
+        ? { value: null, detail: `Los ${conSaldo} saldos cuadran movimiento por movimiento` }
+        : { value: null, detail: `La cadena de saldos se rompe en ${chk.breaks.length} fila(s): ${chk.breaks.map((i) => txns[i].id).join(", ")}`, status: "aviso" };
+    });
+
+    // 3. Conciliador
+    const events = buildPaymentEvents(cfdis, rfc);
+    tr.note("Conciliador", "Construir pagos esperados", `${events.length} pagos esperados en el banco (${events.filter((e) => e.kind === "PUE").length} PUE, ${events.filter((e) => e.kind === "PAGO").length} de complementos, ${events.filter((e) => e.kind === "PPD").length} PPD sin complemento)`);
+
+    const rec = await tr.run("Conciliador", "Emparejar facturas ↔ movimientos", async () => {
+      const r = await reconcile(events, txns, opts.resolver);
+      return {
+        value: r,
+        detail: `${r.stats.exactos} por reglas, ${r.stats.sumas} por suma de facturas, ${r.stats.grupos} grupo(s) empatado(s) → ${r.stats.resueltosIa} resuelto(s) por IA, ${r.stats.aRevision} a revisión humana`,
+      };
+    });
+    if (rec.stats.grupos) {
+      tr.note("Resolutor IA", "Desempatar candidatos", opts.resolver ? `${rec.stats.resueltosIa} decisión(es) aceptada(s) con confianza ≥ 75 %` : "IA no configurada: los empates se enviaron a revisión humana", opts.resolver ? "ok" : "omitido");
+      const u = opts.resolverUsage?.();
+      if (u) tr.events[tr.events.length - 1].llm = u;
+    }
+
+    // 4. Auditor
+    const findings = await tr.run("Auditor", "Aplicar reglas fiscales", async () => {
+      const f = audit({ rfc, cfdis, txns, events, matches: rec.matches, review: rec.review });
+      const altas = f.filter((x) => x.severidad === "alta").length;
+      return { value: f, detail: `${f.length} hallazgo(s), ${altas} de severidad alta`, status: altas ? "aviso" : "ok" };
+    });
+
+    const evById = new Map(events.map((e) => [e.id, e]));
+    const montoConciliado = rec.matches.reduce((s, m) => s + m.eventIds.reduce((a, id) => a + (evById.get(id)?.monto ?? 0), 0), 0);
+    const montoSinSoporte = findings.filter((f) => f.code === "GASTO_SIN_CFDI" || f.code === "INGRESO_SIN_CFDI").reduce((s, f) => s + (f.monto ?? 0), 0);
+    const meses = [...new Set(txns.map((t) => t.fecha.slice(0, 7)))].sort();
+
+    return {
+      rfcContribuyente: rfc,
+      periodo: meses.length ? (meses.length === 1 ? meses[0] : `${meses[0]} – ${meses[meses.length - 1]}`) : "",
+      cfdis,
+      txns,
+      events,
+      matches: rec.matches,
+      review: rec.review,
+      findings,
+      trace: tr.events,
+      resumen: {
+        cfdis: cfdis.length,
+        movimientos: txns.length,
+        conciliados: rec.matches.length,
+        porRevisar: rec.review.length,
+        hallazgos: findings.length,
+        montoConciliado: Math.round(montoConciliado * 100) / 100,
+        montoSinSoporte: Math.round(montoSinSoporte * 100) / 100,
+        llmDisponible: !!opts.llmModel,
+      },
+    };
+  } catch (e) {
+    throw new PipelineError((e as Error).message, tr.events);
+  }
+}

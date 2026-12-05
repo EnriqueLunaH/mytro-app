@@ -1,0 +1,38 @@
+{
+  "fecha": "2026-12-05T05:23:13.620Z",
+  "dataset": {
+    "cfdi": 17,
+    "movimientos": 19,
+    "conciliacionesEsperadas": 13,
+    "hallazgosEsperados": 8
+  },
+  "runs": [
+    {
+      "modo": "reglas",
+      "descripcion": "Solo reglas deterministas, estado de cuenta en CSV",
+      "modelo": null,
+      "ms": 29,
+      "reporte": {
+        "conciliacion": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1,
+          "recall": 0.8461538461538461
+        },
+        "hallazgos": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 1,
+        "errores": [
+          "Conciliación faltante: T09 → F-A106",
+          "Conciliación faltante: T10 → F-A105"
+        ]
+      }
+    }
+  ]
+}
