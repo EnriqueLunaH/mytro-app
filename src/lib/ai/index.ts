@@ -9,7 +9,8 @@ import type { LlmProvider } from "./types";
 
 export * from "./types";
 
-export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+// Flash-Lite: en la capa gratis responde en ~1 s; gemini-3.8-flash llegó a tardar 55 s por saturación.
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 export const DEFAULT_CLAUDE_MODEL = "claude-opus-5-5";
 
 const geminiKey = () => process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;

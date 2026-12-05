@@ -41,6 +41,21 @@ Es la primera pregunta que hará un juez. `npm run eval` la responde con datos: 
 
 La hipótesis que queremos demostrar (o corregir si los números dicen otra cosa): el híbrido nunca afirma algo falso y cuesta una fracción, porque la IA solo ve los casos ambiguos. Ese contraste es el corazón del pitch.
 
+**Primeros resultados (5 dic, capa gratis de Gemini, una corrida por modo):**
+
+| Modo | Modelo | Hallazgos encontrados | Tiempo |
+|---|---|---|---|
+| Híbrido (reglas + resolutor) | gemini-3.5-flash-lite | 8 de 8 | 1.4 s |
+| Solo LLM (ablación) | gemini-3.5-flash-lite | **6 de 8** | 3.0 s |
+| Híbrido (reglas + resolutor) | gemini-3.6-flash | 8 de 8 | 3.9 s |
+| Solo LLM (ablación) | gemini-3.6-flash | 8 de 8 | 31.3 s |
+
+Lectura honesta:
+- Con el modelo pequeño, el híbrido encuentra todo y el wrapper no: solo, Flash-Lite omitió la factura PPD pagada sin complemento y el gasto en efectivo mayor a $2,000, en dos corridas distintas.
+- Un modelo más grande, solo, también acierta en este dataset, pero tarda unas 8 veces más y su prompt crece con cada factura del mes; el híbrido solo envía los empates.
+- El dataset es pequeño (17 CFDI, 19 movimientos, un empate). Para que la ablación sea contundente falta el dataset difícil con semilla.
+- En la capa gratis, la latencia depende de la demanda más que del tamaño del modelo: `gemini-3.8-flash` llegó a tardar 55 s en una petición trivial. Por eso el modelo por defecto es `gemini-3.5-flash-lite`.
+
 ## 4. Arquitectura en una vista
 
 ```
@@ -109,7 +124,7 @@ Ya está hecho:
 
 Falta, en orden de prioridad:
 1. Desplegar en Vercel con `GEMINI_API_KEY` (el repositorio ya está en GitHub).
-2. Correr `npm run eval` con la clave de Gemini y publicar los números reales de los modos con IA y de la ablación.
+2. ~~Correr `npm run eval` con la clave de Gemini y publicar los números reales~~ Hecho el 5 dic (sección 3). Repetir con el dataset difícil.
 3. Interfaz en inglés (con opción de español): textos de la UI, hallazgos y traza.
 4. Dataset más difícil con semilla: más empates, descripciones crípticas, varios formatos de banco, texto con errores tipo OCR; medir también la autocorrección con y sin el aviso de saldos.
 5. Prueba de escala (cientos de CFDI, miles de movimientos) con tiempos medidos.

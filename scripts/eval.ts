@@ -7,6 +7,8 @@
 //   ia-texto  - texto de PDF + extractor IA + resolutor IA           (requiere GEMINI_API_KEY o ANTHROPIC_API_KEY)
 //   llm-solo  - ablación: un solo prompt concilia y audita todo, sin reglas ni verificación
 //
+// MYTRO_EVAL_MODELS=modelo1,modelo2 mide los modos con IA con varios modelos en una corrida.
+//
 // `npm run eval:check` (CI): corre solo "reglas", no escribe nada y falla si la precisión de la
 // conciliación o la cobertura de hallazgos bajan del 100 %.
 //
@@ -15,9 +17,11 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { loadEnvFile } from "node:process";
 import { parseBankCsv } from "../src/lib/bank-csv";
 import { reconcileWithLlmOnly } from "../src/lib/baseline";
 import { evaluate, scorePrediction, type EvalReport } from "../src/lib/evaluate";
+import type { LlmProvider } from "../src/lib/ai";
 import { createExtractor, createResolver, getProvider } from "../src/lib/llm";
 import { runPipeline, type BankInput } from "../src/lib/pipeline";
 import { buildSampleDataset } from "../src/lib/sample";
@@ -37,11 +41,29 @@ interface Run {
 /** USD por millón de tokens (entrada, salida). Gemini en la capa gratis no cobra: costo 0. */
 const PRICES: Record<string, [number, number]> = { "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5] };
 
-const provider = getProvider();
-const MODEL = provider?.model ?? null;
-const cost = (t: { input: number; output: number }) => {
-  if (provider?.name === "gemini" && process.env.MYTRO_GEMINI_PAID !== "1") return 0;
-  const p = MODEL ? PRICES[MODEL] : undefined;
+// tsx no carga .env.local (Next.js sí): lo cargamos aquí, sin pisar variables ya definidas.
+for (const f of [".env.local", ".env"]) if (existsSync(f)) loadEnvFile(f);
+
+/**
+ * Proveedores a medir. MYTRO_EVAL_MODELS (lista separada por comas) mide varios modelos del
+ * proveedor activo en una sola corrida; si no, se mide el modelo configurado.
+ */
+function providersToMeasure(): LlmProvider[] {
+  const base = getProvider();
+  const models = process.env.MYTRO_EVAL_MODELS?.split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+  if (!base || !models?.length) return base ? [base] : [];
+  const envVar = base.name === "gemini" ? "MYTRO_GEMINI_MODEL" : "MYTRO_MODEL";
+  return models.map((m) => {
+    process.env[envVar] = m;
+    return getProvider()!;
+  });
+}
+
+const cost = (provider: LlmProvider, t: { input: number; output: number }) => {
+  if (provider.name === "gemini" && process.env.MYTRO_GEMINI_PAID !== "1") return 0;
+  const p = PRICES[provider.model];
   return p ? Math.round(((t.input * p[0] + t.output * p[1]) / 1e6) * 10_000) / 10_000 : undefined;
 };
 
@@ -63,15 +85,25 @@ async function main() {
     for (const e of r.errores) console.log(`   · ${e}`);
   };
 
-  const exec = async (modo: string, descripcion: string, bank: BankInput, ia: boolean) => {
+  const exec = async (modo: string, descripcion: string, bank: BankInput, provider: LlmProvider | null) => {
     const t0 = performance.now();
-    const r = ia ? createResolver(provider!) : null;
-    const result = await runPipeline(ds.cfdiFiles, bank, ia ? { extractor: createExtractor(provider!), resolver: r!.resolver, resolverUsage: r!.usage, llmModel: MODEL } : {});
+    const r = provider ? createResolver(provider) : null;
+    const result = await runPipeline(ds.cfdiFiles, bank, provider ? { extractor: createExtractor(provider), resolver: r!.resolver, resolverUsage: r!.usage, llmModel: provider.model } : {});
     const tokens = result.trace.reduce((acc, t) => (t.llm ? { input: acc.input + t.llm.inputTokens, output: acc.output + t.llm.outputTokens } : acc), { input: 0, output: 0 });
-    record({ modo, descripcion, modelo: ia ? MODEL : null, fecha: new Date().toISOString(), ms: Math.round(performance.now() - t0), tokens: ia ? tokens : undefined, costoUsd: ia ? cost(tokens) : undefined, reporte: evaluate(result, ds) });
+    for (const r of result.review) if (/falló/.test(r.motivo)) console.log(`   ! ${r.motivo}`);
+    record({
+      modo,
+      descripcion,
+      modelo: provider?.model ?? null,
+      fecha: new Date().toISOString(),
+      ms: Math.round(performance.now() - t0),
+      tokens: provider ? tokens : undefined,
+      costoUsd: provider ? cost(provider, tokens) : undefined,
+      reporte: evaluate(result, ds),
+    });
   };
 
-  await exec("reglas", "Solo reglas deterministas, estado de cuenta en CSV", csv, false);
+  await exec("reglas", "Solo reglas deterministas, estado de cuenta en CSV", csv, null);
 
   if (process.argv.includes("--check")) {
     const r = runs[0].reporte;
@@ -80,30 +112,43 @@ async function main() {
     process.exit(ok ? 0 : 1);
   }
 
-  if (provider) {
-    console.log(`Proveedor de IA: ${provider.name} (${provider.model})`);
-    await exec("ia-csv", "Reglas + resolutor IA, estado de cuenta en CSV", csv, true);
-    await exec("ia-texto", "Extractor IA (texto de PDF) + resolutor IA", text, true);
+  const providers = providersToMeasure();
+  const attempt = async (modo: string, fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (e) {
+      console.log(`${modo.padEnd(9)} ERROR: ${(e as Error).message}`);
+    }
+  };
 
-    const t0 = performance.now();
-    const out = await reconcileWithLlmOnly(provider, { rfc: ds.rfc, cfdiFiles: ds.cfdiFiles, txns: parseBankCsv(ds.bankCsv.content) });
-    const tokens = { input: out.llm?.inputTokens ?? 0, output: out.llm?.outputTokens ?? 0 };
-    record({
-      modo: "llm-solo",
-      descripcion: "Ablación: un solo prompt con los XML crudos concilia y audita, sin reglas ni verificación",
-      modelo: MODEL,
-      fecha: new Date().toISOString(),
-      ms: Math.round(performance.now() - t0),
-      tokens,
-      costoUsd: cost(tokens),
-      reporte: scorePrediction(out.prediction, ds),
+  for (const provider of providers) {
+    console.log(`Proveedor de IA: ${provider.name} (${provider.model})`);
+    const tag = (modo: string) => (providers.length > 1 ? `${modo}@${provider.model}` : modo);
+    await attempt(tag("ia-csv"), () => exec(tag("ia-csv"), "Reglas + resolutor IA, estado de cuenta en CSV", csv, provider));
+    await attempt(tag("ia-texto"), () => exec(tag("ia-texto"), "Extractor IA (texto de PDF) + resolutor IA", text, provider));
+    await attempt(tag("llm-solo"), async () => {
+      const t0 = performance.now();
+      const out = await reconcileWithLlmOnly(provider, { rfc: ds.rfc, cfdiFiles: ds.cfdiFiles, txns: parseBankCsv(ds.bankCsv.content) });
+      const tokens = { input: out.llm?.inputTokens ?? 0, output: out.llm?.outputTokens ?? 0 };
+      record({
+        modo: tag("llm-solo"),
+        descripcion: "Ablación: un solo prompt con los XML crudos concilia y audita, sin reglas ni verificación",
+        modelo: provider.model,
+        fecha: new Date().toISOString(),
+        ms: Math.round(performance.now() - t0),
+        tokens,
+        costoUsd: cost(provider, tokens),
+        reporte: scorePrediction(out.prediction, ds),
+      });
     });
-  } else if (existsSync(OUT)) {
+  }
+
+  if (!providers.length && existsSync(OUT)) {
     const prev = JSON.parse(readFileSync(OUT, "utf8")) as { runs: Run[] };
     const kept = prev.runs.filter((r) => r.modo !== "reglas");
     runs.push(...kept);
     console.log(kept.length ? `(sin clave de IA: se conservan ${kept.length} corrida(s) con IA anteriores, con su fecha)` : "(sin clave de IA: se omiten los modos con IA)");
-  } else {
+  } else if (!providers.length) {
     console.log("(sin clave de IA: se omiten los modos con IA)");
   }
 
@@ -113,7 +158,12 @@ async function main() {
     JSON.stringify(
       {
         fecha: new Date().toISOString(),
-        dataset: { cfdi: ds.cfdiFiles.length, movimientos: parseBankCsv(ds.bankCsv.content).length, conciliacionesEsperadas: Object.keys(ds.truth.matches).length, hallazgosEsperados: ds.truth.findings.length },
+        dataset: {
+          cfdi: ds.cfdiFiles.length,
+          movimientos: parseBankCsv(ds.bankCsv.content).length,
+          conciliacionesEsperadas: Object.keys(ds.truth.matches).length,
+          hallazgosEsperados: ds.truth.findings.length,
+        },
         runs,
       },
       null,

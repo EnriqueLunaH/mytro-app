@@ -42,7 +42,7 @@ The agents never import a model SDK. They ask an `LlmProvider` for "JSON that ma
 
 | Provider | Adapter | Notes |
 |---|---|---|
-| **Gemini** (Google AI Studio) | [`ai/gemini.ts`](src/lib/ai/gemini.ts) | Default when `GEMINI_API_KEY` is set. JSON Schema output, PDFs as inline data, retries with backoff. Has a free tier, which the live demo uses |
+| **Gemini** (Google AI Studio) | [`ai/gemini.ts`](src/lib/ai/gemini.ts) | Default when `GEMINI_API_KEY` is set (model `gemini-3.5-flash-lite`). JSON Schema output, PDFs as inline data, retries with backoff. Has a free tier, which the live demo uses |
 | **Claude** (Anthropic) | [`ai/claude.ts`](src/lib/ai/claude.ts) | Used when only `ANTHROPIC_API_KEY` is set, or with `MYTRO_PROVIDER=claude`. Structured outputs, native PDF input, effort control, server-side fallback when a request is declined |
 
 Swapping models is a configuration change, and `npm run eval` measures whichever provider is active against the same ground truth.
@@ -69,14 +69,28 @@ Because a CFDI is exact data, we can build a dataset with a **known correct answ
 
 Synthetic dataset: 17 CFDIs and 19 bank movements, with 13 expected matches and 8 seeded problems.
 
-| Mode | Matching precision / recall | Findings precision / recall | Sent to review | Invented ids |
-|---|---|---|---|---|
-| Rules only, CSV | 100 % / 84.6 % | 100 % / 100 % | 1 tie (2 movements) | 0 |
-| Rules + LLM tie resolver, CSV | *run `npm run eval` with an API key* | | | |
-| LLM extractor (PDF text) + resolver | *run `npm run eval` with an API key* | | | |
-| **Ablation:** the LLM alone, one prompt, no rules | *run `npm run eval` with an API key* | | | |
+Measured on Dec 5, 2026 with `MYTRO_EVAL_MODELS=gemini-3.5-flash-lite,gemini-3.6-flash npm run eval` (Gemini free tier, one run per mode):
 
-**Why not just ask the LLM to do everything?** The last row answers that. [`src/lib/baseline.ts`](src/lib/baseline.ts) is what a generic wrapper would do: one prompt with the raw XML and the bank movements, the same findings catalog the Auditor uses, schema-validated JSON out, and no rules or checks. It is scored against the same ground truth, including how many ids it references that do not exist, plus time and estimated cost. The app itself never reconciles this way.
+| Mode | Model | Matching P / R | Findings P / R | Sent to review | Invented ids | Time |
+|---|---|---|---|---|---|---|
+| Rules only, CSV | none | 100 % / 84.6 % | 100 % / 100 % | 1 tie (2 movements) | 0 | 17 ms |
+| Rules + LLM tie resolver, CSV | gemini-3.5-flash-lite | 100 % / 100 % | 100 % / 100 % | 0 | 0 | 1.4 s |
+| LLM extractor (PDF text) + resolver | gemini-3.5-flash-lite | 100 % / 100 % | 100 % / 100 % | 0 | 0 | 4.6 s |
+| **Ablation:** the LLM alone, one prompt, no rules | gemini-3.5-flash-lite | 100 % / 100 % | 100 % / **75 %** | 0 | 0 | 3.0 s |
+| Rules + LLM tie resolver, CSV | gemini-3.6-flash | 100 % / 100 % | 100 % / 100 % | 0 | 0 | 3.9 s |
+| LLM extractor (PDF text) + resolver | gemini-3.6-flash | 100 % / 100 % | 100 % / 100 % | 0 | 0 | 22.2 s |
+| **Ablation:** the LLM alone, one prompt, no rules | gemini-3.6-flash | 100 % / 100 % | 100 % / 100 % | 0 | 0 | 31.3 s |
+
+P = precision, R = recall. The app shows [`src/data/eval-results.json`](src/data/eval-results.json) as-is.
+
+**Why not just ask the LLM to do everything?** The ablation rows answer that. [`src/lib/baseline.ts`](src/lib/baseline.ts) is what a generic wrapper would do: one prompt with the raw XML and the bank movements, the same findings catalog the Auditor uses, schema-validated JSON out, and no rules or checks. It is scored against the same ground truth, including how many ids it references that do not exist, plus time and estimated cost. The app itself never reconciles this way.
+
+What the numbers say, without overselling them:
+
+- **With the small, fast model, the hybrid is complete and the wrapper is not.** Alone, Flash-Lite missed 2 of the 8 seeded tax problems (a paid PPD invoice with no payment complement, and a cash expense over $2,000), in two separate runs. With the same model behind the rules, every check passed.
+- **A larger model alone also got this dataset right, but at about 8× the latency** (31.3 s vs 3.9 s), and its single prompt grows with every invoice in the month, while the hybrid only sends the ambiguous ties.
+- **The dataset is small** (17 CFDIs, 19 movements, one tie). A harder, seeded dataset with many ties and noisy statements is the next step, so these results show a direction, not a benchmark.
+- **On the free tier, latency depends on demand more than on model size:** `gemini-3.8-flash` took up to 55 s for a trivial request, which is why the default is `gemini-3.5-flash-lite`.
 
 ## Run it
 
@@ -95,7 +109,7 @@ npm run dev                  # http://localhost:3000
 
 CI (GitHub Actions) runs typecheck, lint, tests, the accuracy gate and the production build on every push.
 
-Optional environment variables: `MYTRO_PROVIDER` (`gemini` or `claude`), `MYTRO_GEMINI_MODEL` (default `gemini-3.8-flash`; check which models your key can use in AI Studio), `MYTRO_MODEL` (Claude model), `MYTRO_DISABLE_LLM=1`, `MYTRO_AI_PER_IP` (AI reconciliations per IP every 10 minutes, default 8) and `MYTRO_AI_PER_DAY` (default 300). The quota is kept in memory per server instance; a shared store such as Redis would replace it in production.
+Optional environment variables: `MYTRO_PROVIDER` (`gemini` or `claude`), `MYTRO_GEMINI_MODEL` (default `gemini-3.5-flash-lite`; check which models your key can use in AI Studio), `MYTRO_MODEL` (Claude model), `MYTRO_DISABLE_LLM=1`, `MYTRO_AI_PER_IP` (AI reconciliations per IP every 10 minutes, default 8) and `MYTRO_AI_PER_DAY` (default 300). The quota is kept in memory per server instance; a shared store such as Redis would replace it in production.
 
 **Privacy:** on Gemini's free tier, Google may use submitted content to improve its products, so the live demo asks users to upload test or anonymized data only. With real taxpayer data, use a paid tier or Claude.
 

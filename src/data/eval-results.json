@@ -1,5 +1,5 @@
 {
-  "fecha": "2026-12-05T05:23:13.620Z",
+  "fecha": "2026-12-05T18:46:25.878Z",
   "dataset": {
     "cfdi": 17,
     "movimientos": 19,
@@ -11,7 +11,8 @@
       "modo": "reglas",
       "descripcion": "Solo reglas deterministas, estado de cuenta en CSV",
       "modelo": null,
-      "ms": 29,
+      "fecha": "2026-12-05T18:45:19.428Z",
+      "ms": 17,
       "reporte": {
         "conciliacion": {
           "tp": 11,
@@ -28,13 +29,201 @@
           "recall": 1
         },
         "enRevision": 1,
+        "idsInventados": 0,
         "errores": [
           "Conciliación faltante: T09 → F-A106",
           "Conciliación faltante: T10 → F-A105"
-        ],
-        "idsInventados": 0
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv@gemini-3.5-flash-lite",
+      "descripcion": "Reglas + resolutor IA, estado de cuenta en CSV",
+      "modelo": "gemini-3.5-flash-lite",
+      "fecha": "2026-12-05T18:45:20.809Z",
+      "ms": 1376,
+      "tokens": {
+        "input": 906,
+        "output": 131
       },
-      "fecha": "2026-12-05T05:23:13.620Z"
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "ia-texto@gemini-3.5-flash-lite",
+      "descripcion": "Extractor IA (texto de PDF) + resolutor IA",
+      "modelo": "gemini-3.5-flash-lite",
+      "fecha": "2026-12-05T18:45:25.375Z",
+      "ms": 4566,
+      "tokens": {
+        "input": 2081,
+        "output": 1702
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo@gemini-3.5-flash-lite",
+      "descripcion": "Ablación: un solo prompt con los XML crudos concilia y audita, sin reglas ni verificación",
+      "modelo": "gemini-3.5-flash-lite",
+      "fecha": "2026-12-05T18:45:28.405Z",
+      "ms": 3029,
+      "tokens": {
+        "input": 14149,
+        "output": 1306
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1,
+          "recall": 0.75
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Hallazgo faltante: PPD_SIN_COMPLEMENTO:F-A104",
+          "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-PAPEL"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv@gemini-3.6-flash",
+      "descripcion": "Reglas + resolutor IA, estado de cuenta en CSV",
+      "modelo": "gemini-3.6-flash",
+      "fecha": "2026-12-05T18:45:32.327Z",
+      "ms": 3921,
+      "tokens": {
+        "input": 906,
+        "output": 721
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "ia-texto@gemini-3.6-flash",
+      "descripcion": "Extractor IA (texto de PDF) + resolutor IA",
+      "modelo": "gemini-3.6-flash",
+      "fecha": "2026-12-05T18:45:54.549Z",
+      "ms": 22223,
+      "tokens": {
+        "input": 2081,
+        "output": 5079
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "llm-solo@gemini-3.6-flash",
+      "descripcion": "Ablación: un solo prompt con los XML crudos concilia y audita, sin reglas ni verificación",
+      "modelo": "gemini-3.6-flash",
+      "fecha": "2026-12-05T18:46:25.877Z",
+      "ms": 31334,
+      "tokens": {
+        "input": 14149,
+        "output": 9534
+      },
+      "costoUsd": 0,
+      "reporte": {
+        "conciliacion": {
+          "tp": 13,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
     }
   ]
 }
