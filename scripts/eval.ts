@@ -3,8 +3,8 @@
 //
 // Modos:
 //   reglas    - sin IA (siempre se corre)
-//   ia-csv    - CSV + resolutor IA                                   (requiere ANTHROPIC_API_KEY)
-//   ia-texto  - texto de PDF + extractor IA + resolutor IA           (requiere ANTHROPIC_API_KEY)
+//   ia-csv    - CSV + resolutor IA                                   (requiere GEMINI_API_KEY o ANTHROPIC_API_KEY)
+//   ia-texto  - texto de PDF + extractor IA + resolutor IA           (requiere GEMINI_API_KEY o ANTHROPIC_API_KEY)
 //   llm-solo  - ablación: un solo prompt concilia y audita todo, sin reglas ni verificación
 //
 // `npm run eval:check` (CI): corre solo "reglas", no escribe nada y falla si la precisión de la
@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { parseBankCsv } from "../src/lib/bank-csv";
 import { reconcileWithLlmOnly } from "../src/lib/baseline";
 import { evaluate, scorePrediction, type EvalReport } from "../src/lib/evaluate";
-import { createExtractor, createResolver, llmAvailable, MODEL } from "../src/lib/llm";
+import { createExtractor, createResolver, getProvider } from "../src/lib/llm";
 import { runPipeline, type BankInput } from "../src/lib/pipeline";
 import { buildSampleDataset } from "../src/lib/sample";
 
@@ -34,10 +34,14 @@ interface Run {
   reporte: EvalReport;
 }
 
-/** USD por millón de tokens (entrada, salida). */
+/** USD por millón de tokens (entrada, salida). Gemini en la capa gratis no cobra: costo 0. */
 const PRICES: Record<string, [number, number]> = { "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5] };
+
+const provider = getProvider();
+const MODEL = provider?.model ?? null;
 const cost = (t: { input: number; output: number }) => {
-  const p = PRICES[MODEL];
+  if (provider?.name === "gemini" && process.env.MYTRO_GEMINI_PAID !== "1") return 0;
+  const p = MODEL ? PRICES[MODEL] : undefined;
   return p ? Math.round(((t.input * p[0] + t.output * p[1]) / 1e6) * 10_000) / 10_000 : undefined;
 };
 
@@ -61,8 +65,8 @@ async function main() {
 
   const exec = async (modo: string, descripcion: string, bank: BankInput, ia: boolean) => {
     const t0 = performance.now();
-    const r = ia ? createResolver() : null;
-    const result = await runPipeline(ds.cfdiFiles, bank, ia ? { extractor: createExtractor(), resolver: r!.resolver, resolverUsage: r!.usage, llmModel: MODEL } : {});
+    const r = ia ? createResolver(provider!) : null;
+    const result = await runPipeline(ds.cfdiFiles, bank, ia ? { extractor: createExtractor(provider!), resolver: r!.resolver, resolverUsage: r!.usage, llmModel: MODEL } : {});
     const tokens = result.trace.reduce((acc, t) => (t.llm ? { input: acc.input + t.llm.inputTokens, output: acc.output + t.llm.outputTokens } : acc), { input: 0, output: 0 });
     record({ modo, descripcion, modelo: ia ? MODEL : null, fecha: new Date().toISOString(), ms: Math.round(performance.now() - t0), tokens: ia ? tokens : undefined, costoUsd: ia ? cost(tokens) : undefined, reporte: evaluate(result, ds) });
   };
@@ -76,12 +80,13 @@ async function main() {
     process.exit(ok ? 0 : 1);
   }
 
-  if (llmAvailable()) {
+  if (provider) {
+    console.log(`Proveedor de IA: ${provider.name} (${provider.model})`);
     await exec("ia-csv", "Reglas + resolutor IA, estado de cuenta en CSV", csv, true);
     await exec("ia-texto", "Extractor IA (texto de PDF) + resolutor IA", text, true);
 
     const t0 = performance.now();
-    const out = await reconcileWithLlmOnly({ rfc: ds.rfc, cfdiFiles: ds.cfdiFiles, txns: parseBankCsv(ds.bankCsv.content) });
+    const out = await reconcileWithLlmOnly(provider, { rfc: ds.rfc, cfdiFiles: ds.cfdiFiles, txns: parseBankCsv(ds.bankCsv.content) });
     const tokens = { input: out.llm?.inputTokens ?? 0, output: out.llm?.outputTokens ?? 0 };
     record({
       modo: "llm-solo",
@@ -97,9 +102,9 @@ async function main() {
     const prev = JSON.parse(readFileSync(OUT, "utf8")) as { runs: Run[] };
     const kept = prev.runs.filter((r) => r.modo !== "reglas");
     runs.push(...kept);
-    console.log(kept.length ? `(sin ANTHROPIC_API_KEY: se conservan ${kept.length} corrida(s) con IA anteriores, con su fecha)` : "(sin ANTHROPIC_API_KEY: se omiten los modos con IA)");
+    console.log(kept.length ? `(sin clave de IA: se conservan ${kept.length} corrida(s) con IA anteriores, con su fecha)` : "(sin clave de IA: se omiten los modos con IA)");
   } else {
-    console.log("(sin ANTHROPIC_API_KEY: se omiten los modos con IA)");
+    console.log("(sin clave de IA: se omiten los modos con IA)");
   }
 
   mkdirSync(join(process.cwd(), "src", "data"), { recursive: true });

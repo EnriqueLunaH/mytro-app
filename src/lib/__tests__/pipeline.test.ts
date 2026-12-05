@@ -162,6 +162,6 @@ describe("Pipeline completo contra la respuesta correcta", () => {
   });
 
   it("PDF o texto sin IA da un error claro", async () => {
-    await expect(runPipeline(ds.cfdiFiles, { name: "x.txt", content: ds.bankText.content, kind: "text" })).rejects.toThrow(/ANTHROPIC_API_KEY/);
+    await expect(runPipeline(ds.cfdiFiles, { name: "x.txt", content: ds.bankText.content, kind: "text" })).rejects.toThrow(/GEMINI_API_KEY/);
   });
 });

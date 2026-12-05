@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createDeadline } from "@/lib/deadline";
 import { evaluate } from "@/lib/evaluate";
 import { checkAiQuota, clientIp, countPdfPages, MAX_PDF_PAGES, MAX_TEXT_CHARS } from "@/lib/limits";
-import { createExtractor, createResolver, llmAvailable, MODEL } from "@/lib/llm";
+import { createExtractor, createResolver, getProvider } from "@/lib/llm";
 import { PipelineError, runPipeline, type BankInput, type PipelineOptions } from "@/lib/pipeline";
 import { buildSampleDataset } from "@/lib/sample";
 
@@ -32,7 +32,8 @@ function bankKind(name: string): BankInput["kind"] | null {
  * texto no se puede leer sin IA, así que se responde 429.
  */
 function aiOptions(req: Request, kind: BankInput["kind"], wantAi: boolean, notes: Note[]): PipelineOptions | { limited: number } {
-  if (!wantAi || !llmAvailable()) return { llmModel: null, notes };
+  const provider = getProvider();
+  if (!wantAi || !provider) return { llmModel: null, notes };
   const quota = checkAiQuota(clientIp(req));
   if (!quota.ok) {
     if (kind !== "csv") return { limited: quota.retryAfterS };
@@ -40,8 +41,8 @@ function aiOptions(req: Request, kind: BankInput["kind"], wantAi: boolean, notes
     return { llmModel: null, notes };
   }
   const deadline = createDeadline(DEADLINE_MS);
-  const r = createResolver(deadline);
-  return { extractor: createExtractor(deadline), resolver: r.resolver, resolverUsage: r.usage, llmModel: MODEL, notes };
+  const r = createResolver(provider, deadline);
+  return { extractor: createExtractor(provider, deadline), resolver: r.resolver, resolverUsage: r.usage, llmModel: provider.model, notes };
 }
 
 const tooMany = (retryAfterS: number) =>
@@ -108,5 +109,6 @@ export async function POST(req: Request) {
 }
 
 export async function GET() {
-  return NextResponse.json({ llm: llmAvailable(), model: llmAvailable() ? MODEL : null });
+  const p = getProvider();
+  return NextResponse.json({ llm: !!p, model: p?.model ?? null, provider: p?.name ?? null });
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDeadline } from "../deadline";
 import { evaluate, scorePrediction } from "../evaluate";
 import { countPdfPages, RateLimiter } from "../limits";
-import { callOptions, LlmError } from "../llm";
+import { ensureTime, LlmError } from "../ai";
 import { runPipeline } from "../pipeline";
 import { mapLimit, reconcile, type Resolver } from "../reconcile";
 import { buildSampleDataset } from "../sample";
@@ -33,9 +33,9 @@ describe("Presupuesto de tiempo", () => {
   it("no inicia una llamada a la IA si ya no alcanza el tiempo", () => {
     let t = 0;
     const d = createDeadline(10_000, () => t);
-    expect(callOptions(d).timeout).toBe(10_000);
+    expect(ensureTime(d)).toBe(10_000);
     t = 6_000;
-    expect(() => callOptions(d)).toThrow(LlmError);
+    expect(() => ensureTime(d)).toThrow(LlmError);
   });
 
   it("si el resolutor se queda sin tiempo, los empates van a revisión y el resto sigue", async () => {

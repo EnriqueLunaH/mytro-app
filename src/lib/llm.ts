@@ -1,70 +1,23 @@
-// Agentes con IA (Claude): extractor de estados de cuenta y resolutor de empates.
+// Agentes con IA: extractor de estados de cuenta y resolutor de empates.
+// No dependen de un proveedor: piden JSON con esquema a un LlmProvider (Claude o Gemini).
 // Toda salida del modelo pasa por un esquema Zod y por verificaciones deterministas
 // (cadena de saldos, ids válidos, umbral de confianza) antes de usarse.
 
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { addUsage, type LlmProvider, type Turn, type Usage } from "./ai";
 import { checkBalanceChain } from "./bank-csv";
 import { noDeadline, type Deadline } from "./deadline";
 import type { BankExtraction, BankExtractor, BankInput } from "./pipeline";
 import type { AmbiguousGroup, Resolver, ResolverDecision } from "./reconcile";
-import type { BankTxn, TraceEvent } from "./types";
+import type { BankTxn } from "./types";
 
-export const MODEL = process.env.MYTRO_MODEL || "claude-opus-5-5";
-
-/** Hay credenciales para la API de Claude (y no se desactivó la IA a propósito). */
-export function llmAvailable(): boolean {
-  if (process.env.MYTRO_DISABLE_LLM === "1") return false;
-  return !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
-}
-
-let client: Anthropic | null = null;
-// El SDK reintenta 429, 5xx y errores de red con backoff; el plazo de cada petición
-// (ver callOptions) corta también esos reintentos para no rebasar el límite del servidor.
-export const getClient = () => (client ??= new Anthropic({ maxRetries: 2 }));
-
-// Si el modelo principal rechaza una petición por sus clasificadores de seguridad,
-// la API la reintenta en el modelo de respaldo recomendado (server-side fallback).
-export const FALLBACK: { betas: Anthropic.Beta.AnthropicBeta[]; fallbacks: "default" } = { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" };
-
-export type Usage = NonNullable<TraceEvent["llm"]>;
-export const addUsage = (acc: Usage | undefined, u: { input_tokens: number; output_tokens: number }): Usage => ({
-  model: MODEL,
-  inputTokens: (acc?.inputTokens ?? 0) + u.input_tokens,
-  outputTokens: (acc?.outputTokens ?? 0) + u.output_tokens,
-});
-
-export class LlmError extends Error {}
-
-/** Por debajo de esto no vale la pena empezar una llamada: no alcanzaría a terminar. */
-const MIN_CALL_MS = 5_000;
-
-/** Opciones de petición atadas al plazo: tiempo de espera = lo que queda, y señal de aborto. */
-export function callOptions(deadline: Deadline): Anthropic.RequestOptions {
-  const ms = deadline.remaining();
-  if (ms < MIN_CALL_MS) throw new LlmError("no queda tiempo para consultar a la IA en esta petición");
-  return { timeout: ms, signal: deadline.signal };
-}
-
-/** Traduce los errores del SDK a mensajes claros; el pipeline decide cómo degradar. */
-export async function guarded<T>(fn: () => Promise<T>): Promise<T> {
-  try {
-    return await fn();
-  } catch (e) {
-    if (e instanceof Anthropic.APIUserAbortError || e instanceof Anthropic.APIConnectionTimeoutError) throw new LlmError("se agotó el tiempo de la IA para esta petición");
-    if (e instanceof Anthropic.RateLimitError) throw new LlmError("la API de Claude está limitando peticiones (429); intenta en unos minutos");
-    if (e instanceof Anthropic.AuthenticationError) throw new LlmError("las credenciales de la API de Claude no son válidas");
-    if (e instanceof Anthropic.APIError) throw new LlmError(`la API de Claude respondió con un error (${e.status ?? "sin conexión"})`);
-    throw e;
-  }
-}
+export { getProvider, llmAvailable, LlmError } from "./ai";
 
 // ---------------------------------------------------------------------------
 // Extractor bancario
 // ---------------------------------------------------------------------------
 
-const StatementSchema = z.object({
+export const StatementSchema = z.object({
   saldoInicial: z.number().nullable().describe("Saldo anterior / inicial del periodo, si aparece"),
   saldoFinal: z.number().nullable().describe("Saldo final del periodo, si aparece"),
   movimientos: z.array(
@@ -99,48 +52,26 @@ function toTxns(parsed: z.infer<typeof StatementSchema>): BankTxn[] {
     }));
 }
 
-export function checkRefusal(r: { stop_reason: string | null }) {
-  if (r.stop_reason === "refusal") throw new LlmError("el modelo rechazó la petición");
-  if (r.stop_reason === "max_tokens") throw new LlmError("la respuesta se cortó por longitud (estado de cuenta demasiado largo)");
-}
-
 /** Segundo intento de extracción solo si queda al menos este tiempo. */
 const MIN_RETRY_MS = 30_000;
 
-/** Crea el extractor bancario atado a un plazo (uno por petición). */
-export function createExtractor(deadline: Deadline = noDeadline()): BankExtractor {
+/** Crea el extractor bancario atado a un proveedor y a un plazo (uno por petición). */
+export function createExtractor(provider: LlmProvider, deadline: Deadline = noDeadline()): BankExtractor {
   return async (input: BankInput): Promise<BankExtraction> => {
-    const doc: Anthropic.Beta.BetaContentBlockParam =
-      input.kind === "pdf"
-        ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: input.content } }
-        : { type: "text", text: `<estado_de_cuenta archivo="${input.name}">\n${input.content}\n</estado_de_cuenta>` };
-
-    const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: [doc, { type: "text", text: "Extrae los movimientos de este estado de cuenta." }] }];
+    const doc: Turn["parts"][number] =
+      input.kind === "pdf" ? { type: "pdf", base64: input.content } : { type: "text", text: `<estado_de_cuenta archivo="${input.name}">\n${input.content}\n</estado_de_cuenta>` };
+    const turns: Turn[] = [{ role: "user", parts: [doc, { type: "text", text: "Extrae los movimientos de este estado de cuenta." }] }];
     let usage: Usage | undefined;
 
     for (let intento = 1; ; intento++) {
-      const res = await guarded(() =>
-        getClient().beta.messages.parse(
-          {
-            model: MODEL,
-            max_tokens: 16000,
-            system: EXTRACT_SYSTEM,
-            output_config: { effort: "low", format: betaZodOutputFormat(StatementSchema) },
-            messages,
-            ...FALLBACK,
-          },
-          callOptions(deadline),
-        ),
-      );
+      const res = await provider.generate({ system: EXTRACT_SYSTEM, turns, schema: StatementSchema, effort: "low", maxTokens: 16000, deadline });
       usage = addUsage(usage, res.usage);
-      checkRefusal(res);
-      if (!res.parsed_output) throw new LlmError("la salida del modelo no cumplió el esquema");
 
-      const txns = toTxns(res.parsed_output);
-      const saldoInicial = res.parsed_output.saldoInicial ?? undefined;
+      const txns = toTxns(res.data);
+      const saldoInicial = res.data.saldoInicial ?? undefined;
       const chain = checkBalanceChain(txns, saldoInicial);
       const neto = txns.reduce((s, t) => s + (t.tipo === "abono" ? t.monto : -t.monto), 0);
-      const { saldoFinal } = res.parsed_output;
+      const { saldoFinal } = res.data;
       const totalOk = saldoInicial == null || saldoFinal == null || Math.abs(saldoInicial + neto - saldoFinal) < 0.015;
 
       // Se entrega tal cual si cuadra, si ya se autocorrigió una vez o si no queda tiempo:
@@ -152,9 +83,9 @@ export function createExtractor(deadline: Deadline = noDeadline()): BankExtracto
         ...chain.breaks.map((i) => `- Movimiento #${i + 1} ("${txns[i].descripcion}", ${txns[i].fecha}): el saldo no coincide con el saldo anterior ± el monto.`),
         ...(totalOk ? [] : [`- Saldo inicial + abonos − cargos = ${(saldoInicial! + neto).toFixed(2)}, pero el saldo final es ${saldoFinal!.toFixed(2)}: falta o sobra algún movimiento.`]),
       ].join("\n");
-      messages.push(
-        { role: "assistant", content: res.content },
-        { role: "user", content: `La verificación de saldos falló:\n${problemas}\nRevisa el documento otra vez y devuelve la lista completa corregida.` },
+      turns.push(
+        { role: "assistant", parts: [{ type: "text", text: JSON.stringify(res.data) }] },
+        { role: "user", parts: [{ type: "text", text: `La verificación de saldos falló:\n${problemas}\nRevisa el documento otra vez y devuelve la lista completa corregida.` }] },
       );
     }
   };
@@ -183,7 +114,7 @@ Decide qué movimiento corresponde a qué factura usando la evidencia del texto:
 - Si la evidencia no distingue los casos, da una confianza baja (< 0.6): un humano lo revisará. Es mejor no decidir que adivinar.`;
 
 /** Crea un resolutor con su propio contador de tokens y plazo (uno por ejecución del pipeline). */
-export function createResolver(deadline: Deadline = noDeadline()): { resolver: Resolver; usage: () => Usage | undefined } {
+export function createResolver(provider: LlmProvider, deadline: Deadline = noDeadline()): { resolver: Resolver; usage: () => Usage | undefined } {
   let usage: Usage | undefined;
   const resolver: Resolver = async (g: AmbiguousGroup): Promise<ResolverDecision[]> => {
     const payload = {
@@ -191,23 +122,16 @@ export function createResolver(deadline: Deadline = noDeadline()): { resolver: R
       facturas: g.events.map((e) => ({ eventId: e.id, tipo: e.kind, folio: e.folio, fecha: e.fecha, monto: e.monto, contraparte: e.contraparteNombre, concepto: e.concepto })),
       candidatos: g.pairs.map((p) => ({ txnId: p.txnId, eventId: p.eventId, puntajeReglas: p.score, razones: p.razones })),
     };
-    const res = await guarded(() =>
-      getClient().beta.messages.parse(
-        {
-          model: MODEL,
-          max_tokens: 8000,
-          system: RESOLVE_SYSTEM,
-          output_config: { effort: "medium", format: betaZodOutputFormat(DecisionsSchema) },
-          messages: [{ role: "user", content: JSON.stringify(payload, null, 2) }],
-          ...FALLBACK,
-        },
-        callOptions(deadline),
-      ),
-    );
+    const res = await provider.generate({
+      system: RESOLVE_SYSTEM,
+      turns: [{ role: "user", parts: [{ type: "text", text: JSON.stringify(payload, null, 2) }] }],
+      schema: DecisionsSchema,
+      effort: "medium",
+      maxTokens: 8000,
+      deadline,
+    });
     usage = addUsage(usage, res.usage);
-    checkRefusal(res);
-    if (!res.parsed_output) throw new LlmError("la salida del modelo no cumplió el esquema");
-    return res.parsed_output.decisiones.map((d) => ({ txnId: d.txnId, eventId: d.eventId, confidence: Math.max(0, Math.min(1, d.confianza)), razon: d.razon }));
+    return res.data.decisiones.map((d) => ({ txnId: d.txnId, eventId: d.eventId, confidence: Math.max(0, Math.min(1, d.confianza)), razon: d.razon }));
   };
   return { resolver, usage: () => usage };
 }

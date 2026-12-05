@@ -103,7 +103,7 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
         const txns = parseBankCsv(bank.content);
         return { value: { txns, intentos: 1 } as BankExtraction, detail: `${txns.length} movimientos leídos sin IA (formato tabular)` };
       }
-      if (!opts.extractor) throw new Error("Para leer PDF o texto libre se necesita la IA (configura ANTHROPIC_API_KEY) o sube el estado de cuenta en CSV.");
+      if (!opts.extractor) throw new Error("Para leer PDF o texto libre se necesita la IA (configura GEMINI_API_KEY o ANTHROPIC_API_KEY) o sube el estado de cuenta en CSV.");
       const r = await opts.extractor(bank);
       return { value: r, detail: `${r.txns.length} movimientos extraídos en ${r.intentos} intento(s), validados con esquema`, llm: r.llm };
     });

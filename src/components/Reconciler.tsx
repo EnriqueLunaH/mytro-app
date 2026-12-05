@@ -26,7 +26,7 @@ const fileInputClass =
 
 export default function Reconciler({ savedEval }: { savedEval: SavedEval }) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
-  const [llm, setLlm] = useState<{ llm: boolean; model: string | null } | null>(null);
+  const [llm, setLlm] = useState<{ llm: boolean; model: string | null; provider?: "claude" | "gemini" | null } | null>(null);
   const [banco, setBanco] = useState<"csv" | "text">("csv");
 
   useEffect(() => {
@@ -116,7 +116,15 @@ export default function Reconciler({ savedEval }: { savedEval: SavedEval }) {
         <Card>
           <Card.Header>
             <Card.Title>Conciliar tus archivos</Card.Title>
-            <Card.Description>Los archivos se procesan en memoria y no se guardan.</Card.Description>
+            <Card.Description>
+              Los archivos se procesan en memoria y Mytro no los guarda.
+              {llm?.provider === "gemini" && (
+                <span className="mt-2 block text-warning">
+                  La IA de esta demo usa la capa gratuita de Gemini: Google puede usar lo que se le envía para mejorar sus productos. Sube datos de prueba o
+                  anonimizados, no facturas reales.
+                </span>
+              )}
+            </Card.Description>
           </Card.Header>
           <Form onSubmit={onUpload} className="flex flex-1 flex-col gap-4">
             <Card.Content className="flex flex-col gap-4">

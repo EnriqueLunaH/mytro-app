@@ -4,10 +4,9 @@
 // nada. Recibe el mismo catálogo de hallazgos que el Auditor, así que la comparación es justa.
 // Solo se usa en `npm run eval`; la app nunca concilia así.
 
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import type { LlmProvider, Usage } from "./ai";
 import { noDeadline, type Deadline } from "./deadline";
-import { addUsage, callOptions, checkRefusal, FALLBACK, getClient, guarded, LlmError, MODEL, type Usage } from "./llm";
 import type { Prediction } from "./evaluate";
 import type { BankTxn, FindingCode } from "./types";
 
@@ -64,29 +63,24 @@ export interface BaselineOutput {
   llm?: Usage;
 }
 
-export async function reconcileWithLlmOnly(args: { rfc: string; cfdiFiles: { name: string; content: string }[]; txns: BankTxn[]; deadline?: Deadline }): Promise<BaselineOutput> {
-  const deadline = args.deadline ?? noDeadline();
+export async function reconcileWithLlmOnly(
+  provider: LlmProvider,
+  args: { rfc: string; cfdiFiles: { name: string; content: string }[]; txns: BankTxn[]; deadline?: Deadline },
+): Promise<BaselineOutput> {
   const cfdis = args.cfdiFiles.map((f) => `<cfdi archivo="${f.name}">\n${f.content}\n</cfdi>`).join("\n");
   const movimientos = args.txns.map((t) => ({ txnId: t.id, fecha: t.fecha, descripcion: t.descripcion, tipo: t.tipo, monto: t.monto }));
   const user = `RFC del contribuyente: ${args.rfc}\n\n<cfdis>\n${cfdis}\n</cfdis>\n\n<movimientos>\n${JSON.stringify(movimientos, null, 2)}\n</movimientos>`;
 
-  const res = await guarded(() =>
-    getClient().beta.messages.parse(
-      {
-        model: MODEL,
-        max_tokens: 20000,
-        system: SYSTEM,
-        output_config: { effort: "medium", format: betaZodOutputFormat(OutputSchema) },
-        messages: [{ role: "user", content: user }],
-        ...FALLBACK,
-      },
-      callOptions(deadline),
-    ),
-  );
-  checkRefusal(res);
-  if (!res.parsed_output) throw new LlmError("la salida del modelo no cumplió el esquema");
+  const res = await provider.generate({
+    system: SYSTEM,
+    turns: [{ role: "user", parts: [{ type: "text", text: user }] }],
+    schema: OutputSchema,
+    effort: "medium",
+    maxTokens: 20000,
+    deadline: args.deadline ?? noDeadline(),
+  });
   return {
-    prediction: { matches: res.parsed_output.conciliaciones, findings: res.parsed_output.hallazgos, enRevision: 0 },
-    llm: addUsage(undefined, res.usage),
+    prediction: { matches: res.data.conciliaciones, findings: res.data.hallazgos, enRevision: 0 },
+    llm: res.usage,
   };
 }

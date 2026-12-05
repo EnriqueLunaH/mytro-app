@@ -16,10 +16,12 @@ Mytro takes the month's CFDI XML files and the bank statement (CSV, PDF or paste
 
 ```
  CFDI XML ─► [CFDI parser]  deterministic ──────────┐
-                                                    ├─► [Reconciler] ─► [Tie resolver (Claude)] ─► [Auditor] ─► report
- Bank CSV ─► [CSV reader]   deterministic ──┐       │    rules first     only real ties, ids and     tax rules
- Bank PDF ─► [Extractor (Claude)] ──────────┴─► balance-chain check      confidence ≥ 0.75 enforced
+                                                    ├─► [Reconciler] ─► [Tie resolver (LLM)] ─► [Auditor] ─► report
+ Bank CSV ─► [CSV reader]   deterministic ──┐       │    rules first     only real ties, ids and   tax rules
+ Bank PDF ─► [Extractor (LLM)] ─────────────┴─► balance-chain check      confidence ≥ 0.75 enforced
                  └── self-corrects once if the running balance doesn't add up
+
+ LLM = Gemini (Google AI Studio) or Claude, behind one provider interface (src/lib/ai/)
 ```
 
 Design principle: **use the LLM only where it adds value, and verify everything it says.**
@@ -27,21 +29,33 @@ Design principle: **use the LLM only where it adds value, and verify everything 
 | Agent | Role | LLM? | Guardrails |
 |---|---|---|---|
 | CFDI parser | Reads stamped XML (CFDI 4.0 / 3.3, Pagos 2.0 complement) | No | Rejects unstamped or invalid XML, de-duplicates UUIDs |
-| Bank extractor | Turns PDF/text statements into transactions | Yes (Claude, structured output) | Zod schema; running-balance check row by row; one self-correction round with the exact failing rows |
+| Bank extractor | Turns PDF/text statements into transactions | Yes (structured output) | Zod schema; running-balance check row by row; one self-correction round with the exact failing rows |
 | Reconciler | Scores every (invoice, movement) pair by amount, date and counterparty name; mutual-best matching with a margin; subset-sum for one payment covering several invoices | No | Ties are never broken by rules |
-| Tie resolver | Reads invoice concepts and bank descriptions to break real ties | Yes (Claude, structured output) | Can only pick candidate pairs; each id used once; confidence ≥ 0.75 or it goes to human review; on API failure everything goes to review |
+| Tie resolver | Reads invoice concepts and bank descriptions to break real ties | Yes (structured output) | Can only pick candidate pairs; each id used once; confidence ≥ 0.75 or it goes to human review; on API failure everything goes to review |
 | Auditor | Mexican tax rules (PUE/PPD, payment complements, cash > $2,000, UsoCFDI S01, wrong receiver RFC, unmatched income/expenses) | No | Every finding points to a specific CFDI or bank movement |
 
-The app works **without an API key**: CSV statements are read deterministically and ties go to the review queue. With a key, PDF statements and tie-breaking are enabled. Requests use Claude's server-side fallback (`fallbacks: "default"`) in case a request is declined.
+The app works **without an API key**: CSV statements are read deterministically and ties go to the review queue. With a key, PDF statements and tie-breaking are enabled.
+
+### Model-agnostic by design
+
+The agents never import a model SDK. They ask an `LlmProvider` for "JSON that matches this Zod schema" ([`src/lib/ai/types.ts`](src/lib/ai/types.ts)), and every answer is validated against that schema before an agent sees it. Two adapters ship today:
+
+| Provider | Adapter | Notes |
+|---|---|---|
+| **Gemini** (Google AI Studio) | [`ai/gemini.ts`](src/lib/ai/gemini.ts) | Default when `GEMINI_API_KEY` is set. JSON Schema output, PDFs as inline data, retries with backoff. Has a free tier, which the live demo uses |
+| **Claude** (Anthropic) | [`ai/claude.ts`](src/lib/ai/claude.ts) | Used when only `ANTHROPIC_API_KEY` is set, or with `MYTRO_PROVIDER=claude`. Structured outputs, native PDF input, effort control, server-side fallback when a request is declined |
+
+Swapping models is a configuration change, and `npm run eval` measures whichever provider is active against the same ground truth.
 
 ### Failure handling
 
 | Failure | What happens | Code |
 |---|---|---|
-| Claude API down, 429 or 5xx | The SDK retries with backoff; if it still fails, ties go to human review and the rest of the report is unaffected | `llm.ts` (`guarded`), `reconcile.ts` |
-| A call would outlive the serverless limit (120 s) | One time budget per request: each call gets only the time left, and the extractor skips its self-correction round if there is no time | `deadline.ts`, `llm.ts` (`callOptions`) |
-| The model declines | Server-side fallback; if the whole chain declines, a clear error | `llm.ts` |
-| Output does not match the schema | Discarded, never partially used | `llm.ts` |
+| LLM API down, 429 (including an exhausted free quota) or 5xx | The SDK retries with backoff; if it still fails, ties go to human review and the rest of the report is unaffected | `ai/gemini.ts`, `ai/claude.ts`, `reconcile.ts` |
+| A call would outlive the serverless limit (120 s) | One time budget per request: each call gets only the time left, and the extractor skips its self-correction round if there is no time | `deadline.ts`, `ai/types.ts` (`ensureTime`) |
+| The model declines or is cut off | Clear error (Claude also retries on its server-side fallback model) | `ai/*.ts` |
+| Output is not valid JSON or does not match the schema | Discarded, never partially used | `ai/*.ts` |
+| Wrong model id for the key | Clear error naming `MYTRO_GEMINI_MODEL` | `ai/gemini.ts` |
 | The model invents an id or is unsure | Only candidate pairs and confidence ≥ 0.75 are accepted; the rest goes to review | `reconcile.ts` |
 | The extractor misreads a row | The running-balance chain catches it; one self-correction round with the exact failing rows | `bank-csv.ts`, `llm.ts` |
 | Abuse of the public endpoint (it spends the server's key) | AI quota per IP and per day; a CSV degrades to rules only, a PDF gets a 429; PDFs capped at 30 pages | `limits.ts`, `route.ts` |
@@ -58,17 +72,17 @@ Synthetic dataset: 17 CFDIs and 19 bank movements, with 13 expected matches and 
 | Mode | Matching precision / recall | Findings precision / recall | Sent to review | Invented ids |
 |---|---|---|---|---|
 | Rules only, CSV | 100 % / 84.6 % | 100 % / 100 % | 1 tie (2 movements) | 0 |
-| Rules + Claude resolver, CSV | *run `npm run eval` with an API key* | | | |
-| Claude extractor (PDF text) + resolver | *run `npm run eval` with an API key* | | | |
-| **Ablation:** Claude alone, one prompt, no rules | *run `npm run eval` with an API key* | | | |
+| Rules + LLM tie resolver, CSV | *run `npm run eval` with an API key* | | | |
+| LLM extractor (PDF text) + resolver | *run `npm run eval` with an API key* | | | |
+| **Ablation:** the LLM alone, one prompt, no rules | *run `npm run eval` with an API key* | | | |
 
-**Why not just ask Claude to do everything?** The last row answers that. [`src/lib/baseline.ts`](src/lib/baseline.ts) is what a generic wrapper would do: one prompt with the raw XML and the bank movements, the same findings catalog the Auditor uses, schema-validated JSON out, and no rules or checks. It is scored against the same ground truth, including how many ids it references that do not exist, plus time and estimated cost. The app itself never reconciles this way.
+**Why not just ask the LLM to do everything?** The last row answers that. [`src/lib/baseline.ts`](src/lib/baseline.ts) is what a generic wrapper would do: one prompt with the raw XML and the bank movements, the same findings catalog the Auditor uses, schema-validated JSON out, and no rules or checks. It is scored against the same ground truth, including how many ids it references that do not exist, plus time and estimated cost. The app itself never reconciles this way.
 
 ## Run it
 
 ```bash
 npm install
-cp .env.example .env.local   # add ANTHROPIC_API_KEY to enable the AI agents (optional)
+cp .env.example .env.local   # paste GEMINI_API_KEY (free at aistudio.google.com/apikey) to enable the AI agents (optional)
 npm run dev                  # http://localhost:3000
 ```
 
@@ -81,9 +95,11 @@ npm run dev                  # http://localhost:3000
 
 CI (GitHub Actions) runs typecheck, lint, tests, the accuracy gate and the production build on every push.
 
-Optional environment variables: `MYTRO_MODEL`, `MYTRO_DISABLE_LLM=1`, `MYTRO_AI_PER_IP` (AI reconciliations per IP every 10 minutes, default 8) and `MYTRO_AI_PER_DAY` (default 300). The quota is kept in memory per server instance; a shared store such as Redis would replace it in production.
+Optional environment variables: `MYTRO_PROVIDER` (`gemini` or `claude`), `MYTRO_GEMINI_MODEL` (default `gemini-3.8-flash`; check which models your key can use in AI Studio), `MYTRO_MODEL` (Claude model), `MYTRO_DISABLE_LLM=1`, `MYTRO_AI_PER_IP` (AI reconciliations per IP every 10 minutes, default 8) and `MYTRO_AI_PER_DAY` (default 300). The quota is kept in memory per server instance; a shared store such as Redis would replace it in production.
 
-Stack: Next.js 15, TypeScript, Tailwind, Anthropic TypeScript SDK (`claude-opus-5-5`), Zod, fast-xml-parser, Vitest.
+**Privacy:** on Gemini's free tier, Google may use submitted content to improve its products, so the live demo asks users to upload test or anonymized data only. With real taxpayer data, use a paid tier or Claude.
+
+Stack: Next.js 15, TypeScript, Tailwind, Google Gen AI SDK (Gemini) and Anthropic TypeScript SDK (Claude), Zod, fast-xml-parser, Vitest.
 
 ## Scope
 
