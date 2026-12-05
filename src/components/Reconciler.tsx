@@ -7,6 +7,7 @@ import type { AgentName, Finding, ReconciliationResult, TraceEvent } from "@/lib
 import {
   translateAgent,
   translateEvalError,
+  evalModeLabel,
   translateEvalMode,
   translateFinding,
   translateMotivo,
@@ -21,6 +22,26 @@ interface SavedEval {
   fecha: string;
   dataset: { cfdi: number; movimientos: number; conciliacionesEsperadas: number; hallazgosEsperados: number };
   runs: { modo: string; descripcion: string; modelo: string | null; fecha?: string; ms: number; tokens?: { input: number; output: number }; costoUsd?: number; reporte: EvalReport }[];
+}
+
+/** src/data/eval-dificil.json: meses generados con semilla (npm run eval:dificil). */
+interface HardEval {
+  fecha: string;
+  semillas: number[];
+  datasets: { seed: number; escala: number; cfdi: number; movimientos: number }[];
+  resumen: {
+    modo: string;
+    modelo: string | null;
+    escala: number;
+    corridas: number;
+    fallidas: number;
+    /** Corridas que la API rechazó por cuota: no miden al modelo. */
+    sinMedir?: number;
+    conciliacion: { precision: number | null; recall: number | null; falsas: number };
+    hallazgos: { precision: number | null; recall: number | null };
+    idsInventados: number;
+    msPromedio: number | null;
+  }[];
 }
 
 type Status = { kind: "idle" } | { kind: "loading"; label: string } | { kind: "error"; message: string; trace?: TraceEvent[] } | { kind: "done"; result: ReconciliationResult; evalReport?: EvalReport };
@@ -39,7 +60,7 @@ const money = (n: number, locale: string) => n.toLocaleString(locale, { style: "
 const pct = (n: number, lang: Lang) => `${(n * 100).toFixed(1)}${lang === "es" ? " %" : "%"}`;
 const roundPct = (ratio: number, lang: Lang) => `${Math.round(ratio * 100)}${lang === "es" ? " %" : "%"}`;
 
-export default function Reconciler({ savedEval }: { savedEval: SavedEval }) {
+export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEval; hardEval: HardEval }) {
   const { t, lang } = useI18n();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [llm, setLlm] = useState<{ llm: boolean; model: string | null; provider?: "claude" | "gemini" | null } | null>(null);
@@ -210,6 +231,7 @@ export default function Reconciler({ savedEval }: { savedEval: SavedEval }) {
       {status.kind === "done" && <Results result={status.result} evalReport={status.evalReport} />}
 
       <EvalTable savedEval={savedEval} />
+      <HardEvalTable hardEval={hardEval} />
     </div>
   );
 }
@@ -539,6 +561,72 @@ function EvalTable({ savedEval }: { savedEval: SavedEval }) {
         </Table.ScrollContainer>
       </Table>
       <p className="text-sm text-muted">{t("eval.note")}</p>
+    </section>
+  );
+}
+
+const MODE_ORDER: Record<string, number> = { reglas: 0, "ia-csv": 1, "llm-solo": 2 };
+
+function HardEvalTable({ hardEval }: { hardEval: HardEval }) {
+  const { t, lang, locale } = useI18n();
+  const avgCfdi = (escala: number) => {
+    const ds = hardEval.datasets.filter((d) => d.escala === escala);
+    return Math.round(ds.reduce((s, d) => s + d.cfdi, 0) / Math.max(1, ds.length));
+  };
+  const rows = [...hardEval.resumen].sort((a, b) => a.escala - b.escala || (a.modelo ?? "").localeCompare(b.modelo ?? "") || MODE_ORDER[a.modo] - MODE_ORDER[b.modo]);
+  const p = (n: number | null) => (n == null ? "—" : pct(n, lang));
+  return (
+    <section className="flex flex-col gap-3">
+      <div>
+        <h2 className="text-title">{t("hard.title")}</h2>
+        <p className="mt-1 text-sm text-muted">
+          {t("hard.intro", { seeds: hardEval.semillas.length })} <code className="num rounded bg-default px-1">npm run eval:dificil</code>.{" "}
+          {t("hard.lastRun")} {new Date(hardEval.fecha).toLocaleString(locale, { timeZone: "America/Mexico_City", dateStyle: "medium", timeStyle: "short" })} {t("eval.intro3")}
+        </p>
+      </div>
+      <Table>
+        <Table.ScrollContainer>
+          <Table.Content aria-label={t("hard.title")} className="min-w-[760px]">
+            <Table.Header>
+              <Table.Column isRowHeader>{t("hard.col.size")}</Table.Column>
+              <Table.Column>{t("eval.col.mode")}</Table.Column>
+              <Table.Column className="text-right">{t("eval.col.reconciliation")}</Table.Column>
+              <Table.Column className="text-right">{t("hard.col.false")}</Table.Column>
+              <Table.Column className="text-right">{t("eval.col.findings")}</Table.Column>
+              <Table.Column className="text-right">{t("eval.col.invented")}</Table.Column>
+              <Table.Column className="text-right">{t("hard.col.failed")}</Table.Column>
+              <Table.Column className="text-right">{t("hard.col.time")}</Table.Column>
+            </Table.Header>
+            <Table.Body>
+              {rows.map((r) => (
+                <Table.Row key={`${r.escala}-${r.modo}-${r.modelo}`} id={`${r.escala}-${r.modo}-${r.modelo}`}>
+                  <Table.Cell className="num whitespace-nowrap">{t("hard.size", { cfdi: avgCfdi(r.escala) })}</Table.Cell>
+                  <Table.Cell>
+                    {evalModeLabel(r.modo, lang)}
+                    {r.modelo && <span className="num ml-2 text-xs text-muted">{r.modelo}</span>}
+                  </Table.Cell>
+                  <Table.Cell className="num whitespace-nowrap text-right">
+                    {p(r.conciliacion.precision)} / {p(r.conciliacion.recall)}
+                  </Table.Cell>
+                  <Table.Cell className="num whitespace-nowrap text-right">{r.conciliacion.falsas}</Table.Cell>
+                  <Table.Cell className="num whitespace-nowrap text-right">
+                    {p(r.hallazgos.precision)} / {p(r.hallazgos.recall)}
+                  </Table.Cell>
+                  <Table.Cell className="num whitespace-nowrap text-right">{r.idsInventados}</Table.Cell>
+                  <Table.Cell className="num whitespace-nowrap text-right">
+                    {r.fallidas} / {r.corridas - (r.sinMedir ?? 0)}
+                    {!!r.sinMedir && <span className="block text-xs text-muted">{t("hard.unmeasured", { n: r.sinMedir })}</span>}
+                  </Table.Cell>
+                  <Table.Cell className="num whitespace-nowrap text-right">
+                    {r.msPromedio == null ? "—" : `${(r.msPromedio / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })} ${t("unit.s")}`}
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
+      </Table>
+      <p className="text-sm text-muted">{t("hard.note")}</p>
     </section>
   );
 }

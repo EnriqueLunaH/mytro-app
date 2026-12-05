@@ -52,8 +52,30 @@ La hipótesis que queremos demostrar (o corregir si los números dicen otra cosa
 
 Lectura honesta:
 - Con el modelo pequeño, el híbrido encuentra todo y el wrapper no: solo, Flash-Lite omitió la factura PPD pagada sin complemento y el gasto en efectivo mayor a $2,000, en dos corridas distintas.
-- Un modelo más grande, solo, también acierta en este dataset, pero tarda unas 8 veces más y su prompt crece con cada factura del mes; el híbrido solo envía los empates.
-- El dataset es pequeño (17 CFDI, 19 movimientos, un empate). Para que la ablación sea contundente falta el dataset difícil con semilla.
+- Un modelo más grande, solo, también acierta en este dataset. Con 17 CFDI y un empate, esta tabla no distingue los dos diseños en precisión, solo en latencia. Por eso hicimos el benchmark difícil.
+
+**Meses difíciles con semilla (5 dic, `npm run eval:dificil`, 3 meses distintos por tamaño):** [`src/lib/stress.ts`](src/lib/stress.ts) genera cada mes junto con su respuesta correcta: nombres que el banco abrevia o corta, facturas del mismo monto al mismo cliente, un depósito que paga 2 o 3 de 4 facturas abiertas, complementos que cubren varias PPD, PUE de octubre cobradas en noviembre, CFDI a otro RFC, efectivo, S01 y movimientos que no llevan CFDI.
+
+| Tamaño | Modo | Modelo | Conciliaciones falsas (suma) | Hallazgos P / R | Tiempo prom. |
+|---|---|---|---|---|---|
+| ~25 CFDI | Híbrido | flash-lite | 0 | 100 % / 100 % | 1.3 s |
+| | Solo LLM | flash-lite | **10** | 69.0 % / 58.9 % | 4.1 s |
+| | Híbrido | 3.6-flash | 0 | 100 % / 100 % | 4.5 s |
+| | Solo LLM | 3.6-flash | 1 (+1 UUID inventado) | 100 % / 100 % | 43.7 s |
+| ~49 CFDI | Híbrido | flash-lite | 0 | 100 % / 100 % | 1.1 s |
+| | Solo LLM | flash-lite | **12** | 85.9 % / 47.4 % | 6.4 s |
+| | Híbrido | 3.6-flash | 0 | 100 % / 100 % | 6.7 s |
+| | Solo LLM | 3.6-flash | 0 | 100 % / 95.1 % | 103.2 s |
+| ~123 CFDI | Híbrido | flash-lite | 0 | 97.4 % / 100 % | 2.1 s |
+| | Solo LLM | flash-lite | **36** | 57.7 % / **26.4 %** | 14.6 s |
+| | ambos | 3.6-flash | sin medir: la capa gratis da 20 peticiones al día a este modelo | | |
+
+El argumento, corregido con estos datos:
+- **Con el mismo modelo barato, el híbrido es más correcto, no solo más rápido:** 0 conciliaciones falsas contra 58 en 9 meses; solo, Flash-Lite omitió las 24 PPD sin complemento, 36 de 41 PUE sin pago, 21 de 24 CFDI a otro RFC y 20 de 24 gastos en efectivo mayores a $2,000.
+- **Con un modelo fuerte, solo se acerca hasta ~50 CFDI**, pero el híbrido lo iguala o supera con 10–15 veces menos tiempo y ~15 veces menos tokens, y el híbrido con el modelo barato también le gana en precisión.
+- **Pendiente:** medir 3.6-flash solo en ~125 CFDI cuando se renueve la cuota (`MYTRO_EVAL_MERGE=1 npm run eval:dificil` mide solo lo que falta).
+- **Lo que el híbrido falla:** en un mes, un depósito que pagaba 3 facturas coincidía al centavo con otra factura ajena; la regla de suma no corrió y salieron 4 hallazgos falsos (ninguna conciliación falsa). No ajustamos las reglas al generador.
+- El generador es nuestro y puede compartir puntos ciegos con nuestras reglas; por eso tiene semilla y está abierto.
 - En la capa gratis, la latencia depende de la demanda más que del tamaño del modelo: `gemini-3.8-flash` llegó a tardar 55 s en una petición trivial. Por eso el modelo por defecto es `gemini-3.5-flash-lite`.
 
 ## 4. Arquitectura en una vista
@@ -119,6 +141,8 @@ Ya está hecho:
 - [x] Plazo de tiempo compartido por petición, errores del SDK traducidos y resolutor en paralelo con tope.
 - [x] Cuota de IA por IP y por día, tope de páginas del PDF, archivos omitidos visibles en la traza.
 - [x] Baseline "solo LLM" para la ablación, con conteo de IDs inventados y costo estimado.
+- [x] Meses difíciles con semilla (~25, ~50 y ~125 CFDI) para la ablación, con chequeo en CI de 0 conciliaciones falsas.
+- [ ] Medir gemini-3.6-flash solo en ~125 CFDI (quedó sin medir por la cuota diaria de la capa gratis).
 - [x] Proveedor de IA intercambiable (`src/lib/ai/`): Gemini por defecto (capa gratis) y Claude como alternativa, con las mismas validaciones y pruebas.
 - [x] CI en GitHub Actions: tipos, lint, pruebas, evaluación sin IA (falla si baja la precisión) y build.
 

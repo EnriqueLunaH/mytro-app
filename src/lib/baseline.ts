@@ -65,7 +65,7 @@ export interface BaselineOutput {
 
 export async function reconcileWithLlmOnly(
   provider: LlmProvider,
-  args: { rfc: string; cfdiFiles: { name: string; content: string }[]; txns: BankTxn[]; deadline?: Deadline },
+  args: { rfc: string; cfdiFiles: { name: string; content: string }[]; txns: BankTxn[]; deadline?: Deadline; maxTokens?: number },
 ): Promise<BaselineOutput> {
   const cfdis = args.cfdiFiles.map((f) => `<cfdi archivo="${f.name}">\n${f.content}\n</cfdi>`).join("\n");
   const movimientos = args.txns.map((t) => ({ txnId: t.id, fecha: t.fecha, descripcion: t.descripcion, tipo: t.tipo, monto: t.monto }));
@@ -76,7 +76,8 @@ export async function reconcileWithLlmOnly(
     turns: [{ role: "user", parts: [{ type: "text", text: user }] }],
     schema: OutputSchema,
     effort: "medium",
-    maxTokens: 20000,
+    // En meses grandes la respuesta (y el razonamiento del modelo) crece: el techo no debe ser lo que lo haga fallar.
+    maxTokens: args.maxTokens ?? 20000,
     deadline: args.deadline ?? noDeadline(),
   });
   return {

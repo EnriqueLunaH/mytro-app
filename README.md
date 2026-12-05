@@ -88,9 +88,39 @@ P = precision, R = recall. The app shows [`src/data/eval-results.json`](src/data
 What the numbers say, without overselling them:
 
 - **With the small, fast model, the hybrid is complete and the wrapper is not.** Alone, Flash-Lite missed 2 of the 8 seeded tax problems (a paid PPD invoice with no payment complement, and a cash expense over $2,000), in two separate runs. With the same model behind the rules, every check passed.
-- **A larger model alone also got this dataset right, but at about 8× the latency** (31.3 s vs 3.9 s), and its single prompt grows with every invoice in the month, while the hybrid only sends the ambiguous ties.
-- **The dataset is small** (17 CFDIs, 19 movements, one tie). A harder, seeded dataset with many ties and noisy statements is the next step, so these results show a direction, not a benchmark.
+- **A larger model alone also got this dataset right.** On 17 CFDIs and one tie, this table cannot tell the two designs apart on accuracy, only on latency (31.3 s vs 3.9 s). That is why we built the harder benchmark below.
 - **On the free tier, latency depends on demand more than on model size:** `gemini-3.8-flash` took up to 55 s for a trivial request, which is why the default is `gemini-3.5-flash-lite`.
+
+### Ablation on hard, seeded months
+
+[`src/lib/stress.ts`](src/lib/stress.ts) generates months with a known answer from a seed. Each scenario writes its CFDIs, its bank movements and its correct answer together, so the ground truth comes from how the data was built, never from the pipeline being measured. The hard parts are the ones real months have: names the bank abbreviates or cuts off, 2 or 3 invoices of the same amount to one client, one deposit that pays 2 or 3 of a client's 4 open invoices, payment complements covering several PPD invoices (some from October), October PUE invoices paid in November, small amount differences, invoices issued to another RFC, cash above and below $2,000, S01, and bank movements that need no CFDI (ATM, card payment, own transfers, fees). Scale 1 ≈ 25 CFDIs, scale 5 ≈ 125.
+
+`MYTRO_EVAL_MODELS=gemini-3.5-flash-lite,gemini-3.6-flash npm run eval:dificil` writes [`src/data/eval-dificil.json`](src/data/eval-dificil.json), which the app shows as-is. Measured on Dec 5, 2026, 3 seeds (3 different months) per size, Gemini free tier, averaged:
+
+| Month size | Mode | Model | Matching P / R | False matches (sum) | Findings P / R | Invented ids | Avg. time |
+|---|---|---|---|---|---|---|---|
+| ~25 CFDIs | Rules only | none | 100 % / 82.4 % | 0 | 100 % / 100 % | 0 | < 0.1 s |
+| | Rules + resolver | flash-lite | 100 % / 100 % | 0 | 100 % / 100 % | 0 | 1.3 s |
+| | **LLM alone** | flash-lite | 85.5 % / 88.2 % | **10** | 69.0 % / **58.9 %** | 0 | 4.1 s |
+| | Rules + resolver | 3.6-flash | 100 % / 100 % | 0 | 100 % / 100 % | 0 | 4.5 s |
+| | **LLM alone** | 3.6-flash | 98.0 % / 98.0 % | 1 | 100 % / 100 % | 1 | 43.7 s |
+| ~49 CFDIs | Rules only | none | 100 % / 84.8 % | 0 | 100 % / 100 % | 0 | < 0.1 s |
+| | Rules + resolver | flash-lite | 100 % / 100 % | 0 | 100 % / 100 % | 0 | 1.1 s |
+| | **LLM alone** | flash-lite | 87.9 % / 87.9 % | **12** | 85.9 % / **47.4 %** | 0 | 6.4 s |
+| | Rules + resolver | 3.6-flash | 100 % / 100 % | 0 | 100 % / 100 % | 0 | 6.7 s |
+| | **LLM alone** | 3.6-flash | 100 % / 100 % | 0 | 100 % / 95.1 % | 0 | 103.2 s |
+| ~123 CFDIs | Rules only | none | 100 % / 84.3 % | 0 | 98.0 % / 99.3 % | 0 | 0.1 s |
+| | Rules + resolver | flash-lite | 100 % / 99.6 % | 0 | 97.4 % / 100 % | 0 | 2.1 s |
+| | **LLM alone** | flash-lite | 85.1 % / 82.7 % | **36** | 57.7 % / **26.4 %** | 0 | 14.6 s |
+| | Rules + resolver / LLM alone | 3.6-flash | not measured: the free tier allows 20 requests per day for this model and they ran out | | | | |
+
+What this does and does not show:
+
+- **With the same cheap model, the hybrid is more correct, not just faster.** Across 9 months it made 0 false matches; Flash-Lite alone made 58, and the share of seeded tax problems it found fell from 59 % to 26 % as the month grew. Over the 9 months it missed all 24 paid PPD invoices with no complement, 36 of 41 unpaid PUE invoices, 21 of 24 invoices issued to another RFC and 20 of 24 cash expenses over $2,000, and it flagged ATM withdrawals and card payments as expenses without an invoice, which its own prompt says need none.
+- **A strong model alone is close up to ~50 CFDIs, and the hybrid matches it at a fraction of the cost.** Gemini 3.6 Flash alone made 1 false match and invented 1 UUID (a garbled one) in 6 months and missed a few findings; the hybrid with that same model made no errors, in 4.5–6.7 s instead of 44–103 s, sending about 2–5 thousand tokens instead of 30–63 thousand, because only the ties reach the model. The hybrid with the *cheap* model was also more accurate than the strong model alone.
+- **We have not measured the strong model alone at ~125 CFDIs.** The free-tier daily quota ran out; those runs are recorded as "not measured", not as failures. `MYTRO_EVAL_MERGE=1 npm run eval:dificil` measures only what is missing.
+- **The hybrid is not perfect, and the benchmark shows where.** In one ~120-CFDI month a deposit that paid 3 invoices had exactly the same amount as an unrelated invoice, so the sum rule never ran: the deposit was left unmatched and its 3 invoices were reported as unpaid (4 wrong findings, no false match). We did not tune the rules to this generator; that case stays in the numbers.
+- **The generator is ours.** It encodes what we think a hard month looks like, so it can share blind spots with our rules. That is why it is seeded and open: anyone can change the mix in `stress.ts` and rerun.
 
 ## Run it
 
@@ -103,6 +133,7 @@ npm run dev                  # http://localhost:3000
 | Command | What it does |
 |---|---|
 | `npm test` | Unit and end-to-end tests (parser, CSV reader, balance check, reconciler, resolver guardrails, auditor, full pipeline vs. ground truth) |
+| `npm run eval:dificil` | The same ablation on seeded hard months of ~25, ~50 and ~125 CFDIs (`MYTRO_STRESS_SEEDS`, `MYTRO_STRESS_ESCALAS`, `MYTRO_EVAL_MERGE=1` to fill in only what is missing). `-- --check` runs it rules-only in CI and fails on a single false match |
 | `npm run eval` | Measures accuracy against the ground truth (all modes, including the ablation, when an API key is set) and saves the results. Without a key it re-measures rules only and keeps earlier AI runs with their dates |
 | `npm run eval:check` | Rules-only accuracy gate used by CI: fails if precision or findings recall drop below 100 % |
 | `npm run sample` | Writes the sample CFDIs and bank statements to `public/sample/` |

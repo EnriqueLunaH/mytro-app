@@ -8,7 +8,7 @@ export const USER_RFC = "LORM900101AB1";
 export const USER_NOMBRE = "MARIA FERNANDA LOPEZ RUIZ";
 export const PERIODO = "2026-11";
 
-interface InvoiceSpec {
+export interface InvoiceSpec {
   key: string;
   folio: string;
   fecha: string; // YYYY-MM-DD
@@ -23,7 +23,7 @@ interface InvoiceSpec {
   receptorRfc?: string;
 }
 
-interface PagoSpec {
+export interface PagoSpec {
   key: string;
   folio: string;
   fecha: string;
@@ -32,7 +32,7 @@ interface PagoSpec {
   documentos: { invoiceKey: string; monto: number }[];
 }
 
-interface TxnSpec {
+export interface TxnSpec {
   key: string;
   fecha: string;
   descripcion: string;
@@ -237,8 +237,8 @@ const ddmmyyyy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.
 
 export const SALDO_INICIAL = 48250.75;
 
-function bankCsv(): string {
-  let saldo = SALDO_INICIAL;
+function bankCsv(txns: TxnSpec[], saldoInicial: number): string {
+  let saldo = saldoInicial;
   const lines = ["Fecha,Descripcion,Cargo,Abono,Saldo"];
   for (const t of txns) {
     saldo = Math.round((saldo + (t.tipo === "abono" ? t.monto : -t.monto)) * 100) / 100;
@@ -248,9 +248,9 @@ function bankCsv(): string {
 }
 
 /** El mismo estado de cuenta con formato de "PDF copiado a texto": columnas desalineadas, encabezados, saltos. */
-function bankText(): string {
+function bankText(txns: TxnSpec[], saldoInicial: number): string {
   const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  let saldo = SALDO_INICIAL;
+  let saldo = saldoInicial;
   const months = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
   const rows = txns.map((t) => {
     saldo = Math.round((saldo + (t.tipo === "abono" ? t.monto : -t.monto)) * 100) / 100;
@@ -267,7 +267,7 @@ function bankText(): string {
     "PERIODO: 01/11/2026 AL 30/11/2026        No. CUENTA: ****4821",
     "",
     "RESUMEN",
-    `SALDO ANTERIOR ................ ${fmt(SALDO_INICIAL)}`,
+    `SALDO ANTERIOR ................ ${fmt(saldoInicial)}`,
     `DEPOSITOS / ABONOS ............ ${fmt(txns.filter((t) => t.tipo === "abono").reduce((s, t) => s + t.monto, 0))}`,
     `RETIROS / CARGOS .............. ${fmt(txns.filter((t) => t.tipo === "cargo").reduce((s, t) => s + t.monto, 0))}`,
     `SALDO FINAL ................... ${fmt(saldo)}`,
@@ -285,7 +285,20 @@ function bankText(): string {
   ].join("\n");
 }
 
-export function buildSampleDataset(): SampleDataset {
+export interface DatasetParts {
+  invoices: InvoiceSpec[];
+  pagos: PagoSpec[];
+  /** En el orden en que aparecen en el estado de cuenta. */
+  txns: TxnSpec[];
+  truth: SampleGroundTruth;
+  saldoInicial: number;
+  /** Nombre base de los archivos del estado de cuenta (sin extensión). */
+  bankName: string;
+}
+
+/** Arma XML, CSV, texto de "PDF" e índices de un conjunto de especificaciones. Lo usa también el generador difícil. */
+export function assembleDataset(parts: DatasetParts): SampleDataset {
+  const { invoices, pagos, txns, truth, saldoInicial, bankName } = parts;
   const uuidByKey: Record<string, string> = {};
   for (const inv of invoices) uuidByKey[inv.key] = fakeUuid(inv.key);
   for (const p of pagos) uuidByKey[p.key] = fakeUuid(p.key);
@@ -295,7 +308,7 @@ export function buildSampleDataset(): SampleDataset {
     ...pagos.map((p) => ({ name: `${p.key}.xml`, content: pagoXml(p, uuidByKey[p.key], uuidByKey) })),
   ];
 
-  // El parser CSV numera los movimientos en orden: T01 -> txn-001, etc.
+  // El parser CSV numera los movimientos en orden: el primero es txn-001, etc.
   const txnIdByKey: Record<string, string> = {};
   txns.forEach((t, i) => (txnIdByKey[t.key] = `txn-${String(i + 1).padStart(3, "0")}`));
 
@@ -303,10 +316,14 @@ export function buildSampleDataset(): SampleDataset {
     rfc: USER_RFC,
     periodo: PERIODO,
     cfdiFiles,
-    bankCsv: { name: "estado-de-cuenta-nov-2026.csv", content: bankCsv() },
-    bankText: { name: "estado-de-cuenta-nov-2026.txt", content: bankText() },
+    bankCsv: { name: `${bankName}.csv`, content: bankCsv(txns, saldoInicial) },
+    bankText: { name: `${bankName}.txt`, content: bankText(txns, saldoInicial) },
     uuidByKey,
     txnIdByKey,
     truth,
   };
+}
+
+export function buildSampleDataset(): SampleDataset {
+  return assembleDataset({ invoices, pagos, txns, truth, saldoInicial: SALDO_INICIAL, bankName: "estado-de-cuenta-nov-2026" });
 }

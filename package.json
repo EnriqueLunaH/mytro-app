@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "sample": "tsx scripts/write-sample.ts",
     "eval": "tsx scripts/eval.ts",
-    "eval:check": "tsx scripts/eval.ts --check"
+    "eval:check": "tsx scripts/eval.ts --check",
+    "eval:dificil": "tsx scripts/eval-dificil.ts",
+    "eval:dificil:check": "tsx scripts/eval-dificil.ts --check"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
