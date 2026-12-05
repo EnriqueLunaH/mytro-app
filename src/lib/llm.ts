@@ -7,6 +7,7 @@ import { z } from "zod";
 import { addUsage, type LlmProvider, type Turn, type Usage } from "./ai";
 import { checkBalanceChain } from "./bank-csv";
 import { noDeadline, type Deadline } from "./deadline";
+import { pick, type Idioma } from "./idioma";
 import type { BankExtraction, BankExtractor, BankInput } from "./pipeline";
 import type { AmbiguousGroup, Resolver, ResolverDecision } from "./reconcile";
 import type { BankTxn } from "./types";
@@ -56,7 +57,7 @@ function toTxns(parsed: z.infer<typeof StatementSchema>): BankTxn[] {
 const MIN_RETRY_MS = 30_000;
 
 /** Crea el extractor bancario atado a un proveedor y a un plazo (uno por petición). */
-export function createExtractor(provider: LlmProvider, deadline: Deadline = noDeadline()): BankExtractor {
+export function createExtractor(provider: LlmProvider, deadline: Deadline = noDeadline(), idioma: Idioma = "es"): BankExtractor {
   return async (input: BankInput): Promise<BankExtraction> => {
     const doc: Turn["parts"][number] =
       input.kind === "pdf" ? { type: "pdf", base64: input.content } : { type: "text", text: `<estado_de_cuenta archivo="${input.name}">\n${input.content}\n</estado_de_cuenta>` };
@@ -64,7 +65,7 @@ export function createExtractor(provider: LlmProvider, deadline: Deadline = noDe
     let usage: Usage | undefined;
 
     for (let intento = 1; ; intento++) {
-      const res = await provider.generate({ system: EXTRACT_SYSTEM, turns, schema: StatementSchema, effort: "low", maxTokens: 16000, deadline });
+      const res = await provider.generate({ system: EXTRACT_SYSTEM, turns, schema: StatementSchema, effort: "low", maxTokens: 16000, deadline, idioma });
       usage = addUsage(usage, res.usage);
 
       const txns = toTxns(res.data);
@@ -95,16 +96,19 @@ export function createExtractor(provider: LlmProvider, deadline: Deadline = noDe
 // Resolutor de empates
 // ---------------------------------------------------------------------------
 
-const DecisionsSchema = z.object({
-  decisiones: z.array(
-    z.object({
-      txnId: z.string(),
-      eventId: z.string(),
-      confianza: z.number().describe("De 0 a 1: qué tan seguro estás de esta pareja"),
-      razon: z.string().describe("Una frase en español con la evidencia concreta"),
-    }),
-  ),
-});
+/** La razón la escribe el modelo: en el idioma pedido. En español el esquema es el original. */
+function decisionsSchema(idioma: Idioma) {
+  return z.object({
+    decisiones: z.array(
+      z.object({
+        txnId: z.string(),
+        eventId: z.string(),
+        confianza: z.number().describe(pick(idioma, "De 0 a 1: qué tan seguro estás de esta pareja", "From 0 to 1: how sure you are of this pair")),
+        razon: z.string().describe(pick(idioma, "Una frase en español con la evidencia concreta", "One sentence in English with the concrete evidence")),
+      }),
+    ),
+  });
+}
 
 const RESOLVE_SYSTEM = `Eres el agente resolutor de un sistema de conciliación contable mexicano.
 Las reglas automáticas encontraron un empate: varios movimientos bancarios y varias facturas (CFDI) son compatibles en monto y fecha.
@@ -114,8 +118,14 @@ Decide qué movimiento corresponde a qué factura usando la evidencia del texto:
 - Si la evidencia no distingue los casos, da una confianza baja (< 0.6): un humano lo revisará. Es mejor no decidir que adivinar.`;
 
 /** Crea un resolutor con su propio contador de tokens y plazo (uno por ejecución del pipeline). */
-export function createResolver(provider: LlmProvider, deadline: Deadline = noDeadline()): { resolver: Resolver; usage: () => Usage | undefined } {
+export function createResolver(
+  provider: LlmProvider,
+  deadline: Deadline = noDeadline(),
+  idioma: Idioma = "es",
+): { resolver: Resolver; usage: () => Usage | undefined } {
   let usage: Usage | undefined;
+  const schema = decisionsSchema(idioma);
+  const system = idioma === "en" ? `${RESOLVE_SYSTEM}\nWrite the "razon" field in English.` : RESOLVE_SYSTEM;
   const resolver: Resolver = async (g: AmbiguousGroup): Promise<ResolverDecision[]> => {
     const payload = {
       movimientos: g.txns.map((t) => ({ txnId: t.id, fecha: t.fecha, tipo: t.tipo, monto: t.monto, descripcion: t.descripcion })),
@@ -123,12 +133,13 @@ export function createResolver(provider: LlmProvider, deadline: Deadline = noDea
       candidatos: g.pairs.map((p) => ({ txnId: p.txnId, eventId: p.eventId, puntajeReglas: p.score, razones: p.razones })),
     };
     const res = await provider.generate({
-      system: RESOLVE_SYSTEM,
+      system,
       turns: [{ role: "user", parts: [{ type: "text", text: JSON.stringify(payload, null, 2) }] }],
-      schema: DecisionsSchema,
+      schema,
       effort: "medium",
       maxTokens: 8000,
       deadline,
+      idioma,
     });
     usage = addUsage(usage, res.usage);
     return res.data.decisiones.map((d) => ({ txnId: d.txnId, eventId: d.eventId, confidence: Math.max(0, Math.min(1, d.confianza)), razon: d.razon }));

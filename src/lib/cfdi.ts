@@ -1,6 +1,7 @@
 // Agente 1 — Parser CFDI. 100 % determinista: los XML timbrados son la "verdad exacta".
 
 import { XMLParser } from "fast-xml-parser";
+import { pick, type Idioma } from "./idioma";
 import type { Cfdi, PagoComplemento } from "./types";
 
 const parser = new XMLParser({
@@ -29,28 +30,31 @@ export class CfdiParseError extends Error {
   }
 }
 
-export function parseCfdi(xml: string, fileName: string): Cfdi {
+export function parseCfdi(xml: string, fileName: string, idioma: Idioma = "es"): Cfdi {
   let doc: XmlNode;
   try {
     doc = parser.parse(xml) as XmlNode;
   } catch (e) {
-    throw new CfdiParseError(fileName, `XML inválido (${(e as Error).message})`);
+    throw new CfdiParseError(fileName, pick(idioma, `XML inválido (${(e as Error).message})`, `invalid XML (${(e as Error).message})`));
   }
   const comp = doc["Comprobante"] as XmlNode | undefined;
-  if (!comp) throw new CfdiParseError(fileName, "no contiene un nodo cfdi:Comprobante");
+  if (!comp) throw new CfdiParseError(fileName, pick(idioma, "no contiene un nodo cfdi:Comprobante", "it has no cfdi:Comprobante node"));
 
   const version = str(comp["Version"]);
-  if (version !== "4.0" && version !== "3.3") throw new CfdiParseError(fileName, `versión de CFDI no soportada: "${version}"`);
+  if (version !== "4.0" && version !== "3.3")
+    throw new CfdiParseError(fileName, pick(idioma, `versión de CFDI no soportada: "${version}"`, `unsupported CFDI version: "${version}"`));
 
   const tipo = str(comp["TipoDeComprobante"]) as Cfdi["tipo"];
-  if (!["I", "E", "P", "N", "T"].includes(tipo)) throw new CfdiParseError(fileName, `TipoDeComprobante desconocido: "${tipo}"`);
+  if (!["I", "E", "P", "N", "T"].includes(tipo))
+    throw new CfdiParseError(fileName, pick(idioma, `TipoDeComprobante desconocido: "${tipo}"`, `unknown TipoDeComprobante: "${tipo}"`));
 
   const emisor = (comp["Emisor"] ?? {}) as XmlNode;
   const receptor = (comp["Receptor"] ?? {}) as XmlNode;
   const complemento = (comp["Complemento"] ?? {}) as XmlNode;
   const timbre = complemento["TimbreFiscalDigital"] as XmlNode | undefined;
   const uuid = str(timbre?.["UUID"]).toUpperCase();
-  if (!uuid) throw new CfdiParseError(fileName, "sin TimbreFiscalDigital/UUID (¿CFDI sin timbrar?)");
+  if (!uuid)
+    throw new CfdiParseError(fileName, pick(idioma, "sin TimbreFiscalDigital/UUID (¿CFDI sin timbrar?)", "no TimbreFiscalDigital/UUID (is the CFDI unstamped?)"));
 
   const pagosNode = complemento["Pagos"] as XmlNode | undefined;
   const pagos: PagoComplemento[] = asArray(pagosNode?.["Pago"] as XmlNode[] | undefined).map((p) => ({

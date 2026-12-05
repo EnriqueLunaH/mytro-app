@@ -3,6 +3,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { pick, type Idioma } from "../idioma";
 import { ensureTime, LlmError, type LlmProvider, type StructuredRequest, type StructuredResponse, type Turn } from "./types";
 
 // Si el modelo principal rechaza una petición por sus clasificadores de seguridad,
@@ -19,12 +20,17 @@ function toMessages(turns: Turn[]): Anthropic.Beta.BetaMessageParam[] {
   }));
 }
 
-/** Traduce los errores del SDK a mensajes claros. */
-export function claudeError(e: unknown): unknown {
-  if (e instanceof Anthropic.APIUserAbortError || e instanceof Anthropic.APIConnectionTimeoutError) return new LlmError("se agotó el tiempo de la IA para esta petición");
-  if (e instanceof Anthropic.RateLimitError) return new LlmError("la API de Claude está limitando peticiones (429); intenta en unos minutos");
-  if (e instanceof Anthropic.AuthenticationError) return new LlmError("la clave de la API de Claude no es válida");
-  if (e instanceof Anthropic.APIError) return new LlmError(`la API de Claude respondió con un error (${e.status ?? "sin conexión"})`);
+/** Traduce los errores del SDK a mensajes claros, en el idioma pedido. */
+export function claudeError(e: unknown, idioma: Idioma = "es"): unknown {
+  if (e instanceof Anthropic.APIUserAbortError || e instanceof Anthropic.APIConnectionTimeoutError)
+    return new LlmError(pick(idioma, "se agotó el tiempo de la IA para esta petición", "the AI ran out of time for this request"));
+  if (e instanceof Anthropic.RateLimitError)
+    return new LlmError(pick(idioma, "la API de Claude está limitando peticiones (429); intenta en unos minutos", "the Claude API is rate-limiting requests (429); try again in a few minutes"));
+  if (e instanceof Anthropic.AuthenticationError) return new LlmError(pick(idioma, "la clave de la API de Claude no es válida", "the Claude API key is not valid"));
+  if (e instanceof Anthropic.APIError)
+    return new LlmError(
+      pick(idioma, `la API de Claude respondió con un error (${e.status ?? "sin conexión"})`, `the Claude API responded with an error (${e.status ?? "no connection"})`),
+    );
   return e;
 }
 
@@ -35,7 +41,8 @@ export function createClaudeProvider(model: string): LlmProvider {
     name: "claude",
     model,
     async generate<T>(req: StructuredRequest<T>): Promise<StructuredResponse<T>> {
-      const timeout = ensureTime(req.deadline);
+      const idioma = req.idioma ?? "es";
+      const timeout = ensureTime(req.deadline, idioma);
       let res;
       try {
         res = await client.beta.messages.parse(
@@ -50,13 +57,13 @@ export function createClaudeProvider(model: string): LlmProvider {
           { timeout, signal: req.deadline.signal },
         );
       } catch (e) {
-        throw claudeError(e);
+        throw claudeError(e, idioma);
       }
-      if (res.stop_reason === "refusal") throw new LlmError("el modelo rechazó la petición");
-      if (res.stop_reason === "max_tokens") throw new LlmError("la respuesta se cortó por longitud");
+      if (res.stop_reason === "refusal") throw new LlmError(pick(idioma, "el modelo rechazó la petición", "the model refused the request"));
+      if (res.stop_reason === "max_tokens") throw new LlmError(pick(idioma, "la respuesta se cortó por longitud", "the response was cut off for length"));
       // parse() ya validó contra el esquema; se vuelve a validar para no depender del helper.
       const parsed = req.schema.safeParse(res.parsed_output);
-      if (!parsed.success) throw new LlmError("la salida del modelo no cumplió el esquema");
+      if (!parsed.success) throw new LlmError(pick(idioma, "la salida del modelo no cumplió el esquema", "the model output did not match the schema"));
       return { data: parsed.data, usage: { model: res.model ?? model, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens } };
     },
   };

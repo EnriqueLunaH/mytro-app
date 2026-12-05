@@ -3,6 +3,7 @@
 import { audit } from "./audit";
 import { checkBalanceChain, parseBankCsv } from "./bank-csv";
 import { CfdiParseError, inferTaxpayerRfc, parseCfdi } from "./cfdi";
+import { pick, type Idioma } from "./idioma";
 import { buildPaymentEvents, reconcile, type Resolver } from "./reconcile";
 import type { AgentName, BankTxn, Cfdi, ReconciliationResult, TraceEvent } from "./types";
 
@@ -24,6 +25,8 @@ export type BankExtractor = (input: BankInput) => Promise<BankExtraction>;
 
 export interface PipelineOptions {
   rfc?: string;
+  /** Idioma de los errores y avisos que devuelve el pipeline (español por defecto). */
+  idioma?: Idioma;
   /** Extractor con IA para PDF/texto. Si falta, solo se aceptan CSV. */
   extractor?: BankExtractor;
   /** Resolutor de empates con IA. Si falta, los empates van a revisión humana. */
@@ -65,6 +68,7 @@ export class PipelineError extends Error {
 
 export async function runPipeline(cfdiFiles: { name: string; content: string }[], bank: BankInput, opts: PipelineOptions = {}): Promise<ReconciliationResult> {
   const tr = new Tracer();
+  const idioma = opts.idioma ?? "es";
   for (const n of opts.notes ?? []) tr.note("Orquestador", n.step, n.detail, n.status ?? "aviso");
   try {
     // 1. Parser CFDI
@@ -74,9 +78,9 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
       const vistos = new Set<string>();
       for (const f of cfdiFiles) {
         try {
-          const c = parseCfdi(f.content, f.name);
+          const c = parseCfdi(f.content, f.name, idioma);
           if (vistos.has(c.uuid)) {
-            errores.push(`${f.name}: UUID duplicado, se ignora`);
+            errores.push(pick(idioma, `${f.name}: UUID duplicado, se ignora`, `${f.name}: duplicate UUID, ignored`));
             continue;
           }
           vistos.add(c.uuid);
@@ -85,7 +89,7 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
           errores.push(e instanceof CfdiParseError ? e.message : `${f.name}: ${(e as Error).message}`);
         }
       }
-      if (!ok.length) throw new Error(`Ningún CFDI válido. ${errores.join("; ")}`);
+      if (!ok.length) throw new Error(pick(idioma, `Ningún CFDI válido. ${errores.join("; ")}`, `No valid CFDI. ${errores.join("; ")}`));
       const porTipo = ok.reduce<Record<string, number>>((acc, c) => ((acc[c.tipo] = (acc[c.tipo] ?? 0) + 1), acc), {});
       return {
         value: ok,
@@ -100,10 +104,17 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
     // 2. Extractor bancario
     const extraction = await tr.run("Extractor bancario", bank.kind === "csv" ? "Leer CSV del banco" : `Extraer movimientos de ${bank.kind === "pdf" ? "PDF" : "texto"} con IA`, async () => {
       if (bank.kind === "csv") {
-        const txns = parseBankCsv(bank.content);
+        const txns = parseBankCsv(bank.content, idioma);
         return { value: { txns, intentos: 1 } as BankExtraction, detail: `${txns.length} movimientos leídos sin IA (formato tabular)` };
       }
-      if (!opts.extractor) throw new Error("Para leer PDF o texto libre se necesita la IA (configura GEMINI_API_KEY o ANTHROPIC_API_KEY) o sube el estado de cuenta en CSV.");
+      if (!opts.extractor)
+        throw new Error(
+          pick(
+            idioma,
+            "Para leer PDF o texto libre se necesita la IA (configura GEMINI_API_KEY o ANTHROPIC_API_KEY) o sube el estado de cuenta en CSV.",
+            "Reading a PDF or free text needs AI (set GEMINI_API_KEY or ANTHROPIC_API_KEY), or upload the bank statement as CSV.",
+          ),
+        );
       const r = await opts.extractor(bank);
       return { value: r, detail: `${r.txns.length} movimientos extraídos en ${r.intentos} intento(s), validados con esquema`, llm: r.llm };
     });
