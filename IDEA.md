@@ -37,7 +37,7 @@ Es la primera pregunta que hará un juez. `npm run eval` la responde con datos: 
 
 - precisión y cobertura de conciliaciones y de hallazgos;
 - **IDs inventados**: referencias a CFDI o movimientos que no existen (alucinaciones);
-- tiempo y costo estimado.
+- tiempo y tokens enviados al modelo (en la capa gratis de Gemini el costo es 0, así que los tokens son la medida útil).
 
 La hipótesis que queremos demostrar (o corregir si los números dicen otra cosa): el híbrido nunca afirma algo falso y cuesta una fracción, porque la IA solo ve los casos ambiguos. Ese contraste es el corazón del pitch.
 

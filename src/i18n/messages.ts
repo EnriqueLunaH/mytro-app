@@ -122,10 +122,11 @@ const en = {
   "hard.col.false": "False matches",
   "hard.col.failed": "Failed runs",
   "hard.col.time": "Avg. time",
+  "hard.col.tokens": "Avg. tokens",
   "hard.size": "~{cfdi} CFDI",
   "hard.unmeasured": "{n} not measured (API quota)",
   "hard.note":
-    "Same scoring as the table above. False matches = movements linked to the wrong invoice, added up over every month of that size. Failed runs = the model answered, but the answer was cut off or did not fit the schema; they count as failures and are left out of the averages. Runs the API turned down for quota (429) measure nothing about the model: they are shown as not measured, not as failures.",
+    "Same scoring as the table above. False matches = movements linked to the wrong invoice, added up over every month of that size. Failed runs = the model answered, but the answer was cut off or did not fit the schema; they count as failures and are left out of the averages. Runs the API turned down for quota (429) measure nothing about the model: they are shown as not measured, not as failures. A dash means no run of that size was measured, so there is nothing to count. Avg. tokens = input + output tokens the model used per month (rules use none).",
 
   "eval.title": "Reproducible evaluation",
   "eval.label": "Reproducible evaluation",
@@ -138,9 +139,9 @@ const en = {
   "eval.col.review": "To review",
   "eval.col.invented": "Invented IDs",
   "eval.col.time": "Time",
-  "eval.col.cost": "Cost",
+  "eval.col.tokens": "Tokens",
   "eval.note":
-    "P = precision (of what the system claimed, how much is correct). R = coverage (of what it had to find, how much it found). Invented IDs = references to CFDI or movements that do not exist. Cost estimated at list prices.",
+    "P = precision (of what the system claimed, how much is correct). R = coverage (of what it had to find, how much it found). Invented IDs = references to CFDI or movements that do not exist. Tokens = input + output tokens the model used in that run (rules use none). Gemini's free tier charges nothing; with a paid model, the cost estimated at list prices appears under the tokens.",
 };
 
 type Dictionary = Record<keyof typeof en, string>;
@@ -254,10 +255,11 @@ const es: Dictionary = {
   "hard.col.false": "Conciliaciones falsas",
   "hard.col.failed": "Corridas fallidas",
   "hard.col.time": "Tiempo prom.",
+  "hard.col.tokens": "Tokens prom.",
   "hard.size": "~{cfdi} CFDI",
   "hard.unmeasured": "{n} sin medir (cuota de la API)",
   "hard.note":
-    "Misma medición que la tabla de arriba. Conciliaciones falsas = movimientos ligados a la factura equivocada, sumados en todos los meses de ese tamaño. Corridas fallidas = el modelo respondió, pero la respuesta se cortó o no cumplió el esquema; cuentan como falla y no entran en los promedios. Las corridas que la API rechazó por cuota (429) no miden nada del modelo: aparecen como sin medir, no como falla.",
+    "Misma medición que la tabla de arriba. Conciliaciones falsas = movimientos ligados a la factura equivocada, sumados en todos los meses de ese tamaño. Corridas fallidas = el modelo respondió, pero la respuesta se cortó o no cumplió el esquema; cuentan como falla y no entran en los promedios. Las corridas que la API rechazó por cuota (429) no miden nada del modelo: aparecen como sin medir, no como falla. Un guion indica que no se midió ninguna corrida de ese tamaño, así que no hay nada que contar. Tokens prom. = tokens de entrada y salida que usó el modelo por mes (las reglas no usan).",
 
   "eval.title": "Evaluación reproducible",
   "eval.label": "Evaluación reproducible",
@@ -270,9 +272,9 @@ const es: Dictionary = {
   "eval.col.review": "A revisión",
   "eval.col.invented": "IDs inventados",
   "eval.col.time": "Tiempo",
-  "eval.col.cost": "Costo",
+  "eval.col.tokens": "Tokens",
   "eval.note":
-    "P = precisión (de lo que el sistema afirmó, cuánto es correcto). R = cobertura (de lo que debía encontrar, cuánto encontró). IDs inventados = referencias a CFDI o movimientos que no existen. Costo estimado con precios de lista.",
+    "P = precisión (de lo que el sistema afirmó, cuánto es correcto). R = cobertura (de lo que debía encontrar, cuánto encontró). IDs inventados = referencias a CFDI o movimientos que no existen. Tokens = tokens de entrada y salida que usó el modelo en esa corrida (las reglas no usan). La capa gratis de Gemini no cobra; con un modelo de pago, el costo estimado con precios de lista aparece debajo de los tokens.",
 };
 
 export type MessageKey = keyof typeof en;

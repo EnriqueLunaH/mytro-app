@@ -41,6 +41,7 @@ interface HardEval {
     hallazgos: { precision: number | null; recall: number | null };
     idsInventados: number;
     msPromedio: number | null;
+    tokensPromedio?: number | null;
   }[];
 }
 
@@ -533,7 +534,7 @@ function EvalTable({ savedEval }: { savedEval: SavedEval }) {
               <Table.Column className="text-right">{t("eval.col.review")}</Table.Column>
               <Table.Column className="text-right">{t("eval.col.invented")}</Table.Column>
               <Table.Column className="text-right">{t("eval.col.time")}</Table.Column>
-              <Table.Column className="text-right">{t("eval.col.cost")}</Table.Column>
+              <Table.Column className="text-right">{t("eval.col.tokens")}</Table.Column>
             </Table.Header>
             <Table.Body>
               {savedEval.runs.map((r) => (
@@ -553,7 +554,11 @@ function EvalTable({ savedEval }: { savedEval: SavedEval }) {
                   <Table.Cell className="num whitespace-nowrap text-right">
                     {r.ms.toLocaleString(locale)} {t("unit.ms")}
                   </Table.Cell>
-                  <Table.Cell className="num whitespace-nowrap text-right">{r.costoUsd != null ? `US$${r.costoUsd.toFixed(4)}` : "—"}</Table.Cell>
+                  <Table.Cell className="num whitespace-nowrap text-right">
+                    {r.tokens ? (r.tokens.input + r.tokens.output).toLocaleString(locale) : "—"}
+                    {/* Solo con modelos de pago: en la capa gratis de Gemini el costo es 0 y no dice nada. */}
+                    {r.costoUsd ? <span className="block text-xs text-muted">~US${r.costoUsd.toFixed(4)}</span> : null}
+                  </Table.Cell>
                 </Table.Row>
               ))}
             </Table.Body>
@@ -586,7 +591,7 @@ function HardEvalTable({ hardEval }: { hardEval: HardEval }) {
       </div>
       <Table>
         <Table.ScrollContainer>
-          <Table.Content aria-label={t("hard.title")} className="min-w-[760px]">
+          <Table.Content aria-label={t("hard.title")} className="min-w-[860px]">
             <Table.Header>
               <Table.Column isRowHeader>{t("hard.col.size")}</Table.Column>
               <Table.Column>{t("eval.col.mode")}</Table.Column>
@@ -596,32 +601,39 @@ function HardEvalTable({ hardEval }: { hardEval: HardEval }) {
               <Table.Column className="text-right">{t("eval.col.invented")}</Table.Column>
               <Table.Column className="text-right">{t("hard.col.failed")}</Table.Column>
               <Table.Column className="text-right">{t("hard.col.time")}</Table.Column>
+              <Table.Column className="text-right">{t("hard.col.tokens")}</Table.Column>
             </Table.Header>
             <Table.Body>
-              {rows.map((r) => (
-                <Table.Row key={`${r.escala}-${r.modo}-${r.modelo}`} id={`${r.escala}-${r.modo}-${r.modelo}`}>
-                  <Table.Cell className="num whitespace-nowrap">{t("hard.size", { cfdi: avgCfdi(r.escala) })}</Table.Cell>
-                  <Table.Cell>
-                    {evalModeLabel(r.modo, lang)}
-                    {r.modelo && <span className="num ml-2 text-xs text-muted">{r.modelo}</span>}
-                  </Table.Cell>
-                  <Table.Cell className="num whitespace-nowrap text-right">
-                    {p(r.conciliacion.precision)} / {p(r.conciliacion.recall)}
-                  </Table.Cell>
-                  <Table.Cell className="num whitespace-nowrap text-right">{r.conciliacion.falsas}</Table.Cell>
-                  <Table.Cell className="num whitespace-nowrap text-right">
-                    {p(r.hallazgos.precision)} / {p(r.hallazgos.recall)}
-                  </Table.Cell>
-                  <Table.Cell className="num whitespace-nowrap text-right">{r.idsInventados}</Table.Cell>
-                  <Table.Cell className="num whitespace-nowrap text-right">
-                    {r.fallidas} / {r.corridas - (r.sinMedir ?? 0)}
-                    {!!r.sinMedir && <span className="block text-xs text-muted">{t("hard.unmeasured", { n: r.sinMedir })}</span>}
-                  </Table.Cell>
-                  <Table.Cell className="num whitespace-nowrap text-right">
-                    {r.msPromedio == null ? "—" : `${(r.msPromedio / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })} ${t("unit.s")}`}
-                  </Table.Cell>
-                </Table.Row>
-              ))}
+              {rows.map((r) => {
+                // Sin ninguna corrida con respuesta válida, las sumas valen 0 pero no miden nada: se muestra "—".
+                const sinDatos = r.corridas - (r.sinMedir ?? 0) - r.fallidas <= 0;
+                const suma = (n: number) => (sinDatos ? "—" : n);
+                return (
+                  <Table.Row key={`${r.escala}-${r.modo}-${r.modelo}`} id={`${r.escala}-${r.modo}-${r.modelo}`}>
+                    <Table.Cell className="num whitespace-nowrap">{t("hard.size", { cfdi: avgCfdi(r.escala) })}</Table.Cell>
+                    <Table.Cell>
+                      {evalModeLabel(r.modo, lang)}
+                      {r.modelo && <span className="num ml-2 text-xs text-muted">{r.modelo}</span>}
+                    </Table.Cell>
+                    <Table.Cell className="num whitespace-nowrap text-right">
+                      {p(r.conciliacion.precision)} / {p(r.conciliacion.recall)}
+                    </Table.Cell>
+                    <Table.Cell className="num whitespace-nowrap text-right">{suma(r.conciliacion.falsas)}</Table.Cell>
+                    <Table.Cell className="num whitespace-nowrap text-right">
+                      {p(r.hallazgos.precision)} / {p(r.hallazgos.recall)}
+                    </Table.Cell>
+                    <Table.Cell className="num whitespace-nowrap text-right">{suma(r.idsInventados)}</Table.Cell>
+                    <Table.Cell className="num whitespace-nowrap text-right">
+                      {r.fallidas} / {r.corridas - (r.sinMedir ?? 0)}
+                      {!!r.sinMedir && <span className="block text-xs text-muted">{t("hard.unmeasured", { n: r.sinMedir })}</span>}
+                    </Table.Cell>
+                    <Table.Cell className="num whitespace-nowrap text-right">
+                      {r.msPromedio == null ? "—" : `${(r.msPromedio / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })} ${t("unit.s")}`}
+                    </Table.Cell>
+                    <Table.Cell className="num whitespace-nowrap text-right">{r.tokensPromedio == null ? "—" : r.tokensPromedio.toLocaleString(locale)}</Table.Cell>
+                  </Table.Row>
+                );
+              })}
             </Table.Body>
           </Table.Content>
         </Table.ScrollContainer>
