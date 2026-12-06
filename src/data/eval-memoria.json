@@ -1,0 +1,1190 @@
+{
+  "fecha": "2026-12-06T20:58:27.152Z",
+  "generador": "src/lib/recurrente.ts",
+  "semillas": [
+    1,
+    2,
+    3
+  ],
+  "meses": 3,
+  "resumen": [
+    {
+      "brazo": "sin-memoria",
+      "mes": 1,
+      "grupos": 6,
+      "movimientos": 12,
+      "porAlias": 0,
+      "falsasAntes": 0,
+      "falsasDespues": 0,
+      "hallazgosAntes": {
+        "precision": 0.4000000000000001,
+        "recall": 1,
+        "deMas": 9,
+        "faltantes": 0
+      },
+      "hallazgosDespues": {
+        "precision": 0.4000000000000001,
+        "recall": 1,
+        "deMas": 9,
+        "faltantes": 0
+      }
+    },
+    {
+      "brazo": "sin-memoria",
+      "mes": 2,
+      "grupos": 6,
+      "movimientos": 12,
+      "porAlias": 0,
+      "falsasAntes": 0,
+      "falsasDespues": 0,
+      "hallazgosAntes": {
+        "precision": 0.4000000000000001,
+        "recall": 1,
+        "deMas": 9,
+        "faltantes": 0
+      },
+      "hallazgosDespues": {
+        "precision": 0.4000000000000001,
+        "recall": 1,
+        "deMas": 9,
+        "faltantes": 0
+      }
+    },
+    {
+      "brazo": "sin-memoria",
+      "mes": 3,
+      "grupos": 6,
+      "movimientos": 12,
+      "porAlias": 0,
+      "falsasAntes": 0,
+      "falsasDespues": 0,
+      "hallazgosAntes": {
+        "precision": 0.4000000000000001,
+        "recall": 1,
+        "deMas": 9,
+        "faltantes": 0
+      },
+      "hallazgosDespues": {
+        "precision": 0.4000000000000001,
+        "recall": 1,
+        "deMas": 9,
+        "faltantes": 0
+      }
+    },
+    {
+      "brazo": "con-memoria",
+      "mes": 1,
+      "grupos": 6,
+      "movimientos": 12,
+      "porAlias": 0,
+      "falsasAntes": 0,
+      "falsasDespues": 0,
+      "hallazgosAntes": {
+        "precision": 0.4000000000000001,
+        "recall": 1,
+        "deMas": 9,
+        "faltantes": 0
+      },
+      "hallazgosDespues": {
+        "precision": 0.4000000000000001,
+        "recall": 1,
+        "deMas": 9,
+        "faltantes": 0
+      }
+    },
+    {
+      "brazo": "con-memoria",
+      "mes": 2,
+      "grupos": 3,
+      "movimientos": 6,
+      "porAlias": 9,
+      "falsasAntes": 0,
+      "falsasDespues": 0,
+      "hallazgosAntes": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "hallazgosDespues": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      }
+    },
+    {
+      "brazo": "con-memoria",
+      "mes": 3,
+      "grupos": 3,
+      "movimientos": 6,
+      "porAlias": 9,
+      "falsasAntes": 0,
+      "falsasDespues": 0,
+      "hallazgosAntes": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "hallazgosDespues": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      }
+    }
+  ],
+  "runs": [
+    {
+      "seed": 1,
+      "brazo": "sin-memoria",
+      "mes": 1,
+      "periodo": "2026-09",
+      "grupos": 2,
+      "movimientos": 4,
+      "porAlias": 0,
+      "aliasEnMemoria": 0,
+      "antes": {
+        "conciliacion": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.5454545454545454
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m1-T01 → m1-F-A101",
+          "Conciliación faltante: m1-T02 → m1-F-A102",
+          "Conciliación faltante: m1-T03 → m1-F-A103+m1-F-A104",
+          "Conciliación faltante: m1-T04 → m1-F-A105",
+          "Conciliación faltante: m1-T05 → m1-F-A106",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m1-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A103",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A104"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9090909090909091
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m1-T03 → m1-F-A103+m1-F-A104",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m1-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A103",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A104"
+        ]
+      }
+    },
+    {
+      "seed": 1,
+      "brazo": "sin-memoria",
+      "mes": 2,
+      "periodo": "2026-10",
+      "grupos": 2,
+      "movimientos": 4,
+      "porAlias": 0,
+      "aliasEnMemoria": 0,
+      "antes": {
+        "conciliacion": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.5454545454545454
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m2-T01 → m2-F-A201",
+          "Conciliación faltante: m2-T02 → m2-F-A202",
+          "Conciliación faltante: m2-T03 → m2-F-A203+m2-F-A204",
+          "Conciliación faltante: m2-T04 → m2-F-A205",
+          "Conciliación faltante: m2-T05 → m2-F-A206",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m2-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m2-F-A203",
+          "Hallazgo de más: CFDI_SIN_PAGO:m2-F-A204"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9090909090909091
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m2-T03 → m2-F-A203+m2-F-A204",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m2-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m2-F-A203",
+          "Hallazgo de más: CFDI_SIN_PAGO:m2-F-A204"
+        ]
+      }
+    },
+    {
+      "seed": 1,
+      "brazo": "sin-memoria",
+      "mes": 3,
+      "periodo": "2026-11",
+      "grupos": 2,
+      "movimientos": 4,
+      "porAlias": 0,
+      "aliasEnMemoria": 0,
+      "antes": {
+        "conciliacion": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.5454545454545454
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m3-T01 → m3-F-A301",
+          "Conciliación faltante: m3-T02 → m3-F-A302",
+          "Conciliación faltante: m3-T03 → m3-F-A303+m3-F-A304",
+          "Conciliación faltante: m3-T04 → m3-F-A305",
+          "Conciliación faltante: m3-T05 → m3-F-A306",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m3-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m3-F-A303",
+          "Hallazgo de más: CFDI_SIN_PAGO:m3-F-A304"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9090909090909091
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m3-T03 → m3-F-A303+m3-F-A304",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m3-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m3-F-A303",
+          "Hallazgo de más: CFDI_SIN_PAGO:m3-F-A304"
+        ]
+      }
+    },
+    {
+      "seed": 1,
+      "brazo": "con-memoria",
+      "mes": 1,
+      "periodo": "2026-09",
+      "grupos": 2,
+      "movimientos": 4,
+      "porAlias": 0,
+      "aliasEnMemoria": 4,
+      "antes": {
+        "conciliacion": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.5454545454545454
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m1-T01 → m1-F-A101",
+          "Conciliación faltante: m1-T02 → m1-F-A102",
+          "Conciliación faltante: m1-T03 → m1-F-A103+m1-F-A104",
+          "Conciliación faltante: m1-T04 → m1-F-A105",
+          "Conciliación faltante: m1-T05 → m1-F-A106",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m1-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A103",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A104"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9090909090909091
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m1-T03 → m1-F-A103+m1-F-A104",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m1-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A103",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A104"
+        ]
+      }
+    },
+    {
+      "seed": 1,
+      "brazo": "con-memoria",
+      "mes": 2,
+      "periodo": "2026-10",
+      "grupos": 1,
+      "movimientos": 2,
+      "porAlias": 3,
+      "aliasEnMemoria": 4,
+      "antes": {
+        "conciliacion": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1,
+          "recall": 0.8181818181818182
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 1,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m2-T04 → m2-F-A205",
+          "Conciliación faltante: m2-T05 → m2-F-A206"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "seed": 1,
+      "brazo": "con-memoria",
+      "mes": 3,
+      "periodo": "2026-11",
+      "grupos": 1,
+      "movimientos": 2,
+      "porAlias": 3,
+      "aliasEnMemoria": 4,
+      "antes": {
+        "conciliacion": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1,
+          "recall": 0.8181818181818182
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 1,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m3-T04 → m3-F-A305",
+          "Conciliación faltante: m3-T05 → m3-F-A306"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "seed": 2,
+      "brazo": "sin-memoria",
+      "mes": 1,
+      "periodo": "2026-09",
+      "grupos": 2,
+      "movimientos": 4,
+      "porAlias": 0,
+      "aliasEnMemoria": 0,
+      "antes": {
+        "conciliacion": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.5454545454545454
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m1-T01 → m1-F-A101",
+          "Conciliación faltante: m1-T02 → m1-F-A102",
+          "Conciliación faltante: m1-T03 → m1-F-A103+m1-F-A104",
+          "Conciliación faltante: m1-T04 → m1-F-A105",
+          "Conciliación faltante: m1-T05 → m1-F-A106",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m1-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A103",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A104"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9090909090909091
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m1-T03 → m1-F-A103+m1-F-A104",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m1-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A103",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A104"
+        ]
+      }
+    },
+    {
+      "seed": 2,
+      "brazo": "sin-memoria",
+      "mes": 2,
+      "periodo": "2026-10",
+      "grupos": 2,
+      "movimientos": 4,
+      "porAlias": 0,
+      "aliasEnMemoria": 0,
+      "antes": {
+        "conciliacion": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.5454545454545454
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m2-T01 → m2-F-A201",
+          "Conciliación faltante: m2-T02 → m2-F-A202",
+          "Conciliación faltante: m2-T03 → m2-F-A203+m2-F-A204",
+          "Conciliación faltante: m2-T04 → m2-F-A205",
+          "Conciliación faltante: m2-T05 → m2-F-A206",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m2-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m2-F-A203",
+          "Hallazgo de más: CFDI_SIN_PAGO:m2-F-A204"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9090909090909091
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m2-T03 → m2-F-A203+m2-F-A204",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m2-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m2-F-A203",
+          "Hallazgo de más: CFDI_SIN_PAGO:m2-F-A204"
+        ]
+      }
+    },
+    {
+      "seed": 2,
+      "brazo": "sin-memoria",
+      "mes": 3,
+      "periodo": "2026-11",
+      "grupos": 2,
+      "movimientos": 4,
+      "porAlias": 0,
+      "aliasEnMemoria": 0,
+      "antes": {
+        "conciliacion": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.5454545454545454
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m3-T01 → m3-F-A301",
+          "Conciliación faltante: m3-T02 → m3-F-A302",
+          "Conciliación faltante: m3-T03 → m3-F-A303+m3-F-A304",
+          "Conciliación faltante: m3-T04 → m3-F-A305",
+          "Conciliación faltante: m3-T05 → m3-F-A306",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m3-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m3-F-A303",
+          "Hallazgo de más: CFDI_SIN_PAGO:m3-F-A304"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9090909090909091
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m3-T03 → m3-F-A303+m3-F-A304",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m3-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m3-F-A303",
+          "Hallazgo de más: CFDI_SIN_PAGO:m3-F-A304"
+        ]
+      }
+    },
+    {
+      "seed": 2,
+      "brazo": "con-memoria",
+      "mes": 1,
+      "periodo": "2026-09",
+      "grupos": 2,
+      "movimientos": 4,
+      "porAlias": 0,
+      "aliasEnMemoria": 4,
+      "antes": {
+        "conciliacion": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.5454545454545454
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m1-T01 → m1-F-A101",
+          "Conciliación faltante: m1-T02 → m1-F-A102",
+          "Conciliación faltante: m1-T03 → m1-F-A103+m1-F-A104",
+          "Conciliación faltante: m1-T04 → m1-F-A105",
+          "Conciliación faltante: m1-T05 → m1-F-A106",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m1-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A103",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A104"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9090909090909091
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m1-T03 → m1-F-A103+m1-F-A104",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m1-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A103",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A104"
+        ]
+      }
+    },
+    {
+      "seed": 2,
+      "brazo": "con-memoria",
+      "mes": 2,
+      "periodo": "2026-10",
+      "grupos": 1,
+      "movimientos": 2,
+      "porAlias": 3,
+      "aliasEnMemoria": 4,
+      "antes": {
+        "conciliacion": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1,
+          "recall": 0.8181818181818182
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 1,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m2-T04 → m2-F-A205",
+          "Conciliación faltante: m2-T05 → m2-F-A206"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "seed": 2,
+      "brazo": "con-memoria",
+      "mes": 3,
+      "periodo": "2026-11",
+      "grupos": 1,
+      "movimientos": 2,
+      "porAlias": 3,
+      "aliasEnMemoria": 4,
+      "antes": {
+        "conciliacion": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1,
+          "recall": 0.8181818181818182
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 1,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m3-T04 → m3-F-A305",
+          "Conciliación faltante: m3-T05 → m3-F-A306"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "seed": 3,
+      "brazo": "sin-memoria",
+      "mes": 1,
+      "periodo": "2026-09",
+      "grupos": 2,
+      "movimientos": 4,
+      "porAlias": 0,
+      "aliasEnMemoria": 0,
+      "antes": {
+        "conciliacion": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.5454545454545454
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m1-T01 → m1-F-A101",
+          "Conciliación faltante: m1-T02 → m1-F-A102",
+          "Conciliación faltante: m1-T03 → m1-F-A103+m1-F-A104",
+          "Conciliación faltante: m1-T04 → m1-F-A105",
+          "Conciliación faltante: m1-T05 → m1-F-A106",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m1-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A103",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A104"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9090909090909091
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m1-T03 → m1-F-A103+m1-F-A104",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m1-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A103",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A104"
+        ]
+      }
+    },
+    {
+      "seed": 3,
+      "brazo": "sin-memoria",
+      "mes": 2,
+      "periodo": "2026-10",
+      "grupos": 2,
+      "movimientos": 4,
+      "porAlias": 0,
+      "aliasEnMemoria": 0,
+      "antes": {
+        "conciliacion": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.5454545454545454
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m2-T01 → m2-F-A201",
+          "Conciliación faltante: m2-T02 → m2-F-A202",
+          "Conciliación faltante: m2-T03 → m2-F-A203+m2-F-A204",
+          "Conciliación faltante: m2-T04 → m2-F-A205",
+          "Conciliación faltante: m2-T05 → m2-F-A206",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m2-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m2-F-A203",
+          "Hallazgo de más: CFDI_SIN_PAGO:m2-F-A204"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9090909090909091
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m2-T03 → m2-F-A203+m2-F-A204",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m2-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m2-F-A203",
+          "Hallazgo de más: CFDI_SIN_PAGO:m2-F-A204"
+        ]
+      }
+    },
+    {
+      "seed": 3,
+      "brazo": "sin-memoria",
+      "mes": 3,
+      "periodo": "2026-11",
+      "grupos": 2,
+      "movimientos": 4,
+      "porAlias": 0,
+      "aliasEnMemoria": 0,
+      "antes": {
+        "conciliacion": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.5454545454545454
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m3-T01 → m3-F-A301",
+          "Conciliación faltante: m3-T02 → m3-F-A302",
+          "Conciliación faltante: m3-T03 → m3-F-A303+m3-F-A304",
+          "Conciliación faltante: m3-T04 → m3-F-A305",
+          "Conciliación faltante: m3-T05 → m3-F-A306",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m3-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m3-F-A303",
+          "Hallazgo de más: CFDI_SIN_PAGO:m3-F-A304"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9090909090909091
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m3-T03 → m3-F-A303+m3-F-A304",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m3-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m3-F-A303",
+          "Hallazgo de más: CFDI_SIN_PAGO:m3-F-A304"
+        ]
+      }
+    },
+    {
+      "seed": 3,
+      "brazo": "con-memoria",
+      "mes": 1,
+      "periodo": "2026-09",
+      "grupos": 2,
+      "movimientos": 4,
+      "porAlias": 0,
+      "aliasEnMemoria": 4,
+      "antes": {
+        "conciliacion": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.5454545454545454
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m1-T01 → m1-F-A101",
+          "Conciliación faltante: m1-T02 → m1-F-A102",
+          "Conciliación faltante: m1-T03 → m1-F-A103+m1-F-A104",
+          "Conciliación faltante: m1-T04 → m1-F-A105",
+          "Conciliación faltante: m1-T05 → m1-F-A106",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m1-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A103",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A104"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9090909090909091
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.4,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m1-T03 → m1-F-A103+m1-F-A104",
+          "Hallazgo de más: INGRESO_SIN_CFDI:m1-T03",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A103",
+          "Hallazgo de más: CFDI_SIN_PAGO:m1-F-A104"
+        ]
+      }
+    },
+    {
+      "seed": 3,
+      "brazo": "con-memoria",
+      "mes": 2,
+      "periodo": "2026-10",
+      "grupos": 1,
+      "movimientos": 2,
+      "porAlias": 3,
+      "aliasEnMemoria": 4,
+      "antes": {
+        "conciliacion": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1,
+          "recall": 0.8181818181818182
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 1,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m2-T04 → m2-F-A205",
+          "Conciliación faltante: m2-T05 → m2-F-A206"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "seed": 3,
+      "brazo": "con-memoria",
+      "mes": 3,
+      "periodo": "2026-11",
+      "grupos": 1,
+      "movimientos": 2,
+      "porAlias": 3,
+      "aliasEnMemoria": 4,
+      "antes": {
+        "conciliacion": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 2,
+          "precision": 1,
+          "recall": 0.8181818181818182
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 1,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: m3-T04 → m3-F-A305",
+          "Conciliación faltante: m3-T05 → m3-F-A306"
+        ]
+      },
+      "despues": {
+        "conciliacion": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    }
+  ]
+}

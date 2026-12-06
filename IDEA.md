@@ -83,6 +83,16 @@ El argumento, corregido con estos datos:
 - El generador es nuestro y puede compartir puntos ciegos con nuestras reglas; por eso tiene semilla y está abierto.
 - En la capa gratis, la latencia depende de la demanda más que del tamaño del modelo: `gemini-3.8-flash` llegó a tardar 55 s en una petición trivial. Por eso el modelo por defecto es `gemini-3.5-flash-lite`.
 
+### Aprendizaje de la revisión humana entre meses
+
+Cuando la descripción bancaria es insuficiente para reconocer a la contraparte, una confirmación humana puede enseñar un alias que asocia palabras de esa descripción con su RFC. Mytro exige coincidencias por palabras completas y omite los alias en conflicto. La persona puede borrar los alias guardados en su navegador. La evaluación usa solo reglas y una revisión simulada con la respuesta correcta, sobre 3 semillas de un generador diseñado para este escenario. Las cifras corresponden a meses sintéticos. Si un pagador aprendido empieza a pagar facturas del mismo monto de otro cliente, Mytro puede asignar el pago al cliente original. Olvidar el alias evita que se aplique en futuras conciliaciones.
+
+| Mes | Grupos en revisión sin memoria | Grupos en revisión con memoria | Conciliaciones por alias aprendido | Conciliaciones falsas (ambos brazos) | Precisión de hallazgos antes de la revisión, sin memoria → con memoria |
+|---|---|---|---|---|---|
+| 1 | 6 | 6 | 0 | 0 | 40.0 % → 40.0 % |
+| 2 | 6 | 3 | 9 | 0 | 40.0 % → 100.0 % |
+| 3 | 6 | 3 | 9 | 0 | 40.0 % → 100.0 % |
+
 ## 4. Arquitectura en una vista
 
 ```
@@ -115,6 +125,7 @@ El argumento, corregido con estos datos:
 | El extractor lee mal un movimiento | La cadena de saldos lo detecta; una ronda de autocorrección con las filas exactas | `bank-csv.ts`, `llm.ts` |
 | Alguien abusa del endpoint público | Cuota de IA por IP y por día; un CSV degrada a solo reglas, un PDF recibe 429; tope de 30 páginas | `limits.ts`, `route.ts` |
 | Varios empates a la vez | Se consultan en paralelo (máximo 4) y se aplican en orden fijo | `reconcile.ts` (`mapLimit`) |
+| Un alias aprendido coincide con dos clientes distintos | Se ignoran ambos alias y el empate va a revisión | `memoria.ts` |
 
 ## 5. Riesgos y cómo los mitigamos
 
@@ -153,6 +164,7 @@ Ya está hecho:
 - [x] Proveedor de IA intercambiable (`src/lib/ai/`): Gemini por defecto (capa gratis) y Claude como alternativa, con las mismas validaciones y pruebas.
 - [x] Respaldo híbrido: si Gemini no responde, Qwen (`qwen/qwen3.8-27b` vía Groq, u Ollama en local con `MYTRO_FALLBACK_BASE_URL`) contesta la misma petición (`ai/compat.ts`, `ai/fallback.ts`).
 - [x] CI en GitHub Actions: tipos, lint, pruebas, evaluación sin IA (falla si baja la precisión) y build.
+- [x] Cola de revisión interactiva y memoria de alias entre meses, medida con npm run eval:memoria
 
 Falta, en orden de prioridad:
 1. Desplegar en Vercel con `GEMINI_API_KEY` y `GROQ_API_KEY` (el repositorio ya está en GitHub).
