@@ -72,6 +72,7 @@ const memoriaLlena = memoriaCon(
     rfc: `ECO190415${String(indice).padStart(3, "0")}`,
   })),
 );
+const recargada = (memoria: MemoriaAlias) => parseMemoria(JSON.parse(JSON.stringify(memoria)));
 
 describe("Memoria de alias", () => {
   it("extrae las palabras significativas de la descripción", () => {
@@ -179,6 +180,40 @@ describe("Memoria de alias", () => {
     expect(tokensAlias(`SPEI RECIBIDO ${"X".repeat(31)} HALCON`)).toEqual(["HALCON"]);
     expect(tokensAlias("SPEI RECIBIDO TRANSFERENCIAINTERBANCARIAELECTRONIC LAURA GOMEZ")).toEqual(["GOMEZ", "LAURA"]);
     expect(tokensAlias(`SPEI RECIBIDO ${"X".repeat(31)} ABC`)).toBeNull();
+  });
+
+  it("usa el RFC como nombre si la factura no trae nombre", () => {
+    const respuesta = aprenderAlias(MEMORIA_VACIA, { ...datosAprendizaje, evento: { ...eventoLaura, contraparteNombre: "  " } });
+    expect(respuesta.motivo).toBe("aprendido");
+    expect(respuesta.aprendido?.nombre).toBe(aliasLaura.rfc);
+    expect(recargada(respuesta.memoria)).toEqual(respuesta.memoria);
+  });
+
+  it("corta a 200 caracteres un nombre más largo", () => {
+    const respuesta = aprenderAlias(MEMORIA_VACIA, {
+      ...datosAprendizaje,
+      evento: { ...eventoLaura, contraparteNombre: "CONSULTORIA MAYA SC ".repeat(13) },
+    });
+    expect(respuesta.motivo).toBe("aprendido");
+    expect(respuesta.aprendido?.nombre).toHaveLength(200);
+    expect(recargada(respuesta.memoria)).toEqual(respuesta.memoria);
+  });
+
+  it("aprende de una descripción con una palabra de más de 30 letras sin dañar la memoria", () => {
+    const memoria = memoriaCon(aliasClip);
+    const respuesta = aprenderAlias(memoria, {
+      ...datosAprendizaje,
+      txn: { ...txnLaura, descripcion: "SPEI RECIBIDO TRANSFERENCIAINTERBANCARIAELECTRONIC LAURA GOMEZ DIAZ" },
+    });
+    expect(respuesta.aprendido?.tokens).toEqual(["DIAZ", "GOMEZ", "LAURA"]);
+    expect(recargada(respuesta.memoria)).toEqual(respuesta.memoria);
+  });
+
+  it("no aprende un alias que la memoria guardada rechazaría", () => {
+    const memoria = memoriaCon(aliasClip);
+    const respuesta = aprenderAlias(memoria, { ...datosAprendizaje, evento: { ...eventoLaura, contraparteRfc: "RFC INVALIDO" } });
+    expect(respuesta).toEqual({ memoria, aprendido: null, motivo: "invalido" });
+    expect(respuesta.memoria).toBe(memoria);
   });
 });
 

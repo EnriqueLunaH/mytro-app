@@ -72,7 +72,7 @@ export function aprenderAlias(
 ): {
   memoria: MemoriaAlias;
   aprendido: AliasAprendido | null;
-  motivo: "aprendido" | "nombre-ya-reconocido" | "sin-tokens" | "duplicado" | "lleno";
+  motivo: "aprendido" | "nombre-ya-reconocido" | "sin-tokens" | "invalido" | "duplicado" | "lleno";
 } {
   if (nameScore(evento.contraparteNombre, evento.contraparteRfc, txn.descripcion) >= 0.5) {
     return { memoria, aprendido: null, motivo: "nombre-ya-reconocido" };
@@ -80,12 +80,15 @@ export function aprenderAlias(
   const tokens = tokensAlias(txn.descripcion);
   if (!tokens) return { memoria, aprendido: null, motivo: "sin-tokens" };
   const rfc = evento.contraparteRfc;
+  // Un CFDI puede no traer Nombre; el esquema exige uno, así que se muestra el RFC.
+  const nombre = (evento.contraparteNombre.trim() || rfc).slice(0, 200);
+  const aprendido = { tokens, rfc, nombre, ejemplo: txn.descripcion.slice(0, 60), periodo, fecha };
+  // Un solo alias fuera del esquema haría que parseMemoria rechace la memoria completa.
+  if (!esquemaAlias.safeParse(aprendido).success) return { memoria, aprendido: null, motivo: "invalido" };
   if (memoria.alias.some((alias) => alias.rfc === rfc && mismosTokens(alias.tokens, tokens))) {
     return { memoria, aprendido: null, motivo: "duplicado" };
   }
   if (memoria.alias.length >= MAX_ALIAS) return { memoria, aprendido: null, motivo: "lleno" };
-
-  const aprendido = { tokens, rfc, nombre: evento.contraparteNombre, ejemplo: txn.descripcion.slice(0, 60), periodo, fecha };
   return { memoria: { ...memoria, alias: [...memoria.alias, aprendido] }, aprendido, motivo: "aprendido" };
 }
 
@@ -94,16 +97,18 @@ export function olvidarAlias(memoria: MemoriaAlias, indice: number): MemoriaAlia
   return { ...memoria, alias: memoria.alias.filter((_, i) => i !== indice) };
 }
 
+const esquemaAlias = z.object({
+  tokens: z.array(z.string().regex(/^[A-Z]{3,30}$/)).min(1).max(6).transform((tokens) => [...new Set(tokens)].sort()),
+  rfc: z.string().regex(/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/),
+  nombre: z.string().min(1).max(200),
+  ejemplo: z.string().max(120),
+  periodo: z.string().max(40),
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
 const esquemaMemoria = z.object({
   version: z.literal(1),
-  alias: z.array(z.object({
-    tokens: z.array(z.string().regex(/^[A-Z]{3,30}$/)).min(1).max(6).transform((tokens) => [...new Set(tokens)].sort()),
-    rfc: z.string().regex(/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/),
-    nombre: z.string().min(1).max(200),
-    ejemplo: z.string().max(120),
-    periodo: z.string().max(40),
-    fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  })).max(MAX_ALIAS),
+  alias: z.array(esquemaAlias).max(MAX_ALIAS),
 });
 
 export function parseMemoria(valor: unknown): MemoriaAlias | null {
