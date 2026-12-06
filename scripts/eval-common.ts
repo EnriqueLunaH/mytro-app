@@ -40,3 +40,30 @@ export function providersToMeasure(): LlmProvider[] {
     return getProvider()!;
   });
 }
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Para medir con un límite de tokens por minuto bajo (la capa gratis de Groq da 8,000): ante un
+ * 429 espera y reintenta, en vez de dejar la corrida "sin medir". Solo en las evaluaciones; la
+ * app sigue sin esperar porque en una petición real el tiempo es del usuario. `waitedMs` dice
+ * cuánto se esperó, para que una corrida que esperó no cuente en el tiempo promedio del modelo.
+ */
+export function patient(provider: LlmProvider, waitMs = 20_000, retries = 4): LlmProvider & { waitedMs: () => number } {
+  let waited = 0;
+  return {
+    ...provider,
+    waitedMs: () => waited,
+    async generate(req) {
+      for (let i = 0; ; i++) {
+        try {
+          return await provider.generate(req);
+        } catch (e) {
+          if (i >= retries || !/\b429\b/.test((e as Error).message)) throw e;
+          waited += waitMs;
+          await sleep(waitMs);
+        }
+      }
+    },
+  };
+}

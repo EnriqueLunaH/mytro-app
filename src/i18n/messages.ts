@@ -128,7 +128,7 @@ const en = {
   "hard.size": "~{cfdi} CFDI",
   "hard.unmeasured": "{n} not measured (API quota or outage)",
   "hard.note":
-    "Same scoring as the table above. False matches = movements linked to the wrong invoice, added up over every month of that size. Failed runs = the model answered, but the answer was cut off or did not fit the schema; they count as failures and are left out of the averages. Runs the API turned down for quota or overload (429, 503) measure nothing about the model: they are shown as not measured, not as failures. A dash means no run of that size was measured, so there is nothing to count. Avg. tokens = input + output tokens the model used per month (rules use none).",
+    "Same scoring as the table above. False matches = movements linked to the wrong invoice, added up over every month of that size. Failed runs = the model answered, but the answer was cut off or did not fit the schema; they count as failures and are left out of the averages. Runs the API turned down for quota or overload (429, 503) measure nothing about the model: they are shown as not measured, not as failures. A dash means no run of that size was measured, so there is nothing to count; a dash in Avg. time means every run of that size had to wait for the API's rate limit, so its time would measure the plan, not the model. Avg. tokens = input + output tokens the model used per month (rules use none).",
 
   "eval.title": "Reproducible evaluation",
   "eval.label": "Reproducible evaluation",
@@ -263,7 +263,7 @@ const es: Dictionary = {
   "hard.size": "~{cfdi} CFDI",
   "hard.unmeasured": "{n} sin medir (cuota o API saturada)",
   "hard.note":
-    "Misma medición que la tabla de arriba. Conciliaciones falsas = movimientos ligados a la factura equivocada, sumados en todos los meses de ese tamaño. Corridas fallidas = el modelo respondió, pero la respuesta se cortó o no cumplió el esquema; cuentan como falla y no entran en los promedios. Las corridas que la API rechazó por cuota o saturación (429, 503) no miden nada del modelo: aparecen como sin medir, no como falla. Un guion indica que no se midió ninguna corrida de ese tamaño, así que no hay nada que contar. Tokens prom. = tokens de entrada y salida que usó el modelo por mes (las reglas no usan).",
+    "Misma medición que la tabla de arriba. Conciliaciones falsas = movimientos ligados a la factura equivocada, sumados en todos los meses de ese tamaño. Corridas fallidas = el modelo respondió, pero la respuesta se cortó o no cumplió el esquema; cuentan como falla y no entran en los promedios. Las corridas que la API rechazó por cuota o saturación (429, 503) no miden nada del modelo: aparecen como sin medir, no como falla. Un guion indica que no se midió ninguna corrida de ese tamaño, así que no hay nada que contar; un guion en el tiempo indica que todas las corridas de ese tamaño tuvieron que esperar por el límite de la API, así que su tiempo mediría el plan y no al modelo. Tokens prom. = tokens de entrada y salida que usó el modelo por mes (las reglas no usan).",
 
   "eval.title": "Evaluación reproducible",
   "eval.label": "Evaluación reproducible",

@@ -9,6 +9,8 @@
 //   MYTRO_STRESS_SEEDS=1,2,3      semillas (por defecto 1,2,3)
 //   MYTRO_STRESS_ESCALAS=1,2,5    escalas: 1 ≈ 25 CFDI, 5 ≈ 125 CFDI (por defecto 1,2,5)
 //   MYTRO_EVAL_MODELS=a,b         modelos a comparar (si no, el configurado)
+//   MYTRO_EVAL_MODOS=ia-csv       modos con IA a medir (por defecto ia-csv,llm-solo); p. ej. solo el
+//                                 híbrido cuando el prompt de la ablación no cabe en el límite de la API
 //   MYTRO_EVAL_MERGE=1            conserva las corridas válidas del archivo anterior y solo mide
 //                                 las que faltan o quedaron sin medir por cuota (ahorra cuota)
 //
@@ -32,7 +34,7 @@ import { createResolver } from "../src/lib/llm";
 import { runPipeline, type BankInput } from "../src/lib/pipeline";
 import type { SampleDataset } from "../src/lib/sample";
 import { buildStressDataset } from "../src/lib/stress";
-import { cost, loadEnv, providersToMeasure } from "./eval-common";
+import { cost, loadEnv, patient, providersToMeasure } from "./eval-common";
 
 loadEnv();
 
@@ -50,10 +52,13 @@ interface Run {
   error?: string;
   /** La API rechazó la petición por cuota: la corrida no mide nada del modelo. */
   sinMedir?: boolean;
+  /** Esperas por el límite de la API (429) durante la corrida: su tiempo no mide al modelo. */
+  esperaMs?: number;
 }
 
-// 429 (cuota) y 503 (servicio saturado) son del servicio, no del modelo: la corrida no lo mide.
-const isQuota = (msg: string) => /\b(429|503)\b|cuota|quota/i.test(msg);
+// 429 (cuota), 503 (servicio saturado) y 413 (la petición excede los tokens por minuto del plan,
+// como en la capa gratis de Groq) son del servicio, no del modelo: la corrida no lo mide.
+const isQuota = (msg: string) => /\b(413|429|503)\b|cuota|quota/i.test(msg);
 const runKey = (r: Pick<Run, "modo" | "modelo" | "seed" | "escala">) => `${r.modo}|${r.modelo ?? ""}|${r.seed}|${r.escala}`;
 
 const OUT = join(process.cwd(), "src", "data", "eval-dificil.json");
@@ -101,20 +106,27 @@ async function measure(ds: SampleDataset, seed: number, escala: number, modo: Ru
       const tokens = { input: out.llm?.inputTokens ?? 0, output: out.llm?.outputTokens ?? 0 };
       return { ...base, ms: Math.round(performance.now() - t0), tokens, costoUsd: cost(provider!, tokens), reporte: scorePrediction(out.prediction, ds) };
     }
-    const r = provider ? createResolver(provider) : null;
+    // Con un límite de tokens por minuto bajo (Groq gratis), el resolutor espera ante un 429 en vez de
+    // dejar el mes sin medir. Si esperó, su tiempo no mide al modelo y no entra en el promedio.
+    const paciente = provider?.name === "compat" ? patient(provider) : null;
+    const elapsed = () => Math.round(performance.now() - t0);
+    const espera = () => (paciente?.waitedMs() ? { esperaMs: paciente.waitedMs() } : {});
+    const r = provider ? createResolver(paciente ?? provider) : null;
     const result = await withQuotaRetry(() => runPipeline(ds.cfdiFiles, csv, r ? { resolver: r.resolver, resolverUsage: r.usage, llmModel: provider!.model } : {}));
     const failed = result.review.filter((x) => /falló/.test(x.motivo));
     for (const f of failed) console.log(`   ! ${f.motivo}`);
     const quota = failed.find((f) => isQuota(f.motivo));
-    if (quota) return { ...base, ms: Math.round(performance.now() - t0), error: quota.motivo, sinMedir: true };
+    if (quota) return { ...base, ms: elapsed(), error: quota.motivo, sinMedir: true };
     const u = r?.usage();
     const tokens = provider ? { input: u?.inputTokens ?? 0, output: u?.outputTokens ?? 0 } : undefined;
-    return { ...base, ms: Math.round(performance.now() - t0), tokens, costoUsd: provider && tokens ? cost(provider, tokens) : undefined, reporte: evaluate(result, ds) };
+    return { ...base, ms: elapsed(), ...espera(), tokens, costoUsd: provider && tokens ? cost(provider, tokens) : undefined, reporte: evaluate(result, ds) };
   } catch (e) {
     const msg = (e as Error).message;
     return { ...base, ms: Math.round(performance.now() - t0), error: msg, ...(isQuota(msg) ? { sinMedir: true } : {}) };
   }
 }
+
+const conTiempo = (runs: Run[]) => runs.filter((r) => !r.esperaMs);
 
 /** Promedios por modo, modelo y escala (las corridas con error cuentan aparte). */
 function summarize(runs: Run[]) {
@@ -139,7 +151,8 @@ function summarize(runs: Run[]) {
       hallazgos: { precision: mean((r) => r.hallazgos.precision), recall: mean((r) => r.hallazgos.recall), deMas: sum((r) => r.hallazgos.fp), faltantes: sum((r) => r.hallazgos.fn) },
       enRevision: sum((r) => r.enRevision),
       idsInventados: sum((r) => r.idsInventados),
-      msPromedio: ok.length ? Math.round(ok.reduce((s, r) => s + r.ms, 0) / ok.length) : null,
+      // Las corridas que esperaron por el límite de la API no miden la latencia del modelo.
+      msPromedio: conTiempo(ok).length ? Math.round(conTiempo(ok).reduce((s, r) => s + r.ms, 0) / conTiempo(ok).length) : null,
       tokensPromedio: ok.length && ok[0].tokens ? Math.round(ok.reduce((s, r) => s + (r.tokens?.input ?? 0) + (r.tokens?.output ?? 0), 0) / ok.length) : null,
     };
   });
@@ -148,6 +161,7 @@ function summarize(runs: Run[]) {
 async function main() {
   const seeds = list(process.env.MYTRO_STRESS_SEEDS, [1, 2, 3]);
   const escalas = list(process.env.MYTRO_STRESS_ESCALAS, [1, 2, 5]);
+  const modos = (process.env.MYTRO_EVAL_MODOS ?? "ia-csv,llm-solo").split(",").map((m) => m.trim());
   const check = process.argv.includes("--check");
   const providers = check ? [] : providersToMeasure();
   const runs: Run[] = [];
@@ -174,8 +188,8 @@ async function main() {
       };
       await add("reglas", null);
       for (const p of providers) {
-        await add("ia-csv", p);
-        await add("llm-solo", p);
+        if (modos.includes("ia-csv")) await add("ia-csv", p);
+        if (modos.includes("llm-solo")) await add("llm-solo", p);
       }
     }
 
