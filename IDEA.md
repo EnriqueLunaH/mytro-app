@@ -1,6 +1,5 @@
 # ¿Por qué esta idea? — Conciliador CFDI con agentes de IA
 
-> Proyecto para el **Zyrelyx Global AI Hackathon** (1–7 dic 2026).
 > Nombre de trabajo: **Mytro** — conciliación contable automática para pequeños negocios en un país con facturación electrónica obligatoria.
 
 ## 1. El problema en una frase
@@ -13,14 +12,14 @@ Cada mes, millones de freelancers y pymes en México tienen que **cuadrar sus fa
 - **Los estados de cuenta no son estándar.** Cada banco usa un formato distinto de PDF o CSV y las descripciones son crípticas ("SPEI RECIBIDO 0012345 BBVA REF 8812").
 - **Es un mercado enorme.** México tiene millones de contribuyentes en RESICO y personas físicas con actividad empresarial, la gran mayoría sin herramientas de contabilidad automatizada.
 
-## 2. Por qué esta idea encaja con la rúbrica del hackathon
+## 2. Por qué esta idea vale la pena
 
-| Criterio (peso) | Cómo lo atacamos |
+| Criterio | Cómo lo atacamos |
 |---|---|
-| **Arquitectura técnica (35 %)** | Sistema multiagente **híbrido**: código determinista donde se necesita exactitud (leer XML, sumar montos, reglas fiscales) y LLM solo donde aporta (leer estados de cuenta desordenados, desempatar coincidencias ambiguas, explicar hallazgos). Salidas estructuradas validadas con esquemas, umbrales de confianza, manejo de errores y una traza visible de cada paso de cada agente. Los agentes no dependen de un modelo: Gemini o Claude detrás de una misma interfaz. |
-| **Innovación y originalidad (25 %)** | No es "chatea con tu PDF". Casi nadie en un hackathon global va a atacar la facturación electrónica mexicana. La idea de usar los CFDI como **verdad exacta** para **medir** la precisión del agente es poco común. Y lo demostramos con una **ablación**: el mismo problema resuelto por un solo prompt "wrapper" contra nuestro diseño híbrido, medidos con la misma respuesta correcta. |
-| **Utilidad real y escalabilidad (25 %)** | Ataca un flujo de trabajo concreto y recurrente (cierre mensual) con un usuario claro (freelancer, pyme, despacho contable). El mismo patrón sirve para cualquier país con facturación electrónica (Brasil, Chile, Colombia, India, la UE con e-invoicing). La IA se llama solo para lo ambiguo, así que el costo no crece con cada fila: casi todo se concilia con reglas. |
-| **Ejecución y demo (15 %)** | Demo de 3 minutos muy visual: subes archivos → ves a los agentes trabajar → reporte con alertas. Botón "probar con datos de ejemplo" para que el juez la use sin registrarse. |
+| **Arquitectura técnica** | Sistema multiagente **híbrido**: código determinista donde se necesita exactitud (leer XML, sumar montos, reglas fiscales) y LLM solo donde aporta (leer estados de cuenta desordenados, desempatar coincidencias ambiguas, explicar hallazgos). Salidas estructuradas validadas con esquemas, umbrales de confianza, manejo de errores y una traza visible de cada paso de cada agente. Los agentes no dependen de un modelo: Gemini o Claude detrás de una misma interfaz. |
+| **Innovación y originalidad** | No es "chatea con tu PDF". Casi nadie está atacando la facturación electrónica mexicana con agentes de IA. La idea de usar los CFDI como **verdad exacta** para **medir** la precisión del agente es poco común. Y lo demostramos con una **ablación**: el mismo problema resuelto por un solo prompt "wrapper" contra nuestro diseño híbrido, medidos con la misma respuesta correcta. |
+| **Utilidad real y escalabilidad** | Ataca un flujo de trabajo concreto y recurrente (cierre mensual) con un usuario claro (freelancer, pyme, despacho contable). El mismo patrón sirve para cualquier país con facturación electrónica (Brasil, Chile, Colombia, India, la UE con e-invoicing). La IA se llama solo para lo ambiguo, así que el costo no crece con cada fila: casi todo se concilia con reglas. |
+| **Ejecución y demo** | Demo de 3 minutos muy visual: subes archivos → ves a los agentes trabajar → reporte con alertas. Botón "probar con datos de ejemplo" para que cualquiera la use sin registrarse. |
 
 ## 3. La ventaja que pocos tendrán: precisión medible
 
@@ -33,7 +32,7 @@ Los jueces son ingenieros; un número medido y reproducible pesa más que cualqu
 
 ### La ablación: ¿por qué no le damos todo al LLM y ya?
 
-Es la primera pregunta que hará un juez. `npm run eval` la responde con datos: además de nuestros modos, corre un **baseline "solo LLM"** ([`src/lib/baseline.ts`](src/lib/baseline.ts)), que es lo que haría un wrapper genérico: un solo prompt con los XML crudos y los movimientos, el mismo catálogo de hallazgos que usa el Auditor, salida JSON con esquema y **ninguna** regla ni verificación. Se mide con la misma respuesta correcta y la tabla muestra, por modo:
+Es la primera pregunta que hará cualquiera. `npm run eval` la responde con datos: además de nuestros modos, corre un **baseline "solo LLM"** ([`src/lib/baseline.ts`](src/lib/baseline.ts)), que es lo que haría un wrapper genérico: un solo prompt con los XML crudos y los movimientos, el mismo catálogo de hallazgos que usa el Auditor, salida JSON con esquema y **ninguna** regla ni verificación. Se mide con la misma respuesta correcta y la tabla muestra, por modo:
 
 - precisión y cobertura de conciliaciones y de hallazgos;
 - **IDs inventados**: referencias a CFDI o movimientos que no existen (alucinaciones);
@@ -121,7 +120,7 @@ El argumento, corregido con estos datos:
 
 | Riesgo | Mitigación |
 |---|---|
-| Un juez extranjero no sabe qué es un CFDI | README y video abren con el problema universal; glosario corto. |
+| Alguien de fuera de México no sabe qué es un CFDI | README y video abren con el problema universal; glosario corto. |
 | Tres días es poco tiempo | Alcance cerrado: conciliación + auditoría. **No** calculamos impuestos ni declaramos. |
 | Datos reales son privados | Generamos CFDI y estados de cuenta sintéticos realistas (RFC genéricos de prueba). |
 | La app depende de la API de un LLM | Los pasos deterministas funcionan sin LLM; el demo con CSV corre aunque falle la API. Los agentes no dependen de un proveedor: Gemini o Claude se eligen por configuración, y Qwen (vía Groq u Ollama) entra de respaldo si Gemini está saturado. |
@@ -129,16 +128,16 @@ El argumento, corregido con estos datos:
 | La capa gratis de Gemini puede usar los datos enviados para mejorar los productos de Google | Aviso en la pantalla de subida: solo datos de prueba o anonimizados. Con datos reales, capa de pago o Claude. |
 | La app desplegada gasta nuestra clave sin control | Cuota por IP y por día, tope de páginas del PDF y de tamaño del texto. |
 | La función se corta a mitad de una llamada y el usuario ve un error genérico | Plazo compartido que respeta el límite de la función; la UI muestra el código si la respuesta no es JSON. |
-| Un juez piensa que es "otro wrapper" | Ablación medida contra un baseline de un solo prompt (sección 3). |
+| Alguien piensa que es "otro wrapper" | Ablación medida contra un baseline de un solo prompt (sección 3). |
 | La parte con IA nunca se probó contra la API real | Correr `npm run eval` con clave antes del video y publicar el resultado tal cual. |
-| Los jueces no leen español | README en inglés; pendiente: interfaz y video en inglés. |
+| No todos leen español | README en inglés; pendiente: interfaz y video en inglés. |
 
 ## 6. Qué queda fuera (a propósito)
 - Cálculo de ISR/IVA y presentación de declaraciones.
 - Descarga automática de CFDI desde el portal del SAT (requiere e.firma del usuario).
 - Conexión directa a bancos.
 
-Están en el roadmap del README, pero no compiten por tiempo con lo que los jueces sí van a evaluar.
+Están en el roadmap del README, pero no compiten por tiempo con el núcleo del producto.
 
 ## 7. Estado y plan (actualizado el 5 de diciembre de 2026)
 
@@ -157,11 +156,11 @@ Ya está hecho:
 
 Falta, en orden de prioridad:
 1. Desplegar en Vercel con `GEMINI_API_KEY` y `GROQ_API_KEY` (el repositorio ya está en GitHub).
-2. ~~Correr `npm run eval` con la clave de Gemini y publicar los números reales~~ Hecho el 5 dic (sección 3). Repetir con el dataset difícil.
-3. Interfaz en inglés (con opción de español): textos de la UI, hallazgos y traza.
-4. Dataset más difícil con semilla: más empates, descripciones crípticas, varios formatos de banco, texto con errores tipo OCR; medir también la autocorrección con y sin el aviso de saldos.
+2. ~~Correr `npm run eval` con la clave de Gemini y publicar los números reales~~ Hecho el 5 dic, también con el dataset difícil (sección 3). Falta solo 3.6-flash en ~125 CFDI: `MYTRO_PROVIDER=gemini MYTRO_EVAL_MERGE=1 MYTRO_EVAL_MODELS=gemini-3.6-flash npm run eval:dificil` cuando se renueve la cuota (~18 de las 20 peticiones diarias).
+3. ~~Interfaz en inglés (con opción de español): textos de la UI, hallazgos y traza.~~ Hecho.
+4. ~~Dataset más difícil con semilla~~ Hecho (`src/lib/stress.ts`: empates, nombres abreviados o cortados, un depósito que paga varias facturas). Falta: varios formatos de banco, texto con errores tipo OCR y medir la autocorrección con y sin el aviso de saldos.
 5. Prueba de escala (cientos de CFDI, miles de movimientos) con tiempos medidos.
 6. Traza en vivo (streaming) para que en el demo se vea a cada agente trabajar.
-7. Video de 2:30–3:00 en inglés y envío en Devpost horas antes del cierre del 7 de diciembre.
+7. Video de 2:30–3:00 en inglés.
 
-Desde ahora, commits pequeños y descriptivos: el historial también lo revisan los jueces.
+Desde ahora, commits pequeños y descriptivos: el historial también se revisa.

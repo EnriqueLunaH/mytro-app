@@ -25,7 +25,7 @@ const en = {
   "hero.title": "Reconcile your invoices with your bank statement",
   "hero.lead":
     "Upload your electronic invoices (CFDI, issued through the SAT) and your bank statement. Mytro matches each invoice with its bank movement and tells you what to fix before filing: expenses without an invoice, income that was never invoiced, missing payment complements and more.",
-  "footer.note": "Sample data is fictional. Mytro does not replace an accountant's advice. Built for the Zyrelyx Global AI Hackathon 2026.",
+  "footer.note": "Sample data is fictional. Mytro does not replace an accountant's advice.",
 
   "demo.eyebrow": "Start here",
   "demo.title": "Try it with sample data",
@@ -160,7 +160,7 @@ const es: Dictionary = {
   "hero.title": "Concilia tus facturas con tu estado de cuenta",
   "hero.lead":
     "Sube tus facturas electrónicas (XML del SAT) y tu estado de cuenta. Mytro empareja cada factura con su movimiento bancario y te dice qué corregir antes de declarar: gastos sin factura, cobros sin facturar, complementos de pago faltantes y más.",
-  "footer.note": "Datos de ejemplo ficticios. Mytro no sustituye la asesoría de un contador. Hecho para el Zyrelyx Global AI Hackathon 2026.",
+  "footer.note": "Datos de ejemplo ficticios. Mytro no sustituye la asesoría de un contador.",
 
   "demo.eyebrow": "Empieza aquí",
   "demo.title": "Probar con datos de ejemplo",

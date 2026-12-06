@@ -1,7 +1,7 @@
 # Mytro — CFDI reconciliation with AI agents
 
 > **Automatic bookkeeping reconciliation for small businesses in a country with mandatory e-invoicing.**
-> Built for the Zyrelyx Global AI Hackathon (Dec 1–7, 2026). Spanish write-up of the idea: [IDEA.md](IDEA.md).
+> Spanish write-up of the idea: [IDEA.md](IDEA.md).
 
 In Mexico every sale and every deductible expense must be backed by a **CFDI**, an XML e-invoice stamped by the tax authority (SAT). Each month, millions of freelancers and small businesses have to match their CFDIs against their bank statement and catch problems before filing taxes. Today they do it by hand in Excel or pay an accountant.
 
