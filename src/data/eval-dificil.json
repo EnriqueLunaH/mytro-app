@@ -1,5 +1,5 @@
 {
-  "fecha": "2026-12-05T21:07:06.547Z",
+  "fecha": "2026-12-06T19:01:57.861Z",
   "generador": "src/lib/stress.ts",
   "semillas": [
     1,
@@ -106,8 +106,123 @@
       },
       "enRevision": 3,
       "idsInventados": 0,
-      "msPromedio": 14,
+      "msPromedio": 16,
       "tokensPromedio": null
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "qwen/qwen3.8-27b",
+      "escala": 1,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 1,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": 1326,
+      "tokensPromedio": 2017
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "escala": 2,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 0.8484848484848485,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "enRevision": 6,
+      "idsInventados": 0,
+      "msPromedio": 19,
+      "tokensPromedio": null
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "qwen/qwen3.8-27b",
+      "escala": 2,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 1,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 1,
+        "recall": 1,
+        "deMas": 0,
+        "faltantes": 0
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": 1223,
+      "tokensPromedio": 3226
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "escala": 5,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 0.8428528930536962,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 0.9803921568627452,
+        "recall": 0.9931972789115647,
+        "deMas": 3,
+        "faltantes": 1
+      },
+      "enRevision": 15,
+      "idsInventados": 0,
+      "msPromedio": 55,
+      "tokensPromedio": null
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "qwen/qwen3.8-27b",
+      "escala": 5,
+      "corridas": 3,
+      "fallidas": 0,
+      "sinMedir": 0,
+      "conciliacion": {
+        "precision": 1,
+        "recall": 0.9958847736625515,
+        "falsas": 0
+      },
+      "hallazgos": {
+        "precision": 0.9743589743589745,
+        "recall": 1,
+        "deMas": 4,
+        "faltantes": 0
+      },
+      "enRevision": 0,
+      "idsInventados": 0,
+      "msPromedio": null,
+      "tokensPromedio": 8381
     },
     {
       "modo": "ia-csv",
@@ -202,29 +317,6 @@
       "tokensPromedio": 31213
     },
     {
-      "modo": "reglas",
-      "modelo": null,
-      "escala": 2,
-      "corridas": 3,
-      "fallidas": 0,
-      "sinMedir": 0,
-      "conciliacion": {
-        "precision": 1,
-        "recall": 0.8484848484848485,
-        "falsas": 0
-      },
-      "hallazgos": {
-        "precision": 1,
-        "recall": 1,
-        "deMas": 0,
-        "faltantes": 0
-      },
-      "enRevision": 6,
-      "idsInventados": 0,
-      "msPromedio": 16,
-      "tokensPromedio": null
-    },
-    {
       "modo": "ia-csv",
       "modelo": "gemini-3.5-flash-lite",
       "escala": 2,
@@ -315,29 +407,6 @@
       "idsInventados": 0,
       "msPromedio": 103237,
       "tokensPromedio": 59761
-    },
-    {
-      "modo": "reglas",
-      "modelo": null,
-      "escala": 5,
-      "corridas": 3,
-      "fallidas": 0,
-      "sinMedir": 0,
-      "conciliacion": {
-        "precision": 1,
-        "recall": 0.8428528930536962,
-        "falsas": 0
-      },
-      "hallazgos": {
-        "precision": 0.9803921568627452,
-        "recall": 0.9931972789115647,
-        "deMas": 3,
-        "faltantes": 1
-      },
-      "enRevision": 15,
-      "idsInventados": 0,
-      "msPromedio": 49,
-      "tokensPromedio": null
     },
     {
       "modo": "ia-csv",
@@ -438,8 +507,8 @@
       "modelo": null,
       "seed": 1,
       "escala": 1,
-      "fecha": "2026-12-05T21:02:52.645Z",
-      "ms": 23,
+      "fecha": "2026-12-06T18:57:35.051Z",
+      "ms": 24,
       "reporte": {
         "conciliacion": {
           "tp": 14,
@@ -462,6 +531,583 @@
           "Conciliación faltante: M009 → F-A106",
           "Conciliación faltante: M010 → F-A104"
         ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "qwen/qwen3.8-27b",
+      "seed": 1,
+      "escala": 1,
+      "fecha": "2026-12-06T18:51:08.598Z",
+      "ms": 1608,
+      "tokens": {
+        "input": 1742,
+        "output": 285
+      },
+      "reporte": {
+        "conciliacion": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 2,
+      "escala": 1,
+      "fecha": "2026-12-06T18:57:35.084Z",
+      "ms": 16,
+      "reporte": {
+        "conciliacion": {
+          "tp": 14,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1,
+          "recall": 0.8235294117647058
+        },
+        "hallazgos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 1,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M020 → F-A115",
+          "Conciliación faltante: M021 → F-A113",
+          "Conciliación faltante: M022 → F-A114"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "qwen/qwen3.8-27b",
+      "seed": 2,
+      "escala": 1,
+      "fecha": "2026-12-06T18:51:10.263Z",
+      "ms": 974,
+      "tokens": {
+        "input": 1732,
+        "output": 277
+      },
+      "reporte": {
+        "conciliacion": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 3,
+      "escala": 1,
+      "fecha": "2026-12-06T18:57:35.130Z",
+      "ms": 9,
+      "reporte": {
+        "conciliacion": {
+          "tp": 14,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1,
+          "recall": 0.8235294117647058
+        },
+        "hallazgos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 1,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M014 → F-A105",
+          "Conciliación faltante: M015 → F-A107",
+          "Conciliación faltante: M016 → F-A106"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "qwen/qwen3.8-27b",
+      "seed": 3,
+      "escala": 1,
+      "fecha": "2026-12-06T18:51:11.259Z",
+      "ms": 1397,
+      "tokens": {
+        "input": 1716,
+        "output": 300
+      },
+      "reporte": {
+        "conciliacion": {
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 1,
+      "escala": 2,
+      "fecha": "2026-12-06T18:57:35.150Z",
+      "ms": 26,
+      "reporte": {
+        "conciliacion": {
+          "tp": 28,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.8484848484848485
+        },
+        "hallazgos": {
+          "tp": 19,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M003 → F-A104",
+          "Conciliación faltante: M004 → F-A103",
+          "Conciliación faltante: M005 → F-A102",
+          "Conciliación faltante: M007 → F-A106",
+          "Conciliación faltante: M008 → F-A105"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "qwen/qwen3.8-27b",
+      "seed": 1,
+      "escala": 2,
+      "fecha": "2026-12-06T18:57:35.177Z",
+      "ms": 1447,
+      "tokens": {
+        "input": 2768,
+        "output": 450
+      },
+      "reporte": {
+        "conciliacion": {
+          "tp": 33,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 19,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 2,
+      "escala": 2,
+      "fecha": "2026-12-06T18:57:36.632Z",
+      "ms": 18,
+      "reporte": {
+        "conciliacion": {
+          "tp": 28,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.8484848484848485
+        },
+        "hallazgos": {
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M003 → F-A104",
+          "Conciliación faltante: M004 → F-A103",
+          "Conciliación faltante: M006 → F-A108",
+          "Conciliación faltante: M007 → F-A107",
+          "Conciliación faltante: M008 → F-A106"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "qwen/qwen3.8-27b",
+      "seed": 2,
+      "escala": 2,
+      "fecha": "2026-12-06T18:57:36.651Z",
+      "ms": 998,
+      "tokens": {
+        "input": 2786,
+        "output": 462
+      },
+      "reporte": {
+        "conciliacion": {
+          "tp": 33,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 3,
+      "escala": 2,
+      "fecha": "2026-12-06T18:57:37.658Z",
+      "ms": 12,
+      "reporte": {
+        "conciliacion": {
+          "tp": 28,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.8484848484848485
+        },
+        "hallazgos": {
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 2,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M009 → F-A108",
+          "Conciliación faltante: M010 → F-A109",
+          "Conciliación faltante: M027 → F-A122",
+          "Conciliación faltante: M028 → F-A123",
+          "Conciliación faltante: M029 → F-A124"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "qwen/qwen3.8-27b",
+      "seed": 3,
+      "escala": 2,
+      "fecha": "2026-12-06T18:57:37.670Z",
+      "ms": 30892,
+      "esperaMs": 40000,
+      "tokens": {
+        "input": 2752,
+        "output": 460
+      },
+      "reporte": {
+        "conciliacion": {
+          "tp": 33,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 1,
+      "escala": 5,
+      "fecha": "2026-12-06T18:58:08.587Z",
+      "ms": 77,
+      "reporte": {
+        "conciliacion": {
+          "tp": 70,
+          "fp": 0,
+          "fn": 14,
+          "precision": 1,
+          "recall": 0.8333333333333334
+        },
+        "hallazgos": {
+          "tp": 48,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9795918367346939
+        },
+        "enRevision": 5,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M018 → F-A115",
+          "Conciliación faltante: M019 → F-A116",
+          "Conciliación faltante: M020 → F-A117",
+          "Conciliación faltante: M026 → F-A120",
+          "Conciliación faltante: M027 → F-A121",
+          "Conciliación faltante: M063 → F-A139",
+          "Conciliación faltante: M064 → F-A140",
+          "Conciliación faltante: M065 → F-A138",
+          "Conciliación faltante: M089 → F-A159",
+          "Conciliación faltante: M090 → F-A160",
+          "Conciliación faltante: M091 → F-A158",
+          "Conciliación faltante: M104 → F-A169",
+          "Conciliación faltante: M105 → F-A167",
+          "Conciliación faltante: M106 → F-A168",
+          "Hallazgo faltante: CFDI_SIN_PAGO:F-A153"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "qwen/qwen3.8-27b",
+      "seed": 1,
+      "escala": 5,
+      "fecha": "2026-12-06T18:58:08.665Z",
+      "ms": 76924,
+      "esperaMs": 160000,
+      "tokens": {
+        "input": 8079,
+        "output": 1310
+      },
+      "reporte": {
+        "conciliacion": {
+          "tp": 84,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 49,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 2,
+      "escala": 5,
+      "fecha": "2026-12-06T18:59:25.609Z",
+      "ms": 36,
+      "reporte": {
+        "conciliacion": {
+          "tp": 69,
+          "fp": 0,
+          "fn": 12,
+          "precision": 1,
+          "recall": 0.8518518518518519
+        },
+        "hallazgos": {
+          "tp": 48,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.9411764705882353,
+          "recall": 1
+        },
+        "enRevision": 5,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M030 → F-A114",
+          "Conciliación faltante: M031 → F-A115",
+          "Conciliación faltante: M043 → F-A127",
+          "Conciliación faltante: M044 → F-A126",
+          "Conciliación faltante: M045 → F-A128",
+          "Conciliación faltante: M046 → F-A131+F-A129+F-A132",
+          "Conciliación faltante: M047 → F-A133",
+          "Conciliación faltante: M048 → F-A134",
+          "Conciliación faltante: M065 → F-A143",
+          "Conciliación faltante: M066 → F-A142",
+          "Conciliación faltante: M092 → F-A160",
+          "Conciliación faltante: M093 → F-A161",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A129",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A132",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A131"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "qwen/qwen3.8-27b",
+      "seed": 2,
+      "escala": 5,
+      "fecha": "2026-12-06T18:59:25.645Z",
+      "ms": 76228,
+      "esperaMs": 160000,
+      "tokens": {
+        "input": 6212,
+        "output": 1040
+      },
+      "reporte": {
+        "conciliacion": {
+          "tp": 80,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9876543209876543
+        },
+        "hallazgos": {
+          "tp": 48,
+          "fp": 4,
+          "fn": 0,
+          "precision": 0.9230769230769231,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M046 → F-A131+F-A129+F-A132",
+          "Hallazgo de más: INGRESO_SIN_CFDI:M046",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A129",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A132",
+          "Hallazgo de más: CFDI_SIN_PAGO:F-A131"
+        ]
+      }
+    },
+    {
+      "modo": "reglas",
+      "modelo": null,
+      "seed": 3,
+      "escala": 5,
+      "fecha": "2026-12-06T19:00:41.897Z",
+      "ms": 51,
+      "reporte": {
+        "conciliacion": {
+          "tp": 70,
+          "fp": 0,
+          "fn": 13,
+          "precision": 1,
+          "recall": 0.8433734939759037
+        },
+        "hallazgos": {
+          "tp": 47,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 5,
+        "idsInventados": 0,
+        "errores": [
+          "Conciliación faltante: M003 → F-A106",
+          "Conciliación faltante: M004 → F-A105",
+          "Conciliación faltante: M031 → F-A122",
+          "Conciliación faltante: M032 → F-A120",
+          "Conciliación faltante: M033 → F-A121",
+          "Conciliación faltante: M053 → F-A135",
+          "Conciliación faltante: M054 → F-A136",
+          "Conciliación faltante: M055 → F-A134",
+          "Conciliación faltante: M077 → F-A143",
+          "Conciliación faltante: M078 → F-A145",
+          "Conciliación faltante: M079 → F-A144",
+          "Conciliación faltante: M104 → F-A170",
+          "Conciliación faltante: M105 → F-A169"
+        ]
+      }
+    },
+    {
+      "modo": "ia-csv",
+      "modelo": "qwen/qwen3.8-27b",
+      "seed": 3,
+      "escala": 5,
+      "fecha": "2026-12-06T19:00:41.949Z",
+      "ms": 75907,
+      "esperaMs": 140000,
+      "tokens": {
+        "input": 7302,
+        "output": 1199
+      },
+      "reporte": {
+        "conciliacion": {
+          "tp": 83,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "hallazgos": {
+          "tp": 47,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "enRevision": 0,
+        "idsInventados": 0,
+        "errores": []
       }
     },
     {
@@ -603,37 +1249,6 @@
         "enRevision": 0,
         "idsInventados": 0,
         "errores": []
-      }
-    },
-    {
-      "modo": "reglas",
-      "modelo": null,
-      "seed": 2,
-      "escala": 1,
-      "fecha": "2026-12-05T21:02:52.675Z",
-      "ms": 11,
-      "reporte": {
-        "conciliacion": {
-          "tp": 14,
-          "fp": 0,
-          "fn": 3,
-          "precision": 1,
-          "recall": 0.8235294117647058
-        },
-        "hallazgos": {
-          "tp": 10,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1,
-          "recall": 1
-        },
-        "enRevision": 1,
-        "idsInventados": 0,
-        "errores": [
-          "Conciliación faltante: M020 → F-A115",
-          "Conciliación faltante: M021 → F-A113",
-          "Conciliación faltante: M022 → F-A114"
-        ]
       }
     },
     {
@@ -782,37 +1397,6 @@
       }
     },
     {
-      "modo": "reglas",
-      "modelo": null,
-      "seed": 3,
-      "escala": 1,
-      "fecha": "2026-12-05T21:02:52.692Z",
-      "ms": 9,
-      "reporte": {
-        "conciliacion": {
-          "tp": 14,
-          "fp": 0,
-          "fn": 3,
-          "precision": 1,
-          "recall": 0.8235294117647058
-        },
-        "hallazgos": {
-          "tp": 10,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1,
-          "recall": 1
-        },
-        "enRevision": 1,
-        "idsInventados": 0,
-        "errores": [
-          "Conciliación faltante: M014 → F-A105",
-          "Conciliación faltante: M015 → F-A107",
-          "Conciliación faltante: M016 → F-A106"
-        ]
-      }
-    },
-    {
       "modo": "ia-csv",
       "modelo": "gemini-3.5-flash-lite",
       "seed": 3,
@@ -947,39 +1531,6 @@
         "errores": [
           "Conciliación incorrecta: M018 → --3FFB635-C-3D-4D6B-AC5F-EB507A-4FD12+F-A110+F-A113 (esperado: F-A110+F-A111+F-A113)",
           "1 referencia(s) a CFDI o movimientos que no existen"
-        ]
-      }
-    },
-    {
-      "modo": "reglas",
-      "modelo": null,
-      "seed": 1,
-      "escala": 2,
-      "fecha": "2026-12-05T21:02:52.708Z",
-      "ms": 21,
-      "reporte": {
-        "conciliacion": {
-          "tp": 28,
-          "fp": 0,
-          "fn": 5,
-          "precision": 1,
-          "recall": 0.8484848484848485
-        },
-        "hallazgos": {
-          "tp": 19,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1,
-          "recall": 1
-        },
-        "enRevision": 2,
-        "idsInventados": 0,
-        "errores": [
-          "Conciliación faltante: M003 → F-A104",
-          "Conciliación faltante: M004 → F-A103",
-          "Conciliación faltante: M005 → F-A102",
-          "Conciliación faltante: M007 → F-A106",
-          "Conciliación faltante: M008 → F-A105"
         ]
       }
     },
@@ -1125,39 +1676,6 @@
         "idsInventados": 0,
         "errores": [
           "Hallazgo faltante: EFECTIVO_MAYOR_2000:G-002"
-        ]
-      }
-    },
-    {
-      "modo": "reglas",
-      "modelo": null,
-      "seed": 2,
-      "escala": 2,
-      "fecha": "2026-12-05T21:02:52.735Z",
-      "ms": 17,
-      "reporte": {
-        "conciliacion": {
-          "tp": 28,
-          "fp": 0,
-          "fn": 5,
-          "precision": 1,
-          "recall": 0.8484848484848485
-        },
-        "hallazgos": {
-          "tp": 21,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1,
-          "recall": 1
-        },
-        "enRevision": 2,
-        "idsInventados": 0,
-        "errores": [
-          "Conciliación faltante: M003 → F-A104",
-          "Conciliación faltante: M004 → F-A103",
-          "Conciliación faltante: M006 → F-A108",
-          "Conciliación faltante: M007 → F-A107",
-          "Conciliación faltante: M008 → F-A106"
         ]
       }
     },
@@ -1311,39 +1829,6 @@
       }
     },
     {
-      "modo": "reglas",
-      "modelo": null,
-      "seed": 3,
-      "escala": 2,
-      "fecha": "2026-12-05T21:02:52.761Z",
-      "ms": 11,
-      "reporte": {
-        "conciliacion": {
-          "tp": 28,
-          "fp": 0,
-          "fn": 5,
-          "precision": 1,
-          "recall": 0.8484848484848485
-        },
-        "hallazgos": {
-          "tp": 20,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1,
-          "recall": 1
-        },
-        "enRevision": 2,
-        "idsInventados": 0,
-        "errores": [
-          "Conciliación faltante: M009 → F-A108",
-          "Conciliación faltante: M010 → F-A109",
-          "Conciliación faltante: M027 → F-A122",
-          "Conciliación faltante: M028 → F-A123",
-          "Conciliación faltante: M029 → F-A124"
-        ]
-      }
-    },
-    {
       "modo": "ia-csv",
       "modelo": "gemini-3.5-flash-lite",
       "seed": 3,
@@ -1492,49 +1977,6 @@
       }
     },
     {
-      "modo": "reglas",
-      "modelo": null,
-      "seed": 1,
-      "escala": 5,
-      "fecha": "2026-12-05T21:02:52.786Z",
-      "ms": 31,
-      "reporte": {
-        "conciliacion": {
-          "tp": 70,
-          "fp": 0,
-          "fn": 14,
-          "precision": 1,
-          "recall": 0.8333333333333334
-        },
-        "hallazgos": {
-          "tp": 48,
-          "fp": 0,
-          "fn": 1,
-          "precision": 1,
-          "recall": 0.9795918367346939
-        },
-        "enRevision": 5,
-        "idsInventados": 0,
-        "errores": [
-          "Conciliación faltante: M018 → F-A115",
-          "Conciliación faltante: M019 → F-A116",
-          "Conciliación faltante: M020 → F-A117",
-          "Conciliación faltante: M026 → F-A120",
-          "Conciliación faltante: M027 → F-A121",
-          "Conciliación faltante: M063 → F-A139",
-          "Conciliación faltante: M064 → F-A140",
-          "Conciliación faltante: M065 → F-A138",
-          "Conciliación faltante: M089 → F-A159",
-          "Conciliación faltante: M090 → F-A160",
-          "Conciliación faltante: M091 → F-A158",
-          "Conciliación faltante: M104 → F-A169",
-          "Conciliación faltante: M105 → F-A167",
-          "Conciliación faltante: M106 → F-A168",
-          "Hallazgo faltante: CFDI_SIN_PAGO:F-A153"
-        ]
-      }
-    },
-    {
       "modo": "ia-csv",
       "modelo": "gemini-3.5-flash-lite",
       "seed": 1,
@@ -1675,49 +2117,6 @@
       "ms": 74578,
       "error": "se agotó la cuota de la API de Gemini (429); intenta más tarde",
       "sinMedir": true
-    },
-    {
-      "modo": "reglas",
-      "modelo": null,
-      "seed": 2,
-      "escala": 5,
-      "fecha": "2026-12-05T21:04:16.410Z",
-      "ms": 81,
-      "reporte": {
-        "conciliacion": {
-          "tp": 69,
-          "fp": 0,
-          "fn": 12,
-          "precision": 1,
-          "recall": 0.8518518518518519
-        },
-        "hallazgos": {
-          "tp": 48,
-          "fp": 3,
-          "fn": 0,
-          "precision": 0.9411764705882353,
-          "recall": 1
-        },
-        "enRevision": 5,
-        "idsInventados": 0,
-        "errores": [
-          "Conciliación faltante: M030 → F-A114",
-          "Conciliación faltante: M031 → F-A115",
-          "Conciliación faltante: M043 → F-A127",
-          "Conciliación faltante: M044 → F-A126",
-          "Conciliación faltante: M045 → F-A128",
-          "Conciliación faltante: M046 → F-A131+F-A129+F-A132",
-          "Conciliación faltante: M047 → F-A133",
-          "Conciliación faltante: M048 → F-A134",
-          "Conciliación faltante: M065 → F-A143",
-          "Conciliación faltante: M066 → F-A142",
-          "Conciliación faltante: M092 → F-A160",
-          "Conciliación faltante: M093 → F-A161",
-          "Hallazgo de más: CFDI_SIN_PAGO:F-A129",
-          "Hallazgo de más: CFDI_SIN_PAGO:F-A132",
-          "Hallazgo de más: CFDI_SIN_PAGO:F-A131"
-        ]
-      }
     },
     {
       "modo": "ia-csv",
@@ -1866,47 +2265,6 @@
       "ms": 75602,
       "error": "se agotó la cuota de la API de Gemini (429); intenta más tarde",
       "sinMedir": true
-    },
-    {
-      "modo": "reglas",
-      "modelo": null,
-      "seed": 3,
-      "escala": 5,
-      "fecha": "2026-12-05T21:05:41.472Z",
-      "ms": 36,
-      "reporte": {
-        "conciliacion": {
-          "tp": 70,
-          "fp": 0,
-          "fn": 13,
-          "precision": 1,
-          "recall": 0.8433734939759037
-        },
-        "hallazgos": {
-          "tp": 47,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1,
-          "recall": 1
-        },
-        "enRevision": 5,
-        "idsInventados": 0,
-        "errores": [
-          "Conciliación faltante: M003 → F-A106",
-          "Conciliación faltante: M004 → F-A105",
-          "Conciliación faltante: M031 → F-A122",
-          "Conciliación faltante: M032 → F-A120",
-          "Conciliación faltante: M033 → F-A121",
-          "Conciliación faltante: M053 → F-A135",
-          "Conciliación faltante: M054 → F-A136",
-          "Conciliación faltante: M055 → F-A134",
-          "Conciliación faltante: M077 → F-A143",
-          "Conciliación faltante: M078 → F-A145",
-          "Conciliación faltante: M079 → F-A144",
-          "Conciliación faltante: M104 → F-A170",
-          "Conciliación faltante: M105 → F-A169"
-        ]
-      }
     },
     {
       "modo": "ia-csv",

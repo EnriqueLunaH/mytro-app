@@ -1,9 +1,10 @@
 // Contrato entre los agentes y el modelo de lenguaje. Los agentes (extractor, resolutor,
 // baseline) piden "dame un JSON que cumpla este esquema Zod" y no saben qué proveedor lo
-// responde: Claude o Gemini se eligen por configuración. Toda salida se valida con el
-// esquema antes de llegar a los agentes, sea cual sea el proveedor.
+// responde: Gemini, Claude o una API compatible con OpenAI (Groq, Ollama) se eligen por
+// configuración. Toda salida se valida con el esquema antes de llegar a los agentes, sea cual
+// sea el proveedor.
 
-import type { z } from "zod";
+import { z } from "zod";
 import type { Deadline } from "../deadline";
 import { pick, type Idioma } from "../idioma";
 
@@ -30,6 +31,8 @@ export interface Usage {
   model: string;
   inputTokens: number;
   outputTokens: number;
+  /** true si respondió el modelo de respaldo porque el principal falló. */
+  fallback?: boolean;
 }
 
 export interface StructuredResponse<T> {
@@ -38,8 +41,13 @@ export interface StructuredResponse<T> {
 }
 
 export interface LlmProvider {
-  name: "claude" | "gemini";
+  /** "compat": API compatible con OpenAI (Groq u Ollama). */
+  name: "claude" | "gemini" | "compat";
   model: string;
+  /** No lee PDF: solo texto. */
+  textOnly?: boolean;
+  /** Modelo que responde si este falla (ver ai/fallback.ts). */
+  fallback?: LlmProvider;
   generate<T>(req: StructuredRequest<T>): Promise<StructuredResponse<T>>;
 }
 
@@ -60,4 +68,12 @@ export const addUsage = (acc: Usage | undefined, u: Usage): Usage => ({
   model: u.model,
   inputTokens: (acc?.inputTokens ?? 0) + u.inputTokens,
   outputTokens: (acc?.outputTokens ?? 0) + u.outputTokens,
+  ...(acc?.fallback || u.fallback ? { fallback: true } : {}),
 });
+
+/** JSON Schema del esquema Zod, sin la clave `$schema`, que las APIs no necesitan. */
+export function toJsonSchema(schema: z.ZodType): Record<string, unknown> {
+  const json = z.toJSONSchema(schema) as Record<string, unknown>;
+  delete json.$schema;
+  return json;
+}

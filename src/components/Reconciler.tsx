@@ -64,7 +64,7 @@ const roundPct = (ratio: number, lang: Lang) => `${Math.round(ratio * 100)}${lan
 export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEval; hardEval: HardEval }) {
   const { t, lang } = useI18n();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
-  const [llm, setLlm] = useState<{ llm: boolean; model: string | null; provider?: "claude" | "gemini" | null } | null>(null);
+  const [llm, setLlm] = useState<{ llm: boolean; model: string | null; provider?: "claude" | "gemini" | "compat" | null; fallback?: string | null } | null>(null);
   const [banco, setBanco] = useState<"csv" | "text">("csv");
 
   useEffect(() => {
@@ -157,7 +157,13 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
               </Link>
             </div>
             <Chip size="sm" variant="soft" color={llm?.llm ? "success" : "default"}>
-              {llm == null ? t("ai.checking") : llm.llm ? t("ai.active", { model: llm.model ?? "" }) : t("ai.off")}
+              {llm == null
+                ? t("ai.checking")
+                : !llm.llm
+                  ? t("ai.off")
+                  : llm.fallback
+                    ? t("ai.activeFallback", { model: llm.model ?? "", fallback: llm.fallback })
+                    : t("ai.active", { model: llm.model ?? "" })}
             </Chip>
           </Card.Footer>
         </Card>
@@ -467,6 +473,7 @@ function Trace({ trace }: { trace: TraceEvent[] }) {
                 <Table.Cell className="num whitespace-nowrap text-right text-xs text-muted">
                   {row.ms ? `${row.ms} ${t("unit.ms")}` : "—"}
                   {row.llm ? ` · ${row.llm.inputTokens + row.llm.outputTokens} ${t("unit.tokens")}` : ""}
+                  {row.llm?.fallback ? ` · ${t("trace.fallback", { model: row.llm.model })}` : ""}
                 </Table.Cell>
               </Table.Row>
             ))}

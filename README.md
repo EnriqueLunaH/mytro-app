@@ -38,12 +38,15 @@ The app works **without an API key**: CSV statements are read deterministically 
 
 ### Model-agnostic by design
 
-The agents never import a model SDK. They ask an `LlmProvider` for "JSON that matches this Zod schema" ([`src/lib/ai/types.ts`](src/lib/ai/types.ts)), and every answer is validated against that schema before an agent sees it. Two adapters ship today:
+The agents never import a model SDK. They ask an `LlmProvider` for "JSON that matches this Zod schema" ([`src/lib/ai/types.ts`](src/lib/ai/types.ts)), and every answer is validated against that schema before an agent sees it. Three adapters ship today:
 
 | Provider | Adapter | Notes |
 |---|---|---|
 | **Gemini** (Google AI Studio) | [`ai/gemini.ts`](src/lib/ai/gemini.ts) | Default when `GEMINI_API_KEY` is set (model `gemini-3.5-flash-lite`). JSON Schema output, PDFs as inline data, retries with backoff. Has a free tier, which the live demo uses |
 | **Claude** (Anthropic) | [`ai/claude.ts`](src/lib/ai/claude.ts) | Used when only `ANTHROPIC_API_KEY` is set, or with `MYTRO_PROVIDER=claude`. Structured outputs, native PDF input, effort control, server-side fallback when a request is declined |
+| **Qwen** via any OpenAI-compatible API ([Groq](https://console.groq.com) or a local [Ollama](https://ollama.com)) | [`ai/compat.ts`](src/lib/ai/compat.ts) | The **fallback** when `GROQ_API_KEY` (or `MYTRO_FALLBACK_BASE_URL`) is set: if Gemini is saturated (503), out of quota (429), slow or returns invalid output, the same request goes to `qwen/qwen3.8-27b`. JSON mode with the schema in the prompt, Qwen's reasoning hidden. Text only, so a PDF stays with the primary model. Also usable alone with `MYTRO_PROVIDER=compat` |
+
+**Fallback** ([`ai/fallback.ts`](src/lib/ai/fallback.ts)): with a fallback configured, the primary model does not retry and gets at most 25 s per call, leaving time in the request budget for Qwen to answer. The trace marks every step answered by the fallback (`fallback: qwen/…`), and the evaluation scripts turn it off so each run measures a single model.
 
 Swapping models is a configuration change, and `npm run eval` measures whichever provider is active against the same ground truth.
 
@@ -51,7 +54,8 @@ Swapping models is a configuration change, and `npm run eval` measures whichever
 
 | Failure | What happens | Code |
 |---|---|---|
-| LLM API down, 429 (including an exhausted free quota) or 5xx | The SDK retries with backoff; if it still fails, ties go to human review and the rest of the report is unaffected | `ai/gemini.ts`, `ai/claude.ts`, `reconcile.ts` |
+| LLM API down, 429 (including an exhausted free quota) or 5xx | With a fallback configured, the request goes to Qwen (Groq or Ollama). Otherwise the SDK retries with backoff. If it still fails, ties go to human review and the rest of the report is unaffected | `ai/fallback.ts`, `ai/gemini.ts`, `ai/claude.ts`, `reconcile.ts` |
+| The primary model hangs (saturated free tier) | With a fallback, it gets at most 25 s per call, then Qwen answers within the same request budget | `ai/fallback.ts` |
 | A call would outlive the serverless limit (120 s) | One time budget per request: each call gets only the time left, and the extractor skips its self-correction round if there is no time | `deadline.ts`, `ai/types.ts` (`ensureTime`) |
 | The model declines or is cut off | Clear error (Claude also retries on its server-side fallback model) | `ai/*.ts` |
 | Output is not valid JSON or does not match the schema | Discarded, never partially used | `ai/*.ts` |
@@ -95,7 +99,7 @@ What the numbers say, without overselling them:
 
 [`src/lib/stress.ts`](src/lib/stress.ts) generates months with a known answer from a seed. Each scenario writes its CFDIs, its bank movements and its correct answer together, so the ground truth comes from how the data was built, never from the pipeline being measured. The hard parts are the ones real months have: names the bank abbreviates or cuts off, 2 or 3 invoices of the same amount to one client, one deposit that pays 2 or 3 of a client's 4 open invoices, payment complements covering several PPD invoices (some from October), October PUE invoices paid in November, small amount differences, invoices issued to another RFC, cash above and below $2,000, S01, and bank movements that need no CFDI (ATM, card payment, own transfers, fees). Scale 1 ≈ 25 CFDIs, scale 5 ≈ 125.
 
-`MYTRO_EVAL_MODELS=gemini-3.5-flash-lite,gemini-3.6-flash npm run eval:dificil` writes [`src/data/eval-dificil.json`](src/data/eval-dificil.json), which the app shows as-is. Measured on Dec 5, 2026, 3 seeds (3 different months) per size, Gemini free tier, averaged:
+`MYTRO_EVAL_MODELS=gemini-3.5-flash-lite,gemini-3.6-flash npm run eval:dificil` writes [`src/data/eval-dificil.json`](src/data/eval-dificil.json), which the app shows as-is. Measured on Dec 5, 2026, 3 seeds (3 different months) per size, Gemini free tier, averaged. The Qwen rows were measured on Dec 6 with `MYTRO_PROVIDER=compat MYTRO_EVAL_MODOS=ia-csv MYTRO_EVAL_MERGE=1 npm run eval:dificil` (`qwen/qwen3.8-27b` on Groq's free tier):
 
 | Month size | Mode | Model | Matching P / R | False matches (sum) | Findings P / R | Invented ids | Avg. time |
 |---|---|---|---|---|---|---|---|
@@ -103,22 +107,28 @@ What the numbers say, without overselling them:
 | | Rules + resolver | flash-lite | 100 % / 100 % | 0 | 100 % / 100 % | 0 | 1.3 s |
 | | **LLM alone** | flash-lite | 85.5 % / 88.2 % | **10** | 69.0 % / **58.9 %** | 0 | 4.1 s |
 | | Rules + resolver | 3.6-flash | 100 % / 100 % | 0 | 100 % / 100 % | 0 | 4.5 s |
+| | Rules + resolver | qwen3.8-27b | 100 % / 100 % | 0 | 100 % / 100 % | 0 | 1.3 s |
 | | **LLM alone** | 3.6-flash | 98.0 % / 98.0 % | 1 | 100 % / 100 % | 1 | 43.7 s |
 | ~49 CFDIs | Rules only | none | 100 % / 84.8 % | 0 | 100 % / 100 % | 0 | < 0.1 s |
 | | Rules + resolver | flash-lite | 100 % / 100 % | 0 | 100 % / 100 % | 0 | 1.1 s |
 | | **LLM alone** | flash-lite | 87.9 % / 87.9 % | **12** | 85.9 % / **47.4 %** | 0 | 6.4 s |
 | | Rules + resolver | 3.6-flash | 100 % / 100 % | 0 | 100 % / 100 % | 0 | 6.7 s |
+| | Rules + resolver | qwen3.8-27b | 100 % / 100 % | 0 | 100 % / 100 % | 0 | 1.2 s ¹ |
 | | **LLM alone** | 3.6-flash | 100 % / 100 % | 0 | 100 % / 95.1 % | 0 | 103.2 s |
 | ~123 CFDIs | Rules only | none | 100 % / 84.3 % | 0 | 98.0 % / 99.3 % | 0 | 0.1 s |
 | | Rules + resolver | flash-lite | 100 % / 99.6 % | 0 | 97.4 % / 100 % | 0 | 2.1 s |
 | | **LLM alone** | flash-lite | 85.1 % / 82.7 % | **36** | 57.7 % / **26.4 %** | 0 | 14.6 s |
-| | Rules + resolver / LLM alone | 3.6-flash | not measured: the free tier allows 20 requests per day for this model and they ran out | | | | |
+| | Rules + resolver / LLM alone | 3.6-flash | not measured: the free tier allows 20 requests per day for this model; the retry on Dec 6 got 503s (overloaded) and then 429s | | | | |
+| | Rules + resolver | qwen3.8-27b | 100 % / 99.6 % | 0 | 97.4 % / 100 % | 0 | — ¹ |
+
+¹ Groq's free tier allows 8,000 tokens per minute and the resolver sends up to 4 ties at once, so some months hit a 429. The evaluation then waits and retries instead of leaving the month unmeasured; a month that waited does not count toward the average time, because its time measures the plan's limit, not the model. That left 2 of 3 months at ~49 CFDIs and none at ~123. Qwen alone was not run: the single prompt of the ablation needs 22–105 thousand tokens, which does not fit in that limit.
 
 What this does and does not show:
 
 - **With the same cheap model, the hybrid is more correct, not just faster.** Across 9 months it made 0 false matches; Flash-Lite alone made 58, and the share of seeded tax problems it found fell from 59 % to 26 % as the month grew. Over the 9 months it missed all 24 paid PPD invoices with no complement, 36 of 41 unpaid PUE invoices, 21 of 24 invoices issued to another RFC and 20 of 24 cash expenses over $2,000, and it flagged ATM withdrawals and card payments as expenses without an invoice, which its own prompt says need none.
 - **A strong model alone is close up to ~50 CFDIs, and the hybrid matches it at a fraction of the cost.** Gemini 3.6 Flash alone made 1 false match and invented 1 UUID (a garbled one) in 6 months and missed a few findings; the hybrid with that same model made no errors, in 4.5–6.7 s instead of 44–103 s, sending about 2–5 thousand tokens instead of 30–63 thousand, because only the ties reach the model. The hybrid with the *cheap* model was also more accurate than the strong model alone.
-- **We have not measured the strong model alone at ~125 CFDIs.** The free-tier daily quota ran out; those runs are recorded as "not measured", not as failures. `MYTRO_EVAL_MERGE=1 npm run eval:dificil` measures only what is missing.
+- **The hybrid does not depend on Gemini.** With Qwen 3.8 27B (another vendor, open weights) behind the same rules, the hybrid gave the same results as with Flash-Lite in all 9 months: 0 false matches, and the same 4 wrong findings in the case described below. It sent about 2–8 thousand tokens per month, which fits in Groq's free tier; the wrapper's single prompt (22–105 thousand) does not.
+- **We have not measured the strong model alone at ~125 CFDIs.** The free-tier daily quota ran out, and a retry the next day got 503s (overloaded); those runs are recorded as "not measured", not as failures. `MYTRO_EVAL_MERGE=1 npm run eval:dificil` measures only what is missing.
 - **The hybrid is not perfect, and the benchmark shows where.** In one ~120-CFDI month a deposit that paid 3 invoices had exactly the same amount as an unrelated invoice, so the sum rule never ran: the deposit was left unmatched and its 3 invoices were reported as unpaid (4 wrong findings, no false match). We did not tune the rules to this generator; that case stays in the numbers.
 - **The generator is ours.** It encodes what we think a hard month looks like, so it can share blind spots with our rules. That is why it is seeded and open: anyone can change the mix in `stress.ts` and rerun.
 
@@ -140,11 +150,11 @@ npm run dev                  # http://localhost:3000
 
 CI (GitHub Actions) runs typecheck, lint, tests, the accuracy gate and the production build on every push.
 
-Optional environment variables: `MYTRO_PROVIDER` (`gemini` or `claude`), `MYTRO_GEMINI_MODEL` (default `gemini-3.5-flash-lite`; check which models your key can use in AI Studio), `MYTRO_MODEL` (Claude model), `MYTRO_DISABLE_LLM=1`, `MYTRO_AI_PER_IP` (AI reconciliations per IP every 10 minutes, default 8) and `MYTRO_AI_PER_DAY` (default 300). The quota is kept in memory per server instance; a shared store such as Redis would replace it in production.
+Optional environment variables: `GROQ_API_KEY` (enables the Qwen fallback through Groq), `MYTRO_FALLBACK_BASE_URL` (another OpenAI-compatible API for the fallback, e.g. `http://localhost:11434/v1` for Ollama), `MYTRO_FALLBACK_MODEL` (default `qwen/qwen3.8-27b`; with Ollama, the local tag such as `qwen3:8b`), `MYTRO_FALLBACK_API_KEY`, `MYTRO_FALLBACK=0` (turn the fallback off), `MYTRO_PROVIDER` (`gemini`, `claude` or `compat`), `MYTRO_GEMINI_MODEL` (default `gemini-3.5-flash-lite`; check which models your key can use in AI Studio), `MYTRO_MODEL` (Claude model), `MYTRO_DISABLE_LLM=1`, `MYTRO_AI_PER_IP` (AI reconciliations per IP every 10 minutes, default 8) and `MYTRO_AI_PER_DAY` (default 300). The quota is kept in memory per server instance; a shared store such as Redis would replace it in production.
 
 **Privacy:** on Gemini's free tier, Google may use submitted content to improve its products, so the live demo asks users to upload test or anonymized data only. With real taxpayer data, use a paid tier or Claude.
 
-Stack: Next.js 15, TypeScript, Tailwind, Google Gen AI SDK (Gemini) and Anthropic TypeScript SDK (Claude), Zod, fast-xml-parser, Vitest.
+Stack: Next.js 15, TypeScript, Tailwind, Google Gen AI SDK (Gemini), Anthropic TypeScript SDK (Claude), plain `fetch` for OpenAI-compatible APIs (Groq, Ollama), Zod, fast-xml-parser, Vitest.
 
 ## Scope
 

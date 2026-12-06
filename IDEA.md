@@ -61,19 +61,25 @@ Lectura honesta:
 | ~25 CFDI | Híbrido | flash-lite | 0 | 100 % / 100 % | 1.3 s |
 | | Solo LLM | flash-lite | **10** | 69.0 % / 58.9 % | 4.1 s |
 | | Híbrido | 3.6-flash | 0 | 100 % / 100 % | 4.5 s |
+| | Híbrido | qwen3.8-27b (Groq) | 0 | 100 % / 100 % | 1.3 s |
 | | Solo LLM | 3.6-flash | 1 (+1 UUID inventado) | 100 % / 100 % | 43.7 s |
 | ~49 CFDI | Híbrido | flash-lite | 0 | 100 % / 100 % | 1.1 s |
 | | Solo LLM | flash-lite | **12** | 85.9 % / 47.4 % | 6.4 s |
 | | Híbrido | 3.6-flash | 0 | 100 % / 100 % | 6.7 s |
+| | Híbrido | qwen3.8-27b (Groq) | 0 | 100 % / 100 % | 1.2 s ¹ |
 | | Solo LLM | 3.6-flash | 0 | 100 % / 95.1 % | 103.2 s |
 | ~123 CFDI | Híbrido | flash-lite | 0 | 97.4 % / 100 % | 2.1 s |
 | | Solo LLM | flash-lite | **36** | 57.7 % / **26.4 %** | 14.6 s |
-| | ambos | 3.6-flash | sin medir: la capa gratis da 20 peticiones al día a este modelo | | |
+| | ambos | 3.6-flash | sin medir: la capa gratis da 20 peticiones al día a este modelo; el reintento del 6 dic recibió 503 (saturado) y luego 429 | | |
+| | Híbrido | qwen3.8-27b (Groq) | 0 | 97.4 % / 100 % | — ¹ |
+
+¹ La capa gratis de Groq da 8,000 tokens por minuto y el resolutor manda hasta 4 empates a la vez, así que algunos meses recibieron 429. La evaluación espera y reintenta en vez de dejar el mes sin medir; un mes que esperó no entra en el tiempo promedio, porque su tiempo mide el límite del plan y no al modelo. Quedaron 2 de 3 meses en ~49 CFDI y ninguno en ~123. Qwen solo no se corrió: el prompt único de la ablación necesita 22–105 mil tokens y no cabe en ese límite.
 
 El argumento, corregido con estos datos:
 - **Con el mismo modelo barato, el híbrido es más correcto, no solo más rápido:** 0 conciliaciones falsas contra 58 en 9 meses; solo, Flash-Lite omitió las 24 PPD sin complemento, 36 de 41 PUE sin pago, 21 de 24 CFDI a otro RFC y 20 de 24 gastos en efectivo mayores a $2,000.
 - **Con un modelo fuerte, solo se acerca hasta ~50 CFDI**, pero el híbrido lo iguala o supera con 10–15 veces menos tiempo y ~15 veces menos tokens, y el híbrido con el modelo barato también le gana en precisión.
-- **Pendiente:** medir 3.6-flash solo en ~125 CFDI cuando se renueve la cuota (`MYTRO_EVAL_MERGE=1 npm run eval:dificil` mide solo lo que falta).
+- **El híbrido no depende de Gemini:** con Qwen 3.8 27B (otro proveedor, pesos abiertos) detrás de las mismas reglas dio los mismos resultados que con Flash-Lite en los 9 meses, enviando 2–8 mil tokens por mes, que caben en la capa gratis de Groq; el prompt único del wrapper (22–105 mil) no cabe.
+- **Sin medir:** 3.6-flash en ~125 CFDI. Se agotó la cuota diaria y el reintento del 6 dic recibió 503 (saturado); quedan como "sin medir", no como falla.
 - **Lo que el híbrido falla:** en un mes, un depósito que pagaba 3 facturas coincidía al centavo con otra factura ajena; la regla de suma no corrió y salieron 4 hallazgos falsos (ninguna conciliación falsa). No ajustamos las reglas al generador.
 - El generador es nuestro y puede compartir puntos ciegos con nuestras reglas; por eso tiene semilla y está abierto.
 - En la capa gratis, la latencia depende de la demanda más que del tamaño del modelo: `gemini-3.8-flash` llegó a tardar 55 s en una petición trivial. Por eso el modelo por defecto es `gemini-3.5-flash-lite`.
@@ -101,7 +107,8 @@ El argumento, corregido con estos datos:
 
 | Falla | Qué pasa | Dónde |
 |---|---|---|
-| La API del LLM no responde, da 429 (también al agotar la cuota gratis) o 5xx | El SDK reintenta con backoff; si se agota, los empates van a revisión humana y el resto del reporte sale igual | `ai/gemini.ts`, `ai/claude.ts`, `reconcile.ts` |
+| La API del LLM no responde, da 429 (también al agotar la cuota gratis) o 5xx | Con respaldo configurado, la petición va a Qwen (Groq u Ollama); si no, el SDK reintenta con backoff. Si aun así falla, los empates van a revisión humana y el resto del reporte sale igual | `ai/fallback.ts`, `ai/gemini.ts`, `ai/claude.ts`, `reconcile.ts` |
+| Gemini se cuelga por saturación de la capa gratis | Con respaldo, tiene a lo más 25 s por llamada y luego responde Qwen dentro del mismo plazo; la traza marca qué pasos respondió el respaldo | `ai/fallback.ts` |
 | Una llamada tardaría más que el límite de la función (120 s) | Plazo compartido por petición: cada llamada usa solo el tiempo que queda; la autocorrección del extractor se salta si no hay tiempo | `deadline.ts`, `ai/types.ts` (`ensureTime`) |
 | El modelo rechaza la petición | Respaldo del lado del servidor (`fallbacks: "default"`); si aun así rechaza, error claro | `llm.ts` |
 | La salida no cumple el esquema | Se descarta, nunca se usa a medias | `llm.ts` |
@@ -117,7 +124,7 @@ El argumento, corregido con estos datos:
 | Un juez extranjero no sabe qué es un CFDI | README y video abren con el problema universal; glosario corto. |
 | Tres días es poco tiempo | Alcance cerrado: conciliación + auditoría. **No** calculamos impuestos ni declaramos. |
 | Datos reales son privados | Generamos CFDI y estados de cuenta sintéticos realistas (RFC genéricos de prueba). |
-| La app depende de la API de un LLM | Los pasos deterministas funcionan sin LLM; el demo con CSV corre aunque falle la API. Los agentes no dependen de un proveedor: Gemini o Claude se eligen por configuración. |
+| La app depende de la API de un LLM | Los pasos deterministas funcionan sin LLM; el demo con CSV corre aunque falle la API. Los agentes no dependen de un proveedor: Gemini o Claude se eligen por configuración, y Qwen (vía Groq u Ollama) entra de respaldo si Gemini está saturado. |
 | No hay presupuesto para pagar una API | Gemini (Google AI Studio) tiene capa gratis y la app casi no llama al LLM (una llamada por empate, una o dos por PDF). La cuota por IP y por día protege esa capa gratis. |
 | La capa gratis de Gemini puede usar los datos enviados para mejorar los productos de Google | Aviso en la pantalla de subida: solo datos de prueba o anonimizados. Con datos reales, capa de pago o Claude. |
 | La app desplegada gasta nuestra clave sin control | Cuota por IP y por día, tope de páginas del PDF y de tamaño del texto. |
@@ -142,12 +149,14 @@ Ya está hecho:
 - [x] Cuota de IA por IP y por día, tope de páginas del PDF, archivos omitidos visibles en la traza.
 - [x] Baseline "solo LLM" para la ablación, con conteo de IDs inventados y costo estimado.
 - [x] Meses difíciles con semilla (~25, ~50 y ~125 CFDI) para la ablación, con chequeo en CI de 0 conciliaciones falsas.
-- [ ] Medir gemini-3.6-flash solo en ~125 CFDI (quedó sin medir por la cuota diaria de la capa gratis).
+- [x] Híbrido medido con Qwen vía Groq en los 9 meses difíciles: mismos resultados que con Flash-Lite.
+- [ ] Medir gemini-3.6-flash solo en ~125 CFDI (sin medir: cuota diaria agotada y, al reintentar, API saturada).
 - [x] Proveedor de IA intercambiable (`src/lib/ai/`): Gemini por defecto (capa gratis) y Claude como alternativa, con las mismas validaciones y pruebas.
+- [x] Respaldo híbrido: si Gemini no responde, Qwen (`qwen/qwen3.8-27b` vía Groq, u Ollama en local con `MYTRO_FALLBACK_BASE_URL`) contesta la misma petición (`ai/compat.ts`, `ai/fallback.ts`).
 - [x] CI en GitHub Actions: tipos, lint, pruebas, evaluación sin IA (falla si baja la precisión) y build.
 
 Falta, en orden de prioridad:
-1. Desplegar en Vercel con `GEMINI_API_KEY` (el repositorio ya está en GitHub).
+1. Desplegar en Vercel con `GEMINI_API_KEY` y `GROQ_API_KEY` (el repositorio ya está en GitHub).
 2. ~~Correr `npm run eval` con la clave de Gemini y publicar los números reales~~ Hecho el 5 dic (sección 3). Repetir con el dataset difícil.
 3. Interfaz en inglés (con opción de español): textos de la UI, hallazgos y traza.
 4. Dataset más difícil con semilla: más empates, descripciones crípticas, varios formatos de banco, texto con errores tipo OCR; medir también la autocorrección con y sin el aviso de saldos.

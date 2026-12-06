@@ -1,0 +1,170 @@
+// Adaptador para APIs compatibles con OpenAI (/chat/completions): Groq en la nube u Ollama
+// en local, con el mismo código. Se usa sobre todo como respaldo cuando Gemini está saturado.
+// Estas APIs no leen PDF y su modo JSON no siempre acepta un esquema, así que el esquema va
+// en el prompt y la garantía, como en los demás adaptadores, es la validación con Zod.
+
+import { pick, type Idioma } from "../idioma";
+import { ensureTime, LlmError, toJsonSchema, type LlmProvider, type StructuredRequest, type StructuredResponse, type Turn } from "./types";
+
+export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
+
+export interface CompatOptions {
+  model: string;
+  /** Raíz de la API, p. ej. https://api.groq.com/openai/v1 o http://localhost:11434/v1 (Ollama). */
+  baseURL: string;
+  apiKey?: string;
+  /** Tope de tokens de salida que acepta el modelo; se recorta lo que pidan los agentes. */
+  maxOutputTokens?: number;
+}
+
+/** Nombre legible del servicio para los mensajes de error. */
+export function serviceLabel(baseURL: string): string {
+  if (baseURL.includes("groq.com")) return "Groq";
+  if (baseURL.includes(":11434")) return "Ollama";
+  try {
+    return new URL(baseURL).host;
+  } catch {
+    return baseURL;
+  }
+}
+
+function jsonInstruction(req: StructuredRequest<unknown>, idioma: Idioma): string {
+  const schema = JSON.stringify(toJsonSchema(req.schema));
+  return pick(
+    idioma,
+    `Responde únicamente con un objeto JSON, sin texto adicional ni bloques de código, que cumpla este JSON Schema:\n${schema}`,
+    `Reply only with a JSON object, with no extra text or code fences, that matches this JSON Schema:\n${schema}`,
+  );
+}
+
+function toMessages(req: StructuredRequest<unknown>, idioma: Idioma, label: string) {
+  const text = (t: Turn) =>
+    t.parts
+      .map((p) => {
+        if (p.type === "pdf") throw new LlmError(pick(idioma, `${label} no lee PDF; usa el texto del documento`, `${label} cannot read PDFs; use the document text`));
+        return p.text;
+      })
+      .join("\n\n");
+  return [{ role: "system", content: `${req.system}\n\n${jsonInstruction(req, idioma)}` }, ...req.turns.map((t) => ({ role: t.role, content: text(t) }))];
+}
+
+/**
+ * Saca el JSON de la respuesta: los modelos con razonamiento (Qwen3) pueden dejar un bloque
+ * <think>…</think> y algunos envuelven el JSON en ```json aunque se les pida que no.
+ */
+export function extractJson(content: string): unknown {
+  const clean = content
+    .replace(/<think>[\s\S]*?<\/think>/g, "")
+    .replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, "")
+    .trim();
+  try {
+    return JSON.parse(clean);
+  } catch {
+    const start = clean.indexOf("{");
+    const end = clean.lastIndexOf("}");
+    if (start >= 0 && end > start) return JSON.parse(clean.slice(start, end + 1));
+    throw new SyntaxError("no JSON");
+  }
+}
+
+/** Traduce el estado HTTP a un mensaje claro; incluye el código para que las evaluaciones reconozcan 429/503. */
+export function compatError(status: number, body: string, label: string, model: string, idioma: Idioma = "es"): LlmError {
+  if (status === 401 || status === 403)
+    return new LlmError(pick(idioma, `la clave de la API de ${label} no es válida o no tiene acceso a este modelo`, `the ${label} API key is not valid or does not have access to this model`));
+  if (status === 404)
+    return new LlmError(pick(idioma, `el modelo ${model} no existe en ${label}; revisa MYTRO_FALLBACK_MODEL`, `model ${model} does not exist on ${label}; check MYTRO_FALLBACK_MODEL`));
+  if (status === 429) return new LlmError(pick(idioma, `${label} está limitando peticiones (429); intenta más tarde`, `${label} is rate-limiting requests (429); try again later`));
+  const detail = status === 400 || status === 413 ? `: ${body.slice(0, 200)}` : "";
+  return new LlmError(pick(idioma, `la API de ${label} respondió con un error (${status})${detail}`, `the ${label} API responded with an error (${status})${detail}`));
+}
+
+/** Espera antes de reintentar un 429/5xx: lo que pida el servidor, con tope. */
+const RETRY_CAP_MS = 5_000;
+const sleep = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => (clearTimeout(t), reject(signal.reason)), { once: true });
+  });
+
+export function createCompatProvider(opts: CompatOptions): LlmProvider {
+  const { model, apiKey } = opts;
+  const baseURL = opts.baseURL.replace(/\/+$/, "");
+  const label = serviceLabel(baseURL);
+  const isGroq = label === "Groq";
+  const maxOutput = opts.maxOutputTokens ?? 32_768;
+
+  return {
+    name: "compat",
+    model,
+    textOnly: true,
+    async generate<T>(req: StructuredRequest<T>): Promise<StructuredResponse<T>> {
+      const idioma = req.idioma ?? "es";
+      const messages = toMessages(req as StructuredRequest<unknown>, idioma, label);
+      // En Groq, Qwen 3.8 acepta reasoning_effort "none"/"default"; "hidden" deja fuera el
+      // razonamiento para que el contenido sea solo el JSON. Si el modelo no los acepta (400),
+      // se reintenta sin ellos.
+      let reasoning: Record<string, string> | null = isGroq ? { reasoning_format: "hidden", reasoning_effort: req.effort === "low" ? "none" : "default" } : null;
+
+      for (let intento = 1; ; intento++) {
+        const timeout = ensureTime(req.deadline, idioma);
+        let res: Response;
+        try {
+          res = await fetch(`${baseURL}/chat/completions`, {
+            method: "POST",
+            headers: { "content-type": "application/json", ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },
+            body: JSON.stringify({
+              model,
+              messages,
+              response_format: { type: "json_object" },
+              max_tokens: Math.min(req.maxTokens, maxOutput),
+              temperature: 0,
+              ...reasoning,
+            }),
+            signal: AbortSignal.any([req.deadline.signal, AbortSignal.timeout(timeout)]),
+          });
+        } catch (e) {
+          if (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError"))
+            throw new LlmError(pick(idioma, "se agotó el tiempo de la IA para esta petición", "the AI ran out of time for this request"));
+          throw new LlmError(pick(idioma, `no se pudo conectar con ${label} (${baseURL})`, `could not connect to ${label} (${baseURL})`));
+        }
+
+        if (!res.ok) {
+          const body = await res.text().catch(() => "");
+          if (res.status === 400 && reasoning && /reasoning/i.test(body)) {
+            reasoning = null;
+            continue;
+          }
+          const retryable = res.status === 429 || res.status >= 500;
+          const wait = Math.min(Number(res.headers.get("retry-after")) * 1000 || 1_000, RETRY_CAP_MS);
+          if (retryable && intento < 2 && req.deadline.remaining() > wait + 5_000) {
+            await sleep(wait, req.deadline.signal);
+            continue;
+          }
+          throw compatError(res.status, body, label, model, idioma);
+        }
+
+        const data = (await res.json()) as {
+          model?: string;
+          choices?: { message?: { content?: string | null }; finish_reason?: string }[];
+          usage?: { prompt_tokens?: number; completion_tokens?: number };
+        };
+        const choice = data.choices?.[0];
+        if (choice?.finish_reason === "length") throw new LlmError(pick(idioma, "la respuesta se cortó por longitud", "the response was cut off for length"));
+
+        let json: unknown;
+        try {
+          json = extractJson(choice?.message?.content ?? "");
+        } catch {
+          throw new LlmError(pick(idioma, "la salida del modelo no es JSON válido", "the model output is not valid JSON"));
+        }
+        const parsed = req.schema.safeParse(json);
+        if (!parsed.success) throw new LlmError(pick(idioma, "la salida del modelo no cumplió el esquema", "the model output did not match the schema"));
+
+        return {
+          data: parsed.data,
+          usage: { model: data.model ?? model, inputTokens: data.usage?.prompt_tokens ?? 0, outputTokens: data.usage?.completion_tokens ?? 0 },
+        };
+      }
+    },
+  };
+}

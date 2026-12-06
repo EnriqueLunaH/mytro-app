@@ -34,9 +34,9 @@ export function claudeError(e: unknown, idioma: Idioma = "es"): unknown {
   return e;
 }
 
-export function createClaudeProvider(model: string): LlmProvider {
+export function createClaudeProvider(model: string, maxRetries = 2): LlmProvider {
   // El SDK reintenta 429, 5xx y errores de red con backoff; el plazo corta también esos reintentos.
-  const client = new Anthropic({ maxRetries: 2 });
+  const client = new Anthropic({ maxRetries });
   return {
     name: "claude",
     model,
