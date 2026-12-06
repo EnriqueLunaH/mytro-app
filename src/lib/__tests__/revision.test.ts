@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { translateAgent, translateReason, translateStep, translateTraceDetail } from "../../i18n/analysis";
 import { evaluate } from "../evaluate";
 import { MEMORIA_VACIA } from "../memoria";
 import { runPipeline } from "../pipeline";
@@ -125,5 +126,48 @@ describe("Revisión humana", () => {
     expect(() => aplicarRevision(result, itemId, [decisiones[0]], MEMORIA_VACIA, fecha)).toThrow(
       "Revisión inválida: FALTAN_MOVIMIENTOS",
     );
+  });
+});
+
+describe("Traducciones de la revisión y la memoria", () => {
+  it.each([
+    {
+      traducir: translateReason,
+      es: "contraparte reconocida por un alias aprendido (DIAZ GOMEZ LAURA)",
+      en: "counterparty recognized by a learned alias (DIAZ GOMEZ LAURA)",
+    },
+    {
+      traducir: translateReason,
+      es: "confirmado por una persona",
+      en: "confirmed by a person",
+    },
+    {
+      traducir: translateStep,
+      es: "Confirmar candidatos",
+      en: "Confirm candidates",
+    },
+    {
+      traducir: translateStep,
+      es: "Usar memoria de alias",
+      en: "Use the alias memory",
+    },
+    {
+      traducir: translateTraceDetail,
+      es: "2 movimiento(s) conciliado(s) por una persona, 1 sin factura; 3 alias aprendido(s)",
+      en: "2 movement(s) matched by a person, 1 with no invoice; 3 alias(es) learned",
+    },
+    {
+      traducir: translateTraceDetail,
+      es: "3 conciliación(es) usaron un alias aprendido; 4 alias en memoria, 2 en conflicto",
+      en: "3 match(es) used a learned alias; 4 alias(es) in memory, 2 in conflict",
+    },
+  ])("traduce «$es» al inglés y conserva el original en español", ({ traducir, es, en }) => {
+    expect(traducir(es, "en")).toBe(en);
+    expect(traducir(es, "es")).toBe(es);
+  });
+
+  it("traduce el nombre del agente Revisión humana al inglés", () => {
+    expect(translateAgent("Revisión humana", "en")).toBe("Human review");
+    expect(translateAgent("Revisión humana", "es")).toBe("Revisión humana");
   });
 });
