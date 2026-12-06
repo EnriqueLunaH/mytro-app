@@ -173,6 +173,13 @@ describe("Memoria de alias", () => {
     expect(parseMemoria(null)).toBeNull();
     expect(parseMemoria("memoria")).toBeNull();
   });
+
+  it("descarta las palabras de más de 30 letras", () => {
+    expect(tokensAlias(`SPEI RECIBIDO ${"X".repeat(30)} HALCON`)).toEqual(["HALCON", "X".repeat(30)]);
+    expect(tokensAlias(`SPEI RECIBIDO ${"X".repeat(31)} HALCON`)).toEqual(["HALCON"]);
+    expect(tokensAlias("SPEI RECIBIDO TRANSFERENCIAINTERBANCARIAELECTRONIC LAURA GOMEZ")).toEqual(["GOMEZ", "LAURA"]);
+    expect(tokensAlias(`SPEI RECIBIDO ${"X".repeat(31)} ABC`)).toBeNull();
+  });
 });
 
 describe("Conciliador con memoria", () => {

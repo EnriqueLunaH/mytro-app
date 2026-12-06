@@ -34,8 +34,9 @@ SEPTIEMBRE OCTUBRE NOVIEMBRE DICIEMBRE
 `.trim().split(/\s+/));
 
 export function tokensAlias(descripcion: string): string[] | null {
+  // Más de 30 letras no cabe en el esquema de parseMemoria: un alias así invalidaría toda la memoria.
   const palabras = clean(descripcion).split(" ").filter(
-    (palabra) => palabra.length >= 3 && !/\d/.test(palabra) && !STOPWORDS.has(palabra) && !RUIDO_BANCARIO.has(palabra),
+    (palabra) => palabra.length >= 3 && palabra.length <= 30 && !/\d/.test(palabra) && !STOPWORDS.has(palabra) && !RUIDO_BANCARIO.has(palabra),
   );
   const tokens = [...new Set(palabras)].sort();
   if (tokens.length > 6 || !tokens.some((palabra) => palabra.length >= 4)) return null;
