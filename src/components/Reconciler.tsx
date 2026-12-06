@@ -3,6 +3,8 @@
 import { Alert, Button, Card, Chip, Description, Form, Input, Label, Link, Radio, RadioGroup, Spinner, Table, Tabs, TextField } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import type { EvalReport } from "@/lib/evaluate";
+import { MEMORIA_VACIA, olvidarAlias, type MemoriaAlias } from "@/lib/memoria";
+import { aplicarRevision, type DecisionHumana } from "@/lib/revision";
 import type { AgentName, Finding, ReconciliationResult, TraceEvent } from "@/lib/types";
 import {
   translateAgent,
@@ -10,13 +12,15 @@ import {
   evalModeLabel,
   translateEvalMode,
   translateFinding,
-  translateMotivo,
   translateReason,
   translateStep,
   translateTraceDetail,
 } from "@/i18n/analysis";
 import { useI18n } from "@/i18n/language";
 import type { Lang, MessageKey } from "@/i18n/messages";
+import { MemoryPanel } from "./MemoryPanel";
+import { ReviewQueue } from "./ReviewQueue";
+import { cargarMemoria, guardarMemoria } from "./memoria-local";
 
 interface SavedEval {
   fecha: string;
@@ -46,6 +50,8 @@ interface HardEval {
 }
 
 type Status = { kind: "idle" } | { kind: "loading"; label: string } | { kind: "error"; message: string; trace?: TraceEvent[] } | { kind: "done"; result: ReconciliationResult; evalReport?: EvalReport };
+const EJEMPLOS_RECURRENTES = ["recurrente-1", "recurrente-2", "recurrente-3"] as const;
+type Ejemplo = "nov" | (typeof EJEMPLOS_RECURRENTES)[number];
 
 const SEV_STATUS: Record<Finding["severidad"], "danger" | "warning" | "default"> = { alta: "danger", media: "warning", baja: "default" };
 const SEV_KEY: Record<Finding["severidad"], MessageKey> = { alta: "sev.alta", media: "sev.media", baja: "sev.baja" };
@@ -66,6 +72,12 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [llm, setLlm] = useState<{ llm: boolean; model: string | null; provider?: "claude" | "gemini" | "compat" | null; fallback?: string | null } | null>(null);
   const [banco, setBanco] = useState<"csv" | "text">("csv");
+  const [ejemplo, setEjemplo] = useState<Ejemplo>("nov");
+  const [memoria, setMemoria] = useState(MEMORIA_VACIA);
+
+  useEffect(() => {
+    setMemoria(cargarMemoria());
+  }, []);
 
   useEffect(() => {
     fetch("/api/reconcile")
@@ -93,15 +105,32 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
     }
   }
 
-  const runDemo = () => call({ headers: { "content-type": "application/json" }, body: JSON.stringify({ banco, idioma: lang }) }, t("status.loadingDemo"));
+  const runDemo = () => call({ headers: { "content-type": "application/json" }, body: JSON.stringify({ banco, idioma: lang, ejemplo, memoria }) }, t("status.loadingDemo"));
 
   function onUpload(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const body = new FormData(e.currentTarget);
     body.set("idioma", lang);
+    body.set("memoria", JSON.stringify(memoria));
     call({ body }, t("status.loadingFiles"));
   }
 
+  function actualizarMemoria(m: MemoriaAlias) {
+    setMemoria(m);
+    guardarMemoria(m);
+  }
+
+  function onConfirm(itemId: string, decisiones: DecisionHumana[]) {
+    if (status.kind !== "done") return;
+    const out = aplicarRevision(status.result, itemId, decisiones, memoria, new Date().toISOString().slice(0, 10));
+    setStatus({ kind: "done", result: out.result, evalReport: undefined });
+    actualizarMemoria(out.memoria);
+  }
+
+  const mes = ejemplo === "nov" ? null : ejemplo.slice(-1);
+  const archivoEjemplo = mes === null
+    ? "/sample/estado-de-cuenta-nov-2026.csv"
+    : `/sample/recurrente/mes-${mes}/estado-de-cuenta-recurrente-s1-mes-${mes}.csv`;
   const loading = status.kind === "loading";
 
   return (
@@ -114,7 +143,36 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
             <Card.Description>{t("demo.description")}</Card.Description>
           </Card.Header>
           <Card.Content>
-            <RadioGroup name="banco" value={banco} onChange={(v) => setBanco(v as "csv" | "text")}>
+            <RadioGroup
+              name="ejemplo"
+              value={ejemplo}
+              onChange={(v) => {
+                setEjemplo(v as Ejemplo);
+                if (v !== "nov") setBanco("csv");
+              }}
+            >
+              <Label>{t("demo.dataset")}</Label>
+              <Radio value="nov">
+                <Radio.Content>
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
+                  {t("demo.dataset.nov")}
+                </Radio.Content>
+              </Radio>
+              {EJEMPLOS_RECURRENTES.map((valor, i) => (
+                <Radio key={valor} value={valor}>
+                  <Radio.Content>
+                    <Radio.Control>
+                      <Radio.Indicator />
+                    </Radio.Control>
+                    {t("demo.dataset.recurring", { n: i + 1 })}
+                  </Radio.Content>
+                </Radio>
+              ))}
+              <Description>{t("demo.dataset.recurring.help")}</Description>
+            </RadioGroup>
+            <RadioGroup className="mt-5" name="banco" value={banco} onChange={(v) => setBanco(v as "csv" | "text")}>
               <Label>{t("demo.format")}</Label>
               <Radio value="csv">
                 <Radio.Content>
@@ -125,7 +183,7 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
                 </Radio.Content>
                 <Description>{t("demo.csv.help")}</Description>
               </Radio>
-              <Radio value="text" isDisabled={!llm?.llm}>
+              <Radio value="text" isDisabled={!llm?.llm || ejemplo !== "nov"}>
                 <Radio.Content>
                   <Radio.Control>
                     <Radio.Indicator />
@@ -135,11 +193,13 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
                 <Description>{t("demo.pdf.help")}</Description>
               </Radio>
             </RadioGroup>
-            <dl className="mt-5 grid grid-cols-3 divide-x divide-border/70 overflow-hidden rounded-xl border border-border/70 bg-background/50">
-              <DatasetStat label={t("demo.stat.cfdi")} value={savedEval.dataset.cfdi} />
-              <DatasetStat label={t("demo.stat.movements")} value={savedEval.dataset.movimientos} />
-              <DatasetStat label={t("demo.stat.findings")} value={savedEval.dataset.hallazgosEsperados} />
-            </dl>
+            {ejemplo === "nov" && (
+              <dl className="mt-5 grid grid-cols-3 divide-x divide-border/70 overflow-hidden rounded-xl border border-border/70 bg-background/50">
+                <DatasetStat label={t("demo.stat.cfdi")} value={savedEval.dataset.cfdi} />
+                <DatasetStat label={t("demo.stat.movements")} value={savedEval.dataset.movimientos} />
+                <DatasetStat label={t("demo.stat.findings")} value={savedEval.dataset.hallazgosEsperados} />
+              </dl>
+            )}
           </Card.Content>
           <Card.Footer className="flex flex-col items-start gap-3">
             <div className="flex flex-wrap items-center gap-4">
@@ -151,7 +211,7 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
                   </>
                 )}
               </Button>
-              <Link href="/sample/estado-de-cuenta-nov-2026.csv" target="_blank">
+              <Link href={archivoEjemplo} target="_blank">
                 {t("demo.files")}
                 <Link.Icon />
               </Link>
@@ -202,6 +262,14 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
         </Card>
       </section>
 
+      {memoria.alias.length > 0 && (
+        <MemoryPanel
+          memoria={memoria}
+          onForget={(indice) => actualizarMemoria(olvidarAlias(memoria, indice))}
+          onForgetAll={() => actualizarMemoria(MEMORIA_VACIA)}
+        />
+      )}
+
       {status.kind === "loading" && (
         <Alert status="accent">
           <Alert.Indicator>
@@ -235,7 +303,7 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
         </div>
       )}
 
-      {status.kind === "done" && <Results result={status.result} evalReport={status.evalReport} />}
+      {status.kind === "done" && <Results result={status.result} evalReport={status.evalReport} onConfirm={onConfirm} />}
 
       <EvalTable savedEval={savedEval} />
       <HardEvalTable hardEval={hardEval} />
@@ -243,7 +311,11 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
   );
 }
 
-function Results({ result, evalReport }: { result: ReconciliationResult; evalReport?: EvalReport }) {
+function Results({ result, evalReport, onConfirm }: {
+  result: ReconciliationResult;
+  evalReport?: EvalReport;
+  onConfirm: (itemId: string, decisiones: DecisionHumana[]) => void;
+}) {
   const { t, lang, locale } = useI18n();
   const r = result.resumen;
   const txById = useMemo(() => new Map(result.txns.map((tx) => [tx.id, tx])), [result]);
@@ -353,41 +425,7 @@ function Results({ result, evalReport }: { result: ReconciliationResult; evalRep
         </Tabs.Panel>
 
         <Tabs.Panel className="pt-4" id="revision">
-          {result.review.length === 0 ? (
-            <p className="text-sm text-muted">{t("review.none")}</p>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {result.review.map((rv) => (
-                <Card key={rv.id} variant="secondary">
-                  <Card.Header>
-                    <Card.Title>{translateMotivo(rv.motivo, lang)}</Card.Title>
-                    {rv.sugerencia && <Card.Description>{t("review.suggestion", { text: rv.sugerencia })}</Card.Description>}
-                  </Card.Header>
-                  <Card.Content className="grid gap-4 text-sm md:grid-cols-2">
-                    <div>
-                      <p className="eyebrow mb-2">{t("review.movements")}</p>
-                      {rv.txnIds.map((id) => {
-                        const tx = txById.get(id)!;
-                        return (
-                          <p key={id} className="num">
-                            {tx.fecha} · {money(tx.monto, locale)} · {tx.descripcion}
-                          </p>
-                        );
-                      })}
-                    </div>
-                    <div>
-                      <p className="eyebrow mb-2">{t("review.candidates")}</p>
-                      {rv.eventIds.map((id) => (
-                        <p key={id}>
-                          {evLabel(id)} · <span className="num">{money(evById.get(id)?.monto ?? 0, locale)}</span> · {evById.get(id)?.concepto}
-                        </p>
-                      ))}
-                    </div>
-                  </Card.Content>
-                </Card>
-              ))}
-            </div>
-          )}
+          <ReviewQueue result={result} evLabel={evLabel} onConfirm={onConfirm} />
         </Tabs.Panel>
 
         <Tabs.Panel className="pt-4" id="conciliaciones">
@@ -424,8 +462,8 @@ function Results({ result, evalReport }: { result: ReconciliationResult; evalRep
                           ))}
                         </Table.Cell>
                         <Table.Cell>
-                          <Chip size="sm" variant="soft" color={m.method === "llm" ? "accent" : m.method === "suma" ? "warning" : "default"}>
-                            {m.method === "llm" ? t("method.llm") : m.method === "suma" ? t("method.sum") : t("method.rules")}
+                          <Chip size="sm" variant="soft" color={m.method === "humano" ? "success" : m.method === "llm" ? "accent" : m.method === "suma" ? "warning" : "default"}>
+                            {m.method === "humano" ? t("method.human") : m.method === "llm" ? t("method.llm") : m.method === "suma" ? t("method.sum") : t("method.rules")}
                           </Chip>
                         </Table.Cell>
                         <Table.Cell className="num whitespace-nowrap text-right">{roundPct(m.confidence, lang)}</Table.Cell>
