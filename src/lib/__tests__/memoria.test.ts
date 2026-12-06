@@ -12,6 +12,10 @@ import {
   type AliasAprendido,
   type MemoriaAlias,
 } from "../memoria";
+import { runPipeline, type BankInput } from "../pipeline";
+import { reconcile, scorePair } from "../reconcile";
+import { buildSampleDataset } from "../sample";
+import { buildStressDataset } from "../stress";
 import type { BankTxn, PaymentEvent } from "../types";
 
 const descripcionLaura = "SPEI RECIBIDO LAURA GOMEZ DIAZ";
@@ -168,5 +172,81 @@ describe("Memoria de alias", () => {
     expect(parseMemoria(memoriaCon({ ...aliasClip, fecha: "28/09/2026" }))).toBeNull();
     expect(parseMemoria(null)).toBeNull();
     expect(parseMemoria("memoria")).toBeNull();
+  });
+});
+
+describe("Conciliador con memoria", () => {
+  const razonAliasLaura = "contraparte reconocida por un alias aprendido (DIAZ GOMEZ LAURA)";
+
+  it.each([
+    { nombre: "noviembre", generar: buildSampleDataset },
+    ...[1, 2, 3].map((seed) => ({
+      nombre: `semilla ${seed}`,
+      generar: () => buildStressDataset({ seed, escala: 1 }),
+    })),
+  ])("conserva el resultado de $nombre con la memoria vacía", async ({ generar }) => {
+    const ds = generar();
+    const banco: BankInput = { ...ds.bankCsv, kind: "csv" };
+    const { matches, review, findings, resumen, events, txns } = await runPipeline(ds.cfdiFiles, banco);
+    const conMemoria = await runPipeline(ds.cfdiFiles, banco, { memoria: MEMORIA_VACIA });
+
+    expect(conMemoria.matches).toEqual(matches);
+    expect(conMemoria.review).toEqual(review);
+    expect(conMemoria.findings).toEqual(findings);
+    expect(conMemoria.resumen).toEqual(resumen);
+    expect((await reconcile(events, txns)).stats.porAlias).toBe(0);
+  });
+
+  it("sube el puntaje cuando el alias reconoce al pagador", () => {
+    const sinMemoria = scorePair(eventoLaura, txnLaura)!;
+    const conMemoria = scorePair(eventoLaura, txnLaura, memoriaCon(aliasLaura))!;
+
+    expect(sinMemoria.razones[2]).toBe("contraparte no aparece en la descripción");
+    expect(conMemoria.score).toBe(sinMemoria.score + 0.25);
+    expect(conMemoria.alias).toBe("DIAZ GOMEZ LAURA");
+    expect(conMemoria.razones[2]).toBe(razonAliasLaura);
+  });
+
+  it("ignora un alias cuyo RFC es de otra contraparte", () => {
+    const memoria = memoriaCon({ ...aliasLaura, rfc: aliasClip.rfc });
+    expect(scorePair(eventoLaura, txnLaura, memoria)).toEqual(scorePair(eventoLaura, txnLaura));
+  });
+
+  it("ignora los alias que coinciden con RFC distintos", () => {
+    const evento = { ...eventoLaura, contraparteRfc: aliasClip.rfc, contraparteNombre: aliasClip.nombre };
+    const txn = { ...txnLaura, descripcion: "DEP PAGOS CLIP 1234567" };
+    const memoria = memoriaCon(aliasClip, otroAliasClip);
+
+    expect(scorePair(evento, txn, memoria)).toEqual(scorePair(evento, txn));
+  });
+
+  it("usa el alias para conciliar un abono que paga dos facturas", async () => {
+    const eventos = [
+      { ...eventoLaura, monto: 5800 },
+      { ...eventoLaura, id: "evento-2", sourceUuid: "factura-2", cfdiUuids: ["factura-2"], monto: 7540 },
+    ];
+    const txn = { ...txnLaura, fecha: "2026-09-08", monto: 13340, descripcion: `${descripcionLaura} PAGO FACTURAS` };
+    const sinMemoria = await reconcile(eventos, [txn]);
+    const conMemoria = await reconcile(eventos, [txn], undefined, memoriaCon(aliasLaura));
+
+    expect(sinMemoria.matches).toEqual([]);
+    expect(sinMemoria.review).toEqual([]);
+    expect(conMemoria.matches).toHaveLength(1);
+    expect(conMemoria.matches[0]).toMatchObject({ txnId: txn.id, eventIds: eventos.map((evento) => evento.id), method: "suma" });
+    expect(conMemoria.matches[0].razones).toContain(razonAliasLaura);
+    expect(conMemoria.stats.porAlias).toBe(1);
+  });
+
+  it("agrega la nota del Conciliador solo si hay alias en memoria", async () => {
+    const ds = buildSampleDataset();
+    const banco: BankInput = { ...ds.bankCsv, kind: "csv" };
+    const sinMemoria = await runPipeline(ds.cfdiFiles, banco);
+    const memoriaVacia = await runPipeline(ds.cfdiFiles, banco, { memoria: MEMORIA_VACIA });
+    const conMemoria = await runPipeline(ds.cfdiFiles, banco, { memoria: memoriaCon(aliasLaura) });
+    const paso = "Usar memoria de alias";
+
+    expect(sinMemoria.trace.some((nota) => nota.step === paso)).toBe(false);
+    expect(memoriaVacia.trace.some((nota) => nota.step === paso)).toBe(false);
+    expect(conMemoria.trace.find((nota) => nota.step === paso)).toMatchObject({ agent: "Conciliador" });
   });
 });

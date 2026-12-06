@@ -4,6 +4,7 @@ import { audit } from "./audit";
 import { checkBalanceChain, parseBankCsv } from "./bank-csv";
 import { CfdiParseError, inferTaxpayerRfc, parseCfdi } from "./cfdi";
 import { pick, type Idioma } from "./idioma";
+import { enConflicto, type MemoriaAlias } from "./memoria";
 import { buildPaymentEvents, reconcile, type Resolver } from "./reconcile";
 import type { AgentName, BankTxn, Cfdi, ReconciliationResult, TraceEvent } from "./types";
 
@@ -31,6 +32,7 @@ export interface PipelineOptions {
   extractor?: BankExtractor;
   /** Resolutor de empates con IA. Si falta, los empates van a revisión humana. */
   resolver?: Resolver;
+  memoria?: MemoriaAlias;
   /** Tokens que gastó el resolutor (para la traza). */
   resolverUsage?: () => TraceEvent["llm"];
   /** Para mostrar en la UI qué modelo se usó (o null si no hay IA). */
@@ -134,12 +136,17 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
     tr.note("Conciliador", "Construir pagos esperados", `${events.length} pagos esperados en el banco (${events.filter((e) => e.kind === "PUE").length} PUE, ${events.filter((e) => e.kind === "PAGO").length} de complementos, ${events.filter((e) => e.kind === "PPD").length} PPD sin complemento)`);
 
     const rec = await tr.run("Conciliador", "Emparejar facturas ↔ movimientos", async () => {
-      const r = await reconcile(events, txns, opts.resolver);
+      const r = await reconcile(events, txns, opts.resolver, opts.memoria);
       return {
         value: r,
         detail: `${r.stats.exactos} por reglas, ${r.stats.sumas} por suma de facturas, ${r.stats.grupos} grupo(s) empatado(s) → ${r.stats.resueltosIa} resuelto(s) por IA, ${r.stats.aRevision} a revisión humana`,
       };
     });
+    if (opts.memoria?.alias.length) {
+      const memoria = opts.memoria;
+      const conflictos = memoria.alias.filter((alias) => enConflicto(memoria, alias)).length;
+      tr.note("Conciliador", "Usar memoria de alias", `${rec.stats.porAlias} conciliación(es) usaron un alias aprendido; ${memoria.alias.length} alias en memoria, ${conflictos} en conflicto`);
+    }
     if (rec.stats.grupos) {
       tr.note("Resolutor IA", "Desempatar candidatos", opts.resolver ? `${rec.stats.resueltosIa} decisión(es) aceptada(s) con confianza ≥ 75 %` : "IA no configurada: los empates se enviaron a revisión humana", opts.resolver ? "ok" : "omitido");
       const u = opts.resolverUsage?.();
