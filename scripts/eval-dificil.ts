@@ -12,9 +12,9 @@
 //   MYTRO_EVAL_MERGE=1            conserva las corridas válidas del archivo anterior y solo mide
 //                                 las que faltan o quedaron sin medir por cuota (ahorra cuota)
 //
-// Si la API responde 429 (cuota agotada), la corrida queda "sin medir": no cuenta como falla
+// Si la API responde 429 (cuota agotada) o 503 (saturada), la corrida queda "sin medir": no cuenta como falla
 // del modelo ni entra en los promedios. Lo mismo si el resolutor de "ia-csv" no pudo
-// responder por cuota, porque esa corrida ya no mide al resolutor.
+// responder por cuota o saturación, porque esa corrida ya no mide al resolutor.
 //
 // `npm run eval:dificil -- --check` (CI): solo reglas, no escribe nada y falla si las reglas
 // afirman una sola conciliación falsa o mencionan un id que no existe.
@@ -52,7 +52,8 @@ interface Run {
   sinMedir?: boolean;
 }
 
-const isQuota = (msg: string) => /429|cuota|quota/i.test(msg);
+// 429 (cuota) y 503 (servicio saturado) son del servicio, no del modelo: la corrida no lo mide.
+const isQuota = (msg: string) => /\b(429|503)\b|cuota|quota/i.test(msg);
 const runKey = (r: Pick<Run, "modo" | "modelo" | "seed" | "escala">) => `${r.modo}|${r.modelo ?? ""}|${r.seed}|${r.escala}`;
 
 const OUT = join(process.cwd(), "src", "data", "eval-dificil.json");
@@ -83,7 +84,7 @@ function describe(ds: SampleDataset) {
 
 function print(run: Run) {
   const head = `${run.modo}${run.modelo ? `@${run.modelo}` : ""}`.padEnd(36) + ` s${run.seed} x${run.escala}`;
-  if (!run.reporte) return console.log(`${head}  ${run.sinMedir ? "SIN MEDIR (cuota)" : "ERROR"}: ${run.error}`);
+  if (!run.reporte) return console.log(`${head}  ${run.sinMedir ? "SIN MEDIR (cuota o API saturada)" : "ERROR"}: ${run.error}`);
   const r = run.reporte;
   console.log(
     `${head}  conc P=${pct(r.conciliacion.precision)} R=${pct(r.conciliacion.recall)} | hall P=${pct(r.hallazgos.precision)} R=${pct(r.hallazgos.recall)} | rev=${r.enRevision} | ids inv=${r.idsInventados} | ${(run.ms / 1000).toFixed(1)} s${run.tokens ? ` | ${run.tokens.input}+${run.tokens.output} tok` : ""}`,
