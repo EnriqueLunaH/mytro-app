@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="G" Folio="G201" Fecha="2026-10-20T10:15:00" FormaPago="03" MetodoPago="PUE" SubTotal="850.53" Moneda="MXN" Total="986.62" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="06700">
+  <cfdi:Emisor Rfc="PCE050505PP2" Nombre="PAPELERIA CENTRAL SA DE CV" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="LORM900101AB1" Nombre="MARIA FERNANDA LOPEZ RUIZ" DomicilioFiscalReceptor="06700" RegimenFiscalReceptor="626" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="81111500" Cantidad="1" ClaveUnidad="E48" Descripcion="Papeleria y consumibles de oficina" ValorUnitario="850.53" Importe="850.53" ObjetoImp="02">
+      <cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="850.53" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="136.09"/></cfdi:Traslados></cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="136.09"><cfdi:Traslados><cfdi:Traslado Base="850.53" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="136.09"/></cfdi:Traslados></cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="332CE842-1496-4BBA-A3F9-A3A28-341D6B" FechaTimbrado="2026-10-20T10:16:00" RfcProvCertif="SAT970701NN3" NoCertificadoSAT="00001000000500000000"/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

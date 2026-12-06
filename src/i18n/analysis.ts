@@ -119,6 +119,7 @@ const REASONS: Record<string, string> = {
   "contraparte reconocida en la descripción": "counterparty recognized in the description",
   "contraparte parcialmente reconocida": "counterparty partly recognized",
   "contraparte no aparece en la descripción": "counterparty not in the description",
+  "confirmado por una persona": "confirmed by a person",
 };
 
 export function translateReason(razon: string, lang: Lang): string {
@@ -136,6 +137,9 @@ export function translateReason(razon: string, lang: Lang): string {
 
   const combo = razon.match(/^un solo movimiento paga (\d+) facturas \((.*)\)$/);
   if (combo) return `one payment covers ${combo[1]} invoices (${combo[2]})`;
+
+  const alias = razon.match(/^contraparte reconocida por un alias aprendido \((.+)\)$/);
+  if (alias) return `counterparty recognized by a learned alias (${alias[1]})`;
 
   // El texto después de "IA:" lo escribió el modelo, ya en inglés si se pidió: se conserva tal cual.
   const ai = razon.match(/^IA: (.*)$/);
@@ -155,6 +159,7 @@ const AGENTS_EN: Record<AgentName, string> = {
   Conciliador: "Reconciler",
   "Resolutor IA": "AI resolver",
   "Clasificador IA": "AI classifier",
+  "Revisión humana": "Human review",
   Auditor: "Auditor",
 };
 
@@ -171,8 +176,10 @@ const STEPS_EN: Record<string, string> = {
   "Verificar cadena de saldos": "Verify the balance chain",
   "Construir pagos esperados": "Build the expected payments",
   "Emparejar facturas ↔ movimientos": "Match invoices ↔ movements",
+  "Usar memoria de alias": "Use the alias memory",
   "Desempatar candidatos": "Break ties between candidates",
   "Aplicar reglas fiscales": "Apply tax rules",
+  "Confirmar candidatos": "Confirm candidates",
 };
 
 export function translateStep(step: string, lang: Lang): string {
@@ -203,9 +210,17 @@ const DETAIL_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
     /^(\d+) por reglas, (\d+) por suma de facturas, (\d+) grupo\(s\) empatado\(s\) → (\d+) resuelto\(s\) por IA, (\d+) a revisión humana$/,
     (m) => `${m[1]} by rules, ${m[2]} by invoice sum, ${m[3]} tied group(s) → ${m[4]} resolved by AI, ${m[5]} sent to human review`,
   ],
+  [
+    /^(\d+) conciliación\(es\) usaron un alias aprendido; (\d+) alias en memoria, (\d+) en conflicto$/,
+    (m) => `${m[1]} match(es) used a learned alias; ${m[2]} alias(es) in memory, ${m[3]} in conflict`,
+  ],
   [/^(\d+) decisión\(es\) aceptada\(s\) con confianza ≥ 75 %$/, (m) => `${m[1]} decision(s) accepted with confidence ≥ 75%`],
   [/^IA no configurada: los empates se enviaron a revisión humana$/, () => "AI not configured: ties were sent to human review"],
   [/^(\d+) hallazgo\(s\), (\d+) de severidad alta$/, (m) => `${m[1]} finding(s), ${m[2]} high severity`],
+  [
+    /^(\d+) movimiento\(s\) conciliado\(s\) por una persona, (\d+) sin factura; (\d+) alias aprendido\(s\)$/,
+    (m) => `${m[1]} movement(s) matched by a person, ${m[2]} with no invoice; ${m[3]} alias(es) learned`,
+  ],
 ];
 
 export function translateTraceDetail(detail: string, lang: Lang): string {

@@ -4,7 +4,9 @@ import { evaluate } from "@/lib/evaluate";
 import { parseIdioma, pick, type Idioma } from "@/lib/idioma";
 import { checkAiQuota, clientIp, countPdfPages, MAX_PDF_PAGES, MAX_TEXT_CHARS } from "@/lib/limits";
 import { createExtractor, createResolver, getProvider } from "@/lib/llm";
+import { parseMemoria, type MemoriaAlias } from "@/lib/memoria";
 import { PipelineError, runPipeline, type BankInput, type PipelineOptions } from "@/lib/pipeline";
+import { buildRecurringMonths } from "@/lib/recurrente";
 import { buildSampleDataset } from "@/lib/sample";
 
 export const runtime = "nodejs";
@@ -18,6 +20,23 @@ const MAX_XML_BYTES = 2 * 1024 * 1024;
 const MAX_BANK_BYTES = 10 * 1024 * 1024;
 
 type Note = NonNullable<PipelineOptions["notes"]>[number];
+
+function leerMemoria(valor: unknown, notes: Note[], idioma: Idioma): MemoriaAlias | undefined {
+  if (valor === undefined || valor === null) return undefined;
+  try {
+    const datos: unknown = typeof valor === "string" && valor.length <= 200_000 ? JSON.parse(valor) : valor;
+    const memoria = parseMemoria(datos);
+    if (memoria) return memoria;
+  } catch {
+    // El JSON inválido se reporta igual que cualquier memoria fuera del esquema.
+  }
+  notes.push({
+    step: pick(idioma, "Memoria de alias", "Alias memory"),
+    detail: pick(idioma, "La memoria de alias enviada no es válida; se ignoró.", "The alias memory that was sent is not valid; it was ignored."),
+    status: "aviso",
+  });
+  return undefined;
+}
 
 function bankKind(name: string): BankInput["kind"] | null {
   const ext = name.toLowerCase().split(".").pop();
@@ -79,13 +98,15 @@ export async function POST(req: Request) {
 
     // Modo demo: datos de ejemplo generados en el servidor + evaluación contra la respuesta correcta.
     if (contentType.includes("application/json")) {
-      const body = (await req.json().catch(() => ({}))) as { banco?: "csv" | "text"; ia?: boolean; idioma?: unknown };
+      const body = (await req.json().catch(() => ({}))) as { banco?: "csv" | "text"; ia?: boolean; idioma?: unknown; ejemplo?: unknown; memoria?: unknown };
       idioma = parseIdioma(body.idioma);
-      const ds = buildSampleDataset();
-      const bank: BankInput = body.banco === "text" ? { name: ds.bankText.name, content: ds.bankText.content, kind: "text" } : { name: ds.bankCsv.name, content: ds.bankCsv.content, kind: "csv" };
+      const ejemplo = body.ejemplo === "recurrente-1" || body.ejemplo === "recurrente-2" || body.ejemplo === "recurrente-3" ? body.ejemplo : "nov";
+      const ds = ejemplo === "nov" ? buildSampleDataset() : buildRecurringMonths({ seed: 1, meses: 3 })[Number(ejemplo.slice(-1)) - 1];
+      const bank: BankInput = ejemplo === "nov" && body.banco === "text" ? { name: ds.bankText.name, content: ds.bankText.content, kind: "text" } : { name: ds.bankCsv.name, content: ds.bankCsv.content, kind: "csv" };
+      const memoria = leerMemoria(body.memoria, notes, idioma);
       const opts = aiOptions(req, bank.kind, body.ia !== false, notes, idioma);
       if ("limited" in opts) return tooMany(opts.limited, idioma);
-      const result = await runPipeline(ds.cfdiFiles, bank, opts);
+      const result = await runPipeline(ds.cfdiFiles, bank, { ...opts, memoria });
       return NextResponse.json({ result, eval: evaluate(result, ds), demo: true });
     }
 
@@ -139,9 +160,10 @@ export async function POST(req: Request) {
     const cfdiFiles = await Promise.all(xmlFiles.filter((f) => f.size <= MAX_XML_BYTES).map(async (f) => ({ name: f.name, content: await f.text() })));
     const bank: BankInput = { name: bankFile.name, kind, content };
 
+    const memoria = leerMemoria(form.get("memoria"), notes, idioma);
     const opts = aiOptions(req, kind, true, notes, idioma);
     if ("limited" in opts) return tooMany(opts.limited, idioma);
-    const result = await runPipeline(cfdiFiles, bank, { ...opts, rfc });
+    const result = await runPipeline(cfdiFiles, bank, { ...opts, rfc, memoria });
     return NextResponse.json({ result, demo: false });
   } catch (e) {
     if (e instanceof PipelineError) return NextResponse.json({ error: e.message, trace: e.trace }, { status: 422 });

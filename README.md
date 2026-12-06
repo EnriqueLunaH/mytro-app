@@ -64,6 +64,7 @@ Swapping models is a configuration change, and `npm run eval` measures whichever
 | The extractor misreads a row | The running-balance chain catches it; one self-correction round with the exact failing rows | `bank-csv.ts`, `llm.ts` |
 | Abuse of the public endpoint (it spends the server's key) | AI quota per IP and per day; a CSV degrades to rules only, a PDF gets a 429; PDFs capped at 30 pages | `limits.ts`, `route.ts` |
 | Many ties at once | Resolved in parallel (at most 4 at a time) and applied in a fixed order | `reconcile.ts` (`mapLimit`) |
+| A learned alias matches two different clients | Neither is used; the tie goes to review | `memoria.ts` |
 
 Every failure path above is covered by a test in `src/lib/__tests__/`.
 
@@ -132,6 +133,27 @@ What this does and does not show:
 - **The hybrid is not perfect, and the benchmark shows where.** In one ~120-CFDI month a deposit that paid 3 invoices had exactly the same amount as an unrelated invoice, so the sum rule never ran: the deposit was left unmatched and its 3 invoices were reported as unpaid (4 wrong findings, no false match). We did not tune the rules to this generator; that case stays in the numbers.
 - **The generator is ours.** It encodes what we think a hard month looks like, so it can share blind spots with our rules. That is why it is seeded and open: anyone can change the mix in `stress.ts` and rerun.
 
+### Learning from human review across months
+
+An alias links the significant words in a bank description to a counterparty's RFC. Mytro learns it when a person confirms which invoices a movement pays for a single counterparty whose name Mytro could not recognize in the description.
+
+- An alias requires an exact match on each of its words.
+- When matching aliases point to different counterparties, Mytro ignores the aliases for that movement.
+- The person can forget individual aliases or clear the whole memory.
+- The browser stores the memory locally.
+- Human confirmation is the only source of new aliases. The rules and the AI resolver never teach the memory.
+
+| Month | Review groups, no memory | Review groups, with memory | Matches by a learned alias | False matches (both arms) | Findings precision before review: no memory → with memory |
+|---|---|---|---|---|---|
+| 1 | 6 | 6 | 0 | 0 | 40.0 % → 40.0 % |
+| 2 | 6 | 3 | 9 | 0 | 40.0 % → 100.0 % |
+| 3 | 6 | 3 | 9 | 0 | 40.0 % → 100.0 % |
+
+- The benchmark uses rules only, with the AI resolver off, 3 seeds and a simulated reviewer who gives the ground-truth answer.
+- The generator deliberately includes clients who pay from accounts with other names. The results show how the mechanism behaves on these scenarios. Estimating the savings in real months requires separate measurements.
+- When CLIP collects payments for different clients, its aliases conflict and the tie still goes to review each month.
+- If a learned payer starts paying another client's invoices for the same amount, Mytro can match the payment to the original client. The person can correct the memory by forgetting the alias.
+
 ## Run it
 
 ```bash
@@ -146,9 +168,11 @@ npm run dev                  # http://localhost:3000
 | `npm run eval:dificil` | The same ablation on seeded hard months of ~25, ~50 and ~125 CFDIs (`MYTRO_STRESS_SEEDS`, `MYTRO_STRESS_ESCALAS`, `MYTRO_EVAL_MERGE=1` to fill in only what is missing). `-- --check` runs it rules-only in CI and fails on a single false match |
 | `npm run eval` | Measures accuracy against the ground truth (all modes, including the ablation, when an API key is set) and saves the results. Without a key it re-measures rules only and keeps earlier AI runs with their dates |
 | `npm run eval:check` | Rules-only accuracy gate used by CI: fails if precision or findings recall drop below 100 % |
+| `npm run eval:memoria` | Compares recurring months with and without alias memory using rules only and saves `src/data/eval-memoria.json` |
+| `npm run eval:memoria:check` | Checks the alias memory invariants in CI without writing results |
 | `npm run sample` | Writes the sample CFDIs and bank statements to `public/sample/` |
 
-CI (GitHub Actions) runs typecheck, lint, tests, the accuracy gate and the production build on every push.
+CI (GitHub Actions) runs typecheck, lint, tests, the accuracy gate, the alias memory check and the production build on every push.
 
 Optional environment variables: `GROQ_API_KEY` (enables the Qwen fallback through Groq), `MYTRO_FALLBACK_BASE_URL` (another OpenAI-compatible API for the fallback, e.g. `http://localhost:11434/v1` for Ollama), `MYTRO_FALLBACK_MODEL` (default `qwen/qwen3.8-27b`; with Ollama, the local tag such as `qwen3:8b`), `MYTRO_FALLBACK_API_KEY`, `MYTRO_FALLBACK=0` (turn the fallback off), `MYTRO_PROVIDER` (`gemini`, `claude` or `compat`), `MYTRO_GEMINI_MODEL` (default `gemini-3.5-flash-lite`; check which models your key can use in AI Studio), `MYTRO_MODEL` (Claude model), `MYTRO_DISABLE_LLM=1`, `MYTRO_AI_PER_IP` (AI reconciliations per IP every 10 minutes, default 8) and `MYTRO_AI_PER_DAY` (default 300). The quota is kept in memory per server instance; a shared store such as Redis would replace it in production.
 
