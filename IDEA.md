@@ -157,9 +157,9 @@ Ya está hecho:
 
 Falta, en orden de prioridad:
 1. Desplegar en Vercel con `GEMINI_API_KEY` y `GROQ_API_KEY` (el repositorio ya está en GitHub).
-2. ~~Correr `npm run eval` con la clave de Gemini y publicar los números reales~~ Hecho el 5 dic (sección 3). Repetir con el dataset difícil.
-3. Interfaz en inglés (con opción de español): textos de la UI, hallazgos y traza.
-4. Dataset más difícil con semilla: más empates, descripciones crípticas, varios formatos de banco, texto con errores tipo OCR; medir también la autocorrección con y sin el aviso de saldos.
+2. ~~Correr `npm run eval` con la clave de Gemini y publicar los números reales~~ Hecho el 5 dic, también con el dataset difícil (sección 3). Falta solo 3.6-flash en ~125 CFDI: `MYTRO_PROVIDER=gemini MYTRO_EVAL_MERGE=1 MYTRO_EVAL_MODELS=gemini-3.6-flash npm run eval:dificil` cuando se renueve la cuota (~18 de las 20 peticiones diarias).
+3. ~~Interfaz en inglés (con opción de español): textos de la UI, hallazgos y traza.~~ Hecho.
+4. ~~Dataset más difícil con semilla~~ Hecho (`src/lib/stress.ts`: empates, nombres abreviados o cortados, un depósito que paga varias facturas). Falta: varios formatos de banco, texto con errores tipo OCR y medir la autocorrección con y sin el aviso de saldos.
 5. Prueba de escala (cientos de CFDI, miles de movimientos) con tiempos medidos.
 6. Traza en vivo (streaming) para que en el demo se vea a cada agente trabajar.
 7. Video de 2:30–3:00 en inglés y envío en Devpost horas antes del cierre del 7 de diciembre.
