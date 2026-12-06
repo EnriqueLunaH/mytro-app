@@ -42,6 +42,7 @@ const en = {
   "demo.files": "View sample files",
   "ai.checking": "Checking AI…",
   "ai.active": "AI active · {model}",
+  "ai.activeFallback": "AI active · {model} (fallback: {fallback})",
   "ai.off": "AI not configured: ties go to human review",
 
   "upload.eyebrow": "With your own files",
@@ -113,6 +114,7 @@ const en = {
   "trace.skipped": "skipped",
   "unit.ms": "ms",
   "unit.tokens": "tokens",
+  "trace.fallback": "fallback: {model}",
   "unit.s": "s",
   "hard.title": "Ablation on hard months",
   "hard.intro":
@@ -175,6 +177,7 @@ const es: Dictionary = {
   "demo.files": "Ver archivos de ejemplo",
   "ai.checking": "Comprobando IA…",
   "ai.active": "IA activa · {model}",
+  "ai.activeFallback": "IA activa · {model} (respaldo: {fallback})",
   "ai.off": "IA no configurada: los empates van a revisión humana",
 
   "upload.eyebrow": "Con tus propios archivos",
@@ -246,6 +249,7 @@ const es: Dictionary = {
   "trace.skipped": "omitido",
   "unit.ms": "ms",
   "unit.tokens": "tokens",
+  "trace.fallback": "respaldo: {model}",
   "unit.s": "s",
   "hard.title": "Ablación en meses difíciles",
   "hard.intro":

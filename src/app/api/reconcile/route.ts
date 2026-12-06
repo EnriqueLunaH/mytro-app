@@ -152,5 +152,5 @@ export async function POST(req: Request) {
 
 export async function GET() {
   const p = getProvider();
-  return NextResponse.json({ llm: !!p, model: p?.model ?? null, provider: p?.name ?? null });
+  return NextResponse.json({ llm: !!p, model: p?.model ?? null, provider: p?.name ?? null, fallback: p?.fallback?.model ?? null });
 }

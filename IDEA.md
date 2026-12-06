@@ -101,7 +101,8 @@ El argumento, corregido con estos datos:
 
 | Falla | Qué pasa | Dónde |
 |---|---|---|
-| La API del LLM no responde, da 429 (también al agotar la cuota gratis) o 5xx | El SDK reintenta con backoff; si se agota, los empates van a revisión humana y el resto del reporte sale igual | `ai/gemini.ts`, `ai/claude.ts`, `reconcile.ts` |
+| La API del LLM no responde, da 429 (también al agotar la cuota gratis) o 5xx | Con respaldo configurado, la petición va a Qwen (Groq u Ollama); si no, el SDK reintenta con backoff. Si aun así falla, los empates van a revisión humana y el resto del reporte sale igual | `ai/fallback.ts`, `ai/gemini.ts`, `ai/claude.ts`, `reconcile.ts` |
+| Gemini se cuelga por saturación de la capa gratis | Con respaldo, tiene a lo más 25 s por llamada y luego responde Qwen dentro del mismo plazo; la traza marca qué pasos respondió el respaldo | `ai/fallback.ts` |
 | Una llamada tardaría más que el límite de la función (120 s) | Plazo compartido por petición: cada llamada usa solo el tiempo que queda; la autocorrección del extractor se salta si no hay tiempo | `deadline.ts`, `ai/types.ts` (`ensureTime`) |
 | El modelo rechaza la petición | Respaldo del lado del servidor (`fallbacks: "default"`); si aun así rechaza, error claro | `llm.ts` |
 | La salida no cumple el esquema | Se descarta, nunca se usa a medias | `llm.ts` |
@@ -117,7 +118,7 @@ El argumento, corregido con estos datos:
 | Un juez extranjero no sabe qué es un CFDI | README y video abren con el problema universal; glosario corto. |
 | Tres días es poco tiempo | Alcance cerrado: conciliación + auditoría. **No** calculamos impuestos ni declaramos. |
 | Datos reales son privados | Generamos CFDI y estados de cuenta sintéticos realistas (RFC genéricos de prueba). |
-| La app depende de la API de un LLM | Los pasos deterministas funcionan sin LLM; el demo con CSV corre aunque falle la API. Los agentes no dependen de un proveedor: Gemini o Claude se eligen por configuración. |
+| La app depende de la API de un LLM | Los pasos deterministas funcionan sin LLM; el demo con CSV corre aunque falle la API. Los agentes no dependen de un proveedor: Gemini o Claude se eligen por configuración, y Qwen (vía Groq u Ollama) entra de respaldo si Gemini está saturado. |
 | No hay presupuesto para pagar una API | Gemini (Google AI Studio) tiene capa gratis y la app casi no llama al LLM (una llamada por empate, una o dos por PDF). La cuota por IP y por día protege esa capa gratis. |
 | La capa gratis de Gemini puede usar los datos enviados para mejorar los productos de Google | Aviso en la pantalla de subida: solo datos de prueba o anonimizados. Con datos reales, capa de pago o Claude. |
 | La app desplegada gasta nuestra clave sin control | Cuota por IP y por día, tope de páginas del PDF y de tamaño del texto. |
@@ -144,10 +145,11 @@ Ya está hecho:
 - [x] Meses difíciles con semilla (~25, ~50 y ~125 CFDI) para la ablación, con chequeo en CI de 0 conciliaciones falsas.
 - [ ] Medir gemini-3.6-flash solo en ~125 CFDI (quedó sin medir por la cuota diaria de la capa gratis).
 - [x] Proveedor de IA intercambiable (`src/lib/ai/`): Gemini por defecto (capa gratis) y Claude como alternativa, con las mismas validaciones y pruebas.
+- [x] Respaldo híbrido: si Gemini no responde, Qwen (`qwen/qwen3.8-27b` vía Groq, u Ollama en local con `MYTRO_FALLBACK_BASE_URL`) contesta la misma petición (`ai/compat.ts`, `ai/fallback.ts`).
 - [x] CI en GitHub Actions: tipos, lint, pruebas, evaluación sin IA (falla si baja la precisión) y build.
 
 Falta, en orden de prioridad:
-1. Desplegar en Vercel con `GEMINI_API_KEY` (el repositorio ya está en GitHub).
+1. Desplegar en Vercel con `GEMINI_API_KEY` y `GROQ_API_KEY` (el repositorio ya está en GitHub).
 2. ~~Correr `npm run eval` con la clave de Gemini y publicar los números reales~~ Hecho el 5 dic (sección 3). Repetir con el dataset difícil.
 3. Interfaz en inglés (con opción de español): textos de la UI, hallazgos y traza.
 4. Dataset más difícil con semilla: más empates, descripciones crípticas, varios formatos de banco, texto con errores tipo OCR; medir también la autocorrección con y sin el aviso de saldos.

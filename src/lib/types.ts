@@ -123,7 +123,8 @@ export interface TraceEvent {
   detail: string;
   ms: number;
   status: "ok" | "aviso" | "error" | "omitido";
-  llm?: { model: string; inputTokens: number; outputTokens: number };
+  /** `fallback`: respondió el modelo de respaldo porque el principal falló. */
+  llm?: { model: string; inputTokens: number; outputTokens: number; fallback?: boolean };
 }
 
 export interface ReconciliationResult {

@@ -3,16 +3,11 @@
 // con Zod aquí: el esquema que recibe el modelo es una guía, la validación es la garantía.
 
 import { ApiError, GoogleGenAI, type Content } from "@google/genai";
-import { z } from "zod";
 import { pick, type Idioma } from "../idioma";
-import { ensureTime, LlmError, type LlmProvider, type StructuredRequest, type StructuredResponse, type Turn } from "./types";
+import { ensureTime, LlmError, toJsonSchema, type LlmProvider, type StructuredRequest, type StructuredResponse, type Turn } from "./types";
 
-/** JSON Schema para `responseJsonSchema`: sin la clave `$schema`, que la API no necesita. */
-export function toGeminiSchema(schema: z.ZodType): Record<string, unknown> {
-  const json = z.toJSONSchema(schema) as Record<string, unknown>;
-  delete json.$schema;
-  return json;
-}
+/** JSON Schema para `responseJsonSchema`. */
+export const toGeminiSchema = toJsonSchema;
 
 function toContents(turns: Turn[]): Content[] {
   return turns.map((t) => ({
@@ -40,7 +35,8 @@ export function geminiError(e: unknown, model: string, idioma: Idioma = "es"): u
 
 const BLOCKED = new Set(["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"]);
 
-export function createGeminiProvider(model: string, apiKey: string): LlmProvider {
+/** `attempts`: intentos por llamada (con backoff). Con un respaldo configurado basta uno. */
+export function createGeminiProvider(model: string, apiKey: string, attempts = 3): LlmProvider {
   const ai = new GoogleGenAI({ apiKey });
   return {
     name: "gemini",
@@ -60,7 +56,7 @@ export function createGeminiProvider(model: string, apiKey: string): LlmProvider
             maxOutputTokens: req.maxTokens,
             abortSignal: req.deadline.signal,
             // Reintentos con backoff para 429/5xx dentro del plazo de la petición.
-            httpOptions: { timeout, retryOptions: { attempts: 3 } },
+            httpOptions: { timeout, retryOptions: { attempts } },
           },
         });
       } catch (e) {

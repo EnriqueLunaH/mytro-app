@@ -26,12 +26,15 @@ export function cost(provider: LlmProvider, t: { input: number; output: number }
  * proveedor activo en una sola corrida; si no, se mide el modelo configurado.
  */
 export function providersToMeasure(): LlmProvider[] {
+  // Cada corrida mide un solo modelo: sin respaldo, para no mezclar respuestas de dos modelos.
+  // Para medir Qwen (Groq u Ollama), MYTRO_PROVIDER=compat.
+  process.env.MYTRO_FALLBACK = "0";
   const base = getProvider();
   const models = process.env.MYTRO_EVAL_MODELS?.split(",")
     .map((m) => m.trim())
     .filter(Boolean);
   if (!base || !models?.length) return base ? [base] : [];
-  const envVar = base.name === "gemini" ? "MYTRO_GEMINI_MODEL" : "MYTRO_MODEL";
+  const envVar = base.name === "gemini" ? "MYTRO_GEMINI_MODEL" : base.name === "compat" ? "MYTRO_FALLBACK_MODEL" : "MYTRO_MODEL";
   return models.map((m) => {
     process.env[envVar] = m;
     return getProvider()!;

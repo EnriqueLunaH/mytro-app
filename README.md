@@ -38,12 +38,15 @@ The app works **without an API key**: CSV statements are read deterministically 
 
 ### Model-agnostic by design
 
-The agents never import a model SDK. They ask an `LlmProvider` for "JSON that matches this Zod schema" ([`src/lib/ai/types.ts`](src/lib/ai/types.ts)), and every answer is validated against that schema before an agent sees it. Two adapters ship today:
+The agents never import a model SDK. They ask an `LlmProvider` for "JSON that matches this Zod schema" ([`src/lib/ai/types.ts`](src/lib/ai/types.ts)), and every answer is validated against that schema before an agent sees it. Three adapters ship today:
 
 | Provider | Adapter | Notes |
 |---|---|---|
 | **Gemini** (Google AI Studio) | [`ai/gemini.ts`](src/lib/ai/gemini.ts) | Default when `GEMINI_API_KEY` is set (model `gemini-3.5-flash-lite`). JSON Schema output, PDFs as inline data, retries with backoff. Has a free tier, which the live demo uses |
 | **Claude** (Anthropic) | [`ai/claude.ts`](src/lib/ai/claude.ts) | Used when only `ANTHROPIC_API_KEY` is set, or with `MYTRO_PROVIDER=claude`. Structured outputs, native PDF input, effort control, server-side fallback when a request is declined |
+| **Qwen** via any OpenAI-compatible API ([Groq](https://console.groq.com) or a local [Ollama](https://ollama.com)) | [`ai/compat.ts`](src/lib/ai/compat.ts) | The **fallback** when `GROQ_API_KEY` (or `MYTRO_FALLBACK_BASE_URL`) is set: if Gemini is saturated (503), out of quota (429), slow or returns invalid output, the same request goes to `qwen/qwen3.8-27b`. JSON mode with the schema in the prompt, Qwen's reasoning hidden. Text only, so a PDF stays with the primary model. Also usable alone with `MYTRO_PROVIDER=compat` |
+
+**Fallback** ([`ai/fallback.ts`](src/lib/ai/fallback.ts)): with a fallback configured, the primary model does not retry and gets at most 25 s per call, leaving time in the request budget for Qwen to answer. The trace marks every step answered by the fallback (`fallback: qwen/…`), and the evaluation scripts turn it off so each run measures a single model.
 
 Swapping models is a configuration change, and `npm run eval` measures whichever provider is active against the same ground truth.
 
@@ -51,7 +54,8 @@ Swapping models is a configuration change, and `npm run eval` measures whichever
 
 | Failure | What happens | Code |
 |---|---|---|
-| LLM API down, 429 (including an exhausted free quota) or 5xx | The SDK retries with backoff; if it still fails, ties go to human review and the rest of the report is unaffected | `ai/gemini.ts`, `ai/claude.ts`, `reconcile.ts` |
+| LLM API down, 429 (including an exhausted free quota) or 5xx | With a fallback configured, the request goes to Qwen (Groq or Ollama). Otherwise the SDK retries with backoff. If it still fails, ties go to human review and the rest of the report is unaffected | `ai/fallback.ts`, `ai/gemini.ts`, `ai/claude.ts`, `reconcile.ts` |
+| The primary model hangs (saturated free tier) | With a fallback, it gets at most 25 s per call, then Qwen answers within the same request budget | `ai/fallback.ts` |
 | A call would outlive the serverless limit (120 s) | One time budget per request: each call gets only the time left, and the extractor skips its self-correction round if there is no time | `deadline.ts`, `ai/types.ts` (`ensureTime`) |
 | The model declines or is cut off | Clear error (Claude also retries on its server-side fallback model) | `ai/*.ts` |
 | Output is not valid JSON or does not match the schema | Discarded, never partially used | `ai/*.ts` |
@@ -140,11 +144,11 @@ npm run dev                  # http://localhost:3000
 
 CI (GitHub Actions) runs typecheck, lint, tests, the accuracy gate and the production build on every push.
 
-Optional environment variables: `MYTRO_PROVIDER` (`gemini` or `claude`), `MYTRO_GEMINI_MODEL` (default `gemini-3.5-flash-lite`; check which models your key can use in AI Studio), `MYTRO_MODEL` (Claude model), `MYTRO_DISABLE_LLM=1`, `MYTRO_AI_PER_IP` (AI reconciliations per IP every 10 minutes, default 8) and `MYTRO_AI_PER_DAY` (default 300). The quota is kept in memory per server instance; a shared store such as Redis would replace it in production.
+Optional environment variables: `GROQ_API_KEY` (enables the Qwen fallback through Groq), `MYTRO_FALLBACK_BASE_URL` (another OpenAI-compatible API for the fallback, e.g. `http://localhost:11434/v1` for Ollama), `MYTRO_FALLBACK_MODEL` (default `qwen/qwen3.8-27b`; with Ollama, the local tag such as `qwen3:8b`), `MYTRO_FALLBACK_API_KEY`, `MYTRO_FALLBACK=0` (turn the fallback off), `MYTRO_PROVIDER` (`gemini`, `claude` or `compat`), `MYTRO_GEMINI_MODEL` (default `gemini-3.5-flash-lite`; check which models your key can use in AI Studio), `MYTRO_MODEL` (Claude model), `MYTRO_DISABLE_LLM=1`, `MYTRO_AI_PER_IP` (AI reconciliations per IP every 10 minutes, default 8) and `MYTRO_AI_PER_DAY` (default 300). The quota is kept in memory per server instance; a shared store such as Redis would replace it in production.
 
 **Privacy:** on Gemini's free tier, Google may use submitted content to improve its products, so the live demo asks users to upload test or anonymized data only. With real taxpayer data, use a paid tier or Claude.
 
-Stack: Next.js 15, TypeScript, Tailwind, Google Gen AI SDK (Gemini) and Anthropic TypeScript SDK (Claude), Zod, fast-xml-parser, Vitest.
+Stack: Next.js 15, TypeScript, Tailwind, Google Gen AI SDK (Gemini), Anthropic TypeScript SDK (Claude), plain `fetch` for OpenAI-compatible APIs (Groq, Ollama), Zod, fast-xml-parser, Vitest.
 
 ## Scope
 
