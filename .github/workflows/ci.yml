@@ -26,5 +26,7 @@ jobs:
         run: npm run eval:check
       - name: Evaluación sin IA en meses difíciles (falla si las reglas afirman una conciliación falsa)
         run: npm run eval:dificil:check
+      - name: Evaluación de la memoria de alias (falla si la memoria provoca una conciliación falsa)
+        run: npm run eval:memoria:check
       - name: Build
         run: npm run build

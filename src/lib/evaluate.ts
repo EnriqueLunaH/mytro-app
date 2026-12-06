@@ -1,8 +1,9 @@
 // Evaluación contra la respuesta correcta del dataset de ejemplo.
 // Las métricas que mostramos en la app salen de aquí: nada se escribe a mano.
 
+import type { DecisionHumana } from "./revision";
 import type { SampleDataset } from "./sample";
-import type { ReconciliationResult } from "./types";
+import type { ReconciliationResult, ReviewItem } from "./types";
 
 export interface Metric {
   precision: number;
@@ -47,6 +48,21 @@ export function evaluate(result: ReconciliationResult, ds: SampleDataset): EvalR
     },
     ds,
   );
+}
+
+export function decisionesDelOraculo(item: ReviewItem, result: ReconciliationResult, ds: SampleDataset): DecisionHumana[] {
+  const clavePorTxn = new Map(Object.entries(ds.txnIdByKey).map(([clave, id]) => [id, clave]));
+  const eventoPorId = new Map(result.events.map((ev) => [ev.id, ev]));
+  return item.txnIds.map((txnId) => {
+    const clave = clavePorTxn.get(txnId);
+    const verdad = clave ? ds.truth.matches[clave] ?? [] : [];
+    const uuids = new Set(verdad.map((factura) => ds.uuidByKey[factura]));
+    const eventIds = item.eventIds.filter((id) => {
+      const evento = eventoPorId.get(id);
+      return evento && uuids.has(evento.sourceUuid);
+    });
+    return { txnId, eventIds: eventIds.length === verdad.length ? eventIds : [] };
+  });
 }
 
 export function scorePrediction(pred: Prediction, ds: SampleDataset): EvalReport {

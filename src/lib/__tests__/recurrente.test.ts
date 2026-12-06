@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { parseBankCsv } from "../bank-csv";
 import { parseCfdi } from "../cfdi";
-import { evaluate } from "../evaluate";
+import { decisionesDelOraculo, evaluate } from "../evaluate";
+import { enConflicto, MEMORIA_VACIA, type MemoriaAlias } from "../memoria";
 import { runPipeline } from "../pipeline";
 import { buildPaymentEvents, nameScore, scorePair } from "../reconcile";
 import { buildRecurringMonths } from "../recurrente";
+import { aplicarRevision } from "../revision";
 import { USER_RFC, type SampleDataset } from "../sample";
+import type { ReconciliationResult, ReviewItem } from "../types";
 
 const semillas = [1, 2, 3];
 const dosDigitos = (n: number) => String(n).padStart(2, "0");
@@ -175,5 +178,83 @@ describe("Meses recurrentes", () => {
       `Hallazgo de más: CFDI_SIN_PAGO:${claveFactura(1, 4)}`,
       `Hallazgo de más: INGRESO_SIN_CFDI:${claveMovimiento(1, 3)}`,
     ]);
+  });
+});
+
+describe("Protocolo de memoria", () => {
+  function conciliar(ds: SampleDataset, memoria: MemoriaAlias) {
+    return runPipeline(ds.cfdiFiles, { ...ds.bankCsv, kind: "csv" }, { memoria });
+  }
+
+  async function revisarMes(ds: SampleDataset, memoria = MEMORIA_VACIA) {
+    let result = await conciliar(ds, memoria);
+    for (const item of [...result.review]) {
+      ({ result, memoria } = aplicarRevision(result, item.id, decisionesDelOraculo(item, result, ds), memoria, `${ds.periodo}-28`));
+    }
+    return memoria;
+  }
+
+  function comprobarGrupoClip(result: ReconciliationResult, ds: SampleDataset, mes: number) {
+    expect(result.review).toHaveLength(1);
+    const [grupo] = result.review;
+    expect([...grupo.txnIds].sort()).toEqual([4, 5].map((n) => ds.txnIdByKey[claveMovimiento(mes, n)]).sort());
+    const facturas = grupo.eventIds.map((id) => result.events.find((ev) => ev.id === id)!.sourceUuid);
+    expect(facturas.sort()).toEqual([5, 6].map((n) => ds.uuidByKey[claveFactura(mes, n)]).sort());
+  }
+
+  it("G-6: aprende cuatro alias en el primer mes y marca los dos de CLIP en conflicto", async () => {
+    const [ds] = buildRecurringMonths({ seed: 1, meses: 1 });
+    const memoria = await revisarMes(ds);
+
+    expect(memoria.alias).toHaveLength(4);
+    expect(memoria.alias.map(({ tokens, rfc }) => ({ tokens, rfc }))).toEqual(expect.arrayContaining([
+      { tokens: ["DIAZ", "GOMEZ", "LAURA"], rfc: "CMA150310AB1" },
+      { tokens: ["CORPORATIVA", "HALCON", "TESORERIA"], rfc: "GAL180622KM3" },
+      { tokens: ["CLIP"], rfc: "ECO190415QW2" },
+      { tokens: ["CLIP"], rfc: "LJA170808ZT5" },
+    ]));
+    expect(memoria.alias.filter((alias) => enConflicto(memoria, alias)).map((alias) => alias.rfc).sort()).toEqual([
+      "ECO190415QW2",
+      "LJA170808ZT5",
+    ]);
+  });
+
+  it.each(semillas)("semilla %i: G-5, usa la memoria del primer mes y solo deja CLIP en revisión", async (seed) => {
+    const [primero, segundo] = buildRecurringMonths({ seed, meses: 2 });
+    const result = await conciliar(segundo, await revisarMes(primero));
+    comprobarGrupoClip(result, segundo, 2);
+
+    const eventoId = (n: number) => result.events.find((ev) => ev.sourceUuid === segundo.uuidByKey[claveFactura(2, n)])!.id;
+    const match = (n: number) => result.matches.find((m) => m.txnId === segundo.txnIdByKey[claveMovimiento(2, n)]);
+    for (const [n, palabras] of [[1, "DIAZ GOMEZ LAURA"], [2, "CORPORATIVA HALCON TESORERIA"]] as const) {
+      expect(match(n)).toMatchObject({
+        method: "exacto",
+        eventIds: [eventoId(n)],
+        razones: expect.arrayContaining([`contraparte reconocida por un alias aprendido (${palabras})`]),
+      });
+    }
+    const doble = match(3)!;
+    expect(doble.method).toBe("suma");
+    expect([...doble.eventIds].sort()).toEqual([eventoId(3), eventoId(4)].sort());
+    expect(evaluate(result, segundo).hallazgos).toMatchObject({ fp: 0, fn: 0 });
+  });
+
+  it("mantiene solo el empate de CLIP y ningún hallazgo de más en el tercer mes", async () => {
+    const [primero, segundo, tercero] = buildRecurringMonths({ seed: 1, meses: 3 });
+    const memoria = await revisarMes(segundo, await revisarMes(primero));
+    const result = await conciliar(tercero, memoria);
+
+    comprobarGrupoClip(result, tercero, 3);
+    expect(evaluate(result, tercero).hallazgos.fp).toBe(0);
+  });
+
+  it("elige ninguna factura si falta una parte de la respuesta correcta entre las candidatas", async () => {
+    const [ds] = buildRecurringMonths({ seed: 1, meses: 1 });
+    const result = await conciliar(ds, MEMORIA_VACIA);
+    const txnId = ds.txnIdByKey[claveMovimiento(1, 3)];
+    const eventoId = result.events.find((ev) => ev.sourceUuid === ds.uuidByKey[claveFactura(1, 3)])!.id;
+    const item: ReviewItem = { id: "respuesta-incompleta", motivo: "Candidatas incompletas", txnIds: [txnId], eventIds: [eventoId] };
+
+    expect(decisionesDelOraculo(item, result, ds)).toEqual([{ txnId, eventIds: [] }]);
   });
 });
