@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="A" Folio="A108" Fecha="2026-09-03T10:15:00" FormaPago="03" MetodoPago="PUE" SubTotal="19500.00" Moneda="MXN" Total="22620.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="06700">
+  <cfdi:Emisor Rfc="LORM900101AB1" Nombre="MARIA FERNANDA LOPEZ RUIZ" RegimenFiscal="626"/>
+  <cfdi:Receptor Rfc="DOL140303DO2" Nombre="DESARROLLOS OLMECA SC" DomicilioFiscalReceptor="06700" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="81111500" Cantidad="1" ClaveUnidad="E48" Descripcion="Servicios de consultoria septiembre" ValorUnitario="19500.00" Importe="19500.00" ObjetoImp="02">
+      <cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="19500.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="3120.00"/></cfdi:Traslados></cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="3120.00"><cfdi:Traslados><cfdi:Traslado Base="19500.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="3120.00"/></cfdi:Traslados></cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="4CAB01E6--41A-4BDF-A-53-4CDA0C-1D85A" FechaTimbrado="2026-09-03T10:16:00" RfcProvCertif="SAT970701NN3" NoCertificadoSAT="00001000000500000000"/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>
