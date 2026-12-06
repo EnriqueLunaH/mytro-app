@@ -155,6 +155,7 @@ const AGENTS_EN: Record<AgentName, string> = {
   Conciliador: "Reconciler",
   "Resolutor IA": "AI resolver",
   "Clasificador IA": "AI classifier",
+  "Revisión humana": "Human review",
   Auditor: "Auditor",
 };
 

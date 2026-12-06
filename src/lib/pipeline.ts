@@ -6,6 +6,7 @@ import { CfdiParseError, inferTaxpayerRfc, parseCfdi } from "./cfdi";
 import { pick, type Idioma } from "./idioma";
 import { enConflicto, type MemoriaAlias } from "./memoria";
 import { buildPaymentEvents, reconcile, type Resolver } from "./reconcile";
+import { calcularResumen } from "./resumen";
 import type { AgentName, BankTxn, Cfdi, ReconciliationResult, TraceEvent } from "./types";
 
 export interface BankInput {
@@ -160,9 +161,6 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
       return { value: f, detail: `${f.length} hallazgo(s), ${altas} de severidad alta`, status: altas ? "aviso" : "ok" };
     });
 
-    const evById = new Map(events.map((e) => [e.id, e]));
-    const montoConciliado = rec.matches.reduce((s, m) => s + m.eventIds.reduce((a, id) => a + (evById.get(id)?.monto ?? 0), 0), 0);
-    const montoSinSoporte = findings.filter((f) => f.code === "GASTO_SIN_CFDI" || f.code === "INGRESO_SIN_CFDI").reduce((s, f) => s + (f.monto ?? 0), 0);
     const meses = [...new Set(txns.map((t) => t.fecha.slice(0, 7)))].sort();
 
     return {
@@ -175,16 +173,15 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
       review: rec.review,
       findings,
       trace: tr.events,
-      resumen: {
-        cfdis: cfdis.length,
-        movimientos: txns.length,
-        conciliados: rec.matches.length,
-        porRevisar: rec.review.length,
-        hallazgos: findings.length,
-        montoConciliado: Math.round(montoConciliado * 100) / 100,
-        montoSinSoporte: Math.round(montoSinSoporte * 100) / 100,
+      resumen: calcularResumen({
+        cfdis,
+        txns,
+        events,
+        matches: rec.matches,
+        review: rec.review,
+        findings,
         llmDisponible: !!opts.llmModel,
-      },
+      }),
     };
   } catch (e) {
     throw new PipelineError((e as Error).message, tr.events);

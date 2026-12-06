@@ -65,7 +65,7 @@ export interface PaymentEvent {
   concepto: string;
 }
 
-export type MatchMethod = "exacto" | "suma" | "llm";
+export type MatchMethod = "exacto" | "suma" | "llm" | "humano";
 
 export interface Match {
   txnId: string;
@@ -115,6 +115,7 @@ export type AgentName =
   | "Conciliador"
   | "Resolutor IA"
   | "Clasificador IA"
+  | "Revisión humana"
   | "Auditor";
 
 export interface TraceEvent {
