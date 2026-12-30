@@ -106,6 +106,7 @@ const en = {
   "review.error.DEMASIADAS_FACTURAS": "At most 4 invoices per movement.",
   "review.error.DIRECCION": "A deposit can only pay income invoices, and a charge only expense invoices.",
   "review.error.MONTO_NO_CUADRA": "The chosen invoices do not add up to the movement's amount.",
+  "review.error.COMBINACION_NO_PERMITIDA": "That combination is not one of this movement's options.",
   "evidence.complement": "Payment complement",
 
   "memory.title": "What Mytro learned from your reviews",
@@ -267,6 +268,7 @@ const es: Dictionary = {
   "review.error.DEMASIADAS_FACTURAS": "Como máximo 4 facturas por movimiento.",
   "review.error.DIRECCION": "Un abono solo paga facturas de ingreso, y un cargo solo facturas de gasto.",
   "review.error.MONTO_NO_CUADRA": "Las facturas elegidas no suman el monto del movimiento.",
+  "review.error.COMBINACION_NO_PERMITIDA": "Esa combinación no está entre las opciones de este movimiento.",
   "evidence.complement": "Complemento",
 
   "memory.title": "Lo que Mytro aprendió de tus revisiones",

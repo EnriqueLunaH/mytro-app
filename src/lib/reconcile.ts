@@ -4,7 +4,7 @@
 import { esTraspasoPropio } from "./audit";
 import { rfcPorAlias, RUIDO_BANCARIO, type MemoriaAlias } from "./memoria";
 import { clean, nameScore, STOPWORDS } from "./texto";
-import type { BankTxn, Cfdi, Match, PaymentEvent, ReviewItem } from "./types";
+import type { BankTxn, BusquedaTruncada, Cfdi, Match, PaymentEvent, ReviewItem } from "./types";
 
 export { nameScore } from "./texto";
 
@@ -170,9 +170,11 @@ export const RESOLVER_MIN_CONFIDENCE = 0.75;
  */
 const IDENTIDAD = { NINGUNA: 0, PARCIAL: 1, ABREVIADA: 2, NOMBRE: 3, RFC: 4 } as const;
 
-const MIN_FACTURAS_SUMA = 2;
-const MAX_FACTURAS_SUMA = 4;
+export const MIN_FACTURAS_SUMA = 2;
+export const MAX_FACTURAS_SUMA = 4;
 const MAX_CANDIDATAS_SUMA = 14;
+/** Ejemplos que se guardan de una búsqueda truncada. */
+const MAX_MUESTRA = 10;
 
 /** RFC que comparten muchos clientes (público en general, extranjeros): no identifican a nadie. */
 const RFC_GENERICOS = new Set(["", "XAXX010101000", "XEXX010101000"]);
@@ -203,16 +205,18 @@ interface Alternativa {
   par?: PairScore;
   /**
    * Hay al menos una suma, pero son demasiadas candidatas para enumerarlas. Compite con la mejor
-   * evidencia que demuestran sus facturas y nunca se asigna sola: `opciones` es solo una muestra.
+   * evidencia que demuestran sus facturas y nunca se asigna sola: `opciones` es solo una muestra y
+   * `participan` tiene los eventos de todas las sumas posibles.
    */
-  truncada?: { incluye: (eventId: string) => boolean; opciones: string[][] };
+  truncada?: { participan: Set<string>; opciones: string[][] };
 }
 
 const palabras = (s: string) => clean(s).split(/\s+/).filter(Boolean);
 const palabrasNombre = (nombre: string) => palabras(nombre).filter((p) => !STOPWORDS.has(p));
 
 const clavePorRfc = ({ rfc, nombre }: Contraparte) => (RFC_GENERICOS.has(rfc) ? `${rfc}|${palabrasNombre(nombre).join(" ")}` : rfc);
-const claveContraparte = (ev: PaymentEvent) => clavePorRfc({ rfc: ev.contraparteRfc, nombre: ev.contraparteNombre });
+/** Identifica a la contraparte: su RFC o, si es genérico, el RFC y el nombre. */
+export const claveContraparte = (ev: PaymentEvent) => clavePorRfc({ rfc: ev.contraparteRfc, nombre: ev.contraparteNombre });
 
 const PALABRAS_FOLIO = new Set(["FACT", "FACTS", "FACTURA", "FACTURAS", "FAC", "FOLIO", "FOLIOS", "FOL", "CFDI"]);
 /** Lo que puede ir entre "FACTURA" y su número. */
@@ -452,16 +456,30 @@ function ventaja(a: Alternativa, b: Alternativa): string | null {
   return a.contraparte === b.contraparte && a.folio && !b.folio ? "folio" : null;
 }
 
-/** Combinaciones de 2 a 4 facturas que suman el importe. */
-function combinaciones(cands: PaymentEvent[], monto: number): PaymentEvent[][] {
+const centavos = (monto: number) => Math.round(monto * 100);
+
+/** Las facturas suman el importe, con un centavo de diferencia como máximo. */
+export const cuadraSuma = (evs: PaymentEvent[], monto: number) =>
+  Math.abs(evs.reduce((suma, ev) => suma + centavos(ev.monto), 0) - centavos(monto)) <= 1;
+
+/** La factura puede formar parte de una suma que paga el movimiento, por tipo, dirección y fecha. */
+export function elegibleParaSuma(ev: PaymentEvent, t: BankTxn): boolean {
+  if (ev.kind === "PAGO" || (ev.direccion === "ingreso") !== (t.tipo === "abono")) return false;
+  const d = daysBetween(ev.fecha, t.fecha);
+  return d >= -5 && d <= 60;
+}
+
+/** Combinaciones de 2 a 4 facturas que suman el importe; se detiene al llegar a `max`. */
+function combinaciones(cands: PaymentEvent[], monto: number, max = Infinity): PaymentEvent[][] {
   const found: PaymentEvent[][] = [];
   const walk = (start: number, chosen: PaymentEvent[], sum: number) => {
-    if (chosen.length >= MIN_FACTURAS_SUMA && Math.abs(sum - monto) <= 0.01) found.push([...chosen]);
+    if (chosen.length >= MIN_FACTURAS_SUMA && cuadraSuma(chosen, monto)) found.push([...chosen]);
     if (chosen.length === MAX_FACTURAS_SUMA) return;
-    for (let i = start; i < cands.length; i++) {
-      if (sum + cands[i].monto > monto + 0.01) continue;
+    for (let i = start; i < cands.length && found.length < max; i++) {
+      const total = sum + centavos(cands[i].monto);
+      if (total > centavos(monto) + 1) continue;
       chosen.push(cands[i]);
-      walk(i + 1, chosen, sum + cands[i].monto);
+      walk(i + 1, chosen, total);
       chosen.pop();
     }
   };
@@ -470,13 +488,49 @@ function combinaciones(cands: PaymentEvent[], monto: number): PaymentEvent[][] {
 }
 
 /**
- * Con demasiadas candidatas no se enumeran las sumas: se busca una sola de 2 a 4 facturas, en centavos
- * y en O(n²). Con `fija`, la suma debe incluir esa factura. null demuestra que no existe ninguna.
+ * Facturas que forman parte de alguna suma válida de 2 a 4, sin enumerar las sumas: O(n²) en tiempo y
+ * memoria. Toda suma contiene un par, así que basta saber, para cada par, si 0, 1 o 2 facturas distintas
+ * completan el importe. Se cuentan las que lo completan y se restan las que repiten una del par.
  */
-function buscarSuma(cands: PaymentEvent[], monto: number, fija?: PaymentEvent): string[] | null {
-  const evs = fija ? cands.filter((ev) => ev !== fija) : cands;
-  const c = evs.map((ev) => Math.round(ev.monto * 100));
-  const objetivo = Math.round(monto * 100) - (fija ? Math.round(fija.monto * 100) : 0);
+export function participantes(cands: PaymentEvent[], monto: number): Set<string> {
+  const objetivo = centavos(monto);
+  const evs = cands.filter((ev) => centavos(ev.monto) <= objetivo + 1);
+  const c = evs.map((ev) => centavos(ev.monto));
+  const una = new Map<number, number>();
+  const dos = new Map<number, number>();
+  const sumar = (m: Map<number, number>, n: number) => m.set(n, (m.get(n) ?? 0) + 1);
+  for (let i = 0; i < c.length; i++) {
+    sumar(una, c[i]);
+    for (let j = i + 1; j < c.length; j++) if (c[i] + c[j] <= objetivo + 1) sumar(dos, c[i] + c[j]);
+  }
+  /** Pares que suman r e incluyen a la factura i. */
+  const conI = (r: number, i: number) => (una.get(r - c[i]) ?? 0) - (r === 2 * c[i] ? 1 : 0);
+  const dentro = new Set<string>();
+  for (let i = 0; i < c.length; i++)
+    for (let j = i + 1; j < c.length; j++) {
+      if (dentro.has(evs[i].id) && dentro.has(evs[j].id)) continue;
+      const par = c[i] + c[j];
+      for (let r = objetivo - par - 1; r <= objetivo - par + 1; r++) {
+        if (r < 0) continue;
+        const otra = (una.get(r) ?? 0) - (c[i] === r ? 1 : 0) - (c[j] === r ? 1 : 0);
+        const pares = dos.get(r) ?? 0;
+        const otras = pares && pares - conI(r, i) - conI(r, j) + (par === r ? 1 : 0);
+        if (r === 0 || otra > 0 || otras > 0) {
+          dentro.add(evs[i].id).add(evs[j].id);
+          break;
+        }
+      }
+    }
+  return dentro;
+}
+
+/**
+ * Con demasiadas candidatas no se enumeran las sumas: se busca una sola de 2 a 4 facturas, en centavos
+ * y en O(n²). null demuestra que no existe ninguna.
+ */
+function buscarSuma(evs: PaymentEvent[], monto: number): string[] | null {
+  const c = evs.map((ev) => centavos(ev.monto));
+  const objetivo = centavos(monto);
   const previas = new Map<number, number[]>([[0, []]]); // sumas de 0, 1 o 2 facturas anteriores a j
   const resto = (n: number) => previas.get(n) ?? previas.get(n - 1) ?? previas.get(n + 1);
   const agregar = (n: number, indices: number[]) => {
@@ -484,14 +538,10 @@ function buscarSuma(cands: PaymentEvent[], monto: number, fija?: PaymentEvent): 
   };
   for (let j = 0; j < c.length; j++) {
     if (c[j] > objetivo + 1) continue;
-    if (fija) {
-      const r = resto(objetivo - c[j]);
-      if (r) return [fija, ...[...r, j].map((i) => evs[i])].map((ev) => ev.id);
-    } else
-      for (let k = j + 1; k < c.length; k++) {
-        const r = resto(objetivo - c[j] - c[k]);
-        if (r) return [...r, j, k].map((i) => evs[i].id);
-      }
+    for (let k = j + 1; k < c.length; k++) {
+      const r = resto(objetivo - c[j] - c[k]);
+      if (r) return [...r, j, k].map((i) => evs[i].id);
+    }
     for (let i = 0; i < j; i++) if (c[i] + c[j] <= objetivo + 1) agregar(c[i] + c[j], [i, j]);
     agregar(c[j], [j]);
   }
@@ -551,9 +601,7 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
       if (p && p.score >= MIN_SCORE)
         pares.push({ txnId: t.id, eventIds: [ev.id], contraparte: claveContraparte(ev), identidad: identidad(ev, t), exacta: Math.abs(p.diferencia) <= 0.01, folio: folioExplicito(ev, t), objecion: objecion(ev, t), par: p });
 
-      if (ev.kind === "PAGO" || (ev.direccion === "ingreso") !== (t.tipo === "abono")) continue;
-      const d = daysBetween(ev.fecha, t.fecha);
-      if (d < -5 || d > 60) continue;
+      if (!elegibleParaSuma(ev, t)) continue;
       if (nameScore(ev.contraparteNombre, ev.contraparteRfc, t.descripcion) < 0.5 && ev.contraparteRfc !== alias?.rfc) continue;
       const clave = claveContraparte(ev);
       porContraparte.set(clave, [...(porContraparte.get(clave) ?? []), ev]);
@@ -584,16 +632,8 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
           if (!muestra) continue;
           const conFolio = fijas.filter((ev) => folioExplicito(ev, g.txn));
           const muestraFolio = buscarSuma(conFolio, g.txn.monto);
-          const opciones = !muestraFolio ? [muestra] : conFolio.length > MAX_CANDIDATAS_SUMA ? [muestraFolio] : combinaciones(conFolio, g.txn.monto).map((combo) => combo.map((ev) => ev.id));
-          const participa = new Map<string, boolean>();
-          const incluye = (id: string) => {
-            if (!participa.has(id)) {
-              const ev = fijas.find((x) => x.id === id);
-              participa.set(id, !!ev && buscarSuma(fijas, g.txn.monto, ev) !== null);
-            }
-            return participa.get(id)!;
-          };
-          sumas = [{ ...base, eventIds: [], identidad: nivel, folio: muestraFolio !== null, truncada: { incluye, opciones } }];
+          const opciones = !muestraFolio ? [muestra] : conFolio.length > MAX_CANDIDATAS_SUMA ? [muestraFolio] : combinaciones(conFolio, g.txn.monto, MAX_MUESTRA).map((combo) => combo.map((ev) => ev.id));
+          sumas = [{ ...base, eventIds: [], identidad: nivel, folio: muestraFolio !== null, truncada: { participan: participantes(fijas, g.txn.monto), opciones } }];
           break;
         }
       } else
@@ -621,7 +661,7 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
 
   const comparten = (a: Alternativa, b: Alternativa): boolean => {
     if (a.txnId === b.txnId) return true;
-    if (b.truncada) return a.eventIds.some(b.truncada.incluye);
+    if (b.truncada) return a.eventIds.some((id) => b.truncada!.participan.has(id));
     return a.eventIds.some((id) => b.eventIds.includes(id));
   };
 
@@ -701,7 +741,8 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
     const individuales = finales.pares.filter((p) => p.txnId === t.id);
     if (!sumas.length) continue;
     const opciones = [...individuales, ...sumas].flatMap((a) => a.truncada?.opciones ?? [a.eventIds]);
-    const eventIds = [...new Set(opciones.flat())];
+    const busquedasTruncadas = sumas.flatMap((s): BusquedaTruncada[] => (s.truncada ? [{ txnId: t.id, contraparte: s.contraparte, eventIds: [...s.truncada.participan] }] : []));
+    const eventIds = [...new Set([...opciones.flat(), ...busquedasTruncadas.flatMap((b) => b.eventIds)])];
     eventIds.forEach((id) => enDisputa.add(id));
     usedTx.add(t.id);
     review.push({
@@ -720,6 +761,7 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
       txnIds: [t.id],
       eventIds,
       opcionesPorTxn: { [t.id]: opciones },
+      ...(busquedasTruncadas.length ? { busquedasTruncadas } : {}),
     });
     stats.aRevision++;
   }
@@ -751,7 +793,7 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
 
   // Los grupos no comparten movimientos ni facturas, así que se consultan en paralelo
   // (con tope para no disparar el límite de peticiones) y se aplican en orden fijo.
-  const disputado = (g: AmbiguousGroup) => g.events.some((ev) => enDisputa.has(ev.id) || finales.sumas.some((s) => s.truncada?.incluye(ev.id)));
+  const disputado = (g: AmbiguousGroup) => g.events.some((ev) => enDisputa.has(ev.id));
   // El resolutor desempata entre facturas; no puede confirmar un par que la descripción atribuye a otro
   // nombre, ni el único par de un movimiento cuando solo lo respaldan el monto y la fecha.
   const objeciones = new Map(pares.map((a) => [a.par!, a.objecion]));
@@ -788,10 +830,10 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
     }
     const leftTx = g.txns.filter((t) => !usedTx.has(t.id));
     const leftEv = g.events.filter((e) => !usedEv.has(e.id));
-    if (leftTx.length && leftEv.length) {
+    const pendientes = g.pairs.filter((p) => leftTx.some((t) => t.id === p.txnId) && leftEv.some((e) => e.id === p.eventId));
+    if (pendientes.length) {
       leftTx.forEach((t) => usedTx.add(t.id));
       leftEv.forEach((e) => usedEv.add(e.id));
-      const pendientes = g.pairs.filter((p) => leftTx.some((t) => t.id === p.txnId) && leftEv.some((e) => e.id === p.eventId));
       const firmes = pendientes.map((p) => objecionFirme(g, p));
       const objetada = firmes.length && firmes.every((o) => o) ? (firmes.find((o) => o === "otra") ?? firmes[0]) : undefined;
       review.push({
@@ -806,7 +848,7 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
                 : "Empate entre candidatos; la IA no alcanzó la confianza mínima"
               : "Empate entre candidatos con el mismo monto (IA no disponible)",
         txnIds: leftTx.map((t) => t.id),
-        eventIds: leftEv.map((e) => e.id),
+        eventIds: leftEv.filter((e) => pendientes.some((p) => p.eventId === e.id)).map((e) => e.id),
         opcionesPorTxn: Object.fromEntries(leftTx.map((t) => [t.id, pendientes.filter((p) => p.txnId === t.id).map((p) => [p.eventId])])),
         sugerencia: decisions.length ? decisions.map((d) => `${d.txnId} → ${d.eventId} (${Math.round(d.confidence * 100)} %): ${d.razon}`).join(" · ") : undefined,
       });

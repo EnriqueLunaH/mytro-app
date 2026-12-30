@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { translateAgent, translateReason, translateStep, translateTraceDetail } from "../../i18n/analysis";
+import { messages } from "../../i18n/messages";
 import { evaluate } from "../evaluate";
 import { MEMORIA_VACIA } from "../memoria";
 import { runPipeline } from "../pipeline";
 import { aplicarRevision, validarRevision, type DecisionHumana } from "../revision";
 import { buildSampleDataset } from "../sample";
-import type { PaymentEvent, ReconciliationResult } from "../types";
+import type { BankTxn, PaymentEvent, ReconciliationResult, ReviewItem } from "../types";
+import { mesTruncado } from "./mes-truncado";
 
 describe("Revisión humana", () => {
   const ds = buildSampleDataset();
@@ -126,6 +128,135 @@ describe("Revisión humana", () => {
     expect(() => aplicarRevision(result, itemId, [decisiones[0]], MEMORIA_VACIA, fecha)).toThrow(
       "Revisión inválida: FALTAN_MOVIMIENTOS",
     );
+  });
+});
+
+describe("Opciones por movimiento y búsquedas truncadas", () => {
+  const COMBINACION = "COMBINACION_NO_PERMITIDA";
+
+  it.each([14, 15])("A1: con %i candidatas acepta cada suma válida, también tras pasar por JSON", async (candidatas) => {
+    for (const invertir of [false, true]) {
+      const { result, txn, ids } = await mesTruncado({ candidatas, invertir });
+      const [item] = result.review;
+      const sumas = [ids("A100", "A101"), ids("A102", "A103")];
+      const listadas = item.opcionesPorTxn![txn("T1")].map((o) => [...o].sort().join());
+      const omitidas = sumas.filter((s) => !listadas.includes([...s].sort().join()));
+      expect(omitidas).toHaveLength(candidatas > 14 ? 1 : 0);
+
+      const copia = JSON.parse(JSON.stringify(result)) as ReconciliationResult;
+      expect(copia.review).toEqual(result.review);
+      for (const r of [result, copia])
+        for (const suma of sumas)
+          for (const eventIds of [suma, [...suma].reverse()]) expect(validarRevision(r, item.id, [{ txnId: txn("T1"), eventIds }])).toBeNull();
+      expect(validarRevision(result, item.id, [{ txnId: txn("T1"), eventIds: [] }])).toBeNull();
+      // $400 + $300 + $300 no existe; $400 + $700 no cuadra.
+      expect(validarRevision(result, item.id, [{ txnId: txn("T1"), eventIds: ids("A100", "A103") }])).toBe("MONTO_NO_CUADRA");
+      expect(validarRevision(result, item.id, [{ txnId: txn("T1"), eventIds: ids("B200") }])).toBe("FUERA_DEL_GRUPO");
+    }
+  });
+
+  it("A2: confirmar la suma omitida concilia el abono y devuelve la otra a las alertas", async () => {
+    const { result, txn, ids } = await mesTruncado({ candidatas: 15 });
+    const antes = structuredClone(result);
+    for (const [elegida, sobrante] of [[["A100", "A101"], ["A102", "A103"]], [["A102", "A103"], ["A100", "A101"]]]) {
+      const { result: nuevo } = aplicarRevision(result, result.review[0].id, [{ txnId: txn("T1"), eventIds: ids(...elegida) }], MEMORIA_VACIA, "2026-11-28");
+      expect(nuevo.matches).toHaveLength(1);
+      const alertas = nuevo.findings.filter((f) => f.code === "CFDI_SIN_PAGO").map((f) => result.cfdis.find((c) => c.uuid === f.cfdiUuid)!.folio);
+      expect(alertas).toHaveLength(13);
+      expect(alertas).toEqual(expect.arrayContaining(sobrante));
+    }
+    expect(result).toEqual(antes);
+  });
+
+  // Grupos armados a mano: todos los importes son compatibles, así que solo decide el permiso.
+  const evento = (id: string, monto: number, o: Partial<PaymentEvent> = {}): PaymentEvent => ({
+    id, kind: "PUE", direccion: "ingreso", monto, fecha: "2026-11-10", contraparteRfc: "GSO200115MN3", contraparteNombre: "GRUPO SOLAR", cfdiUuids: [id], sourceUuid: id, concepto: "", ...o,
+  });
+  const abono = (id: string): BankTxn => ({ id, fecha: "2026-11-10", descripcion: "SPEI", tipo: "abono", monto: 1000 });
+  const PUMA = { contraparteRfc: "CPU160420CD2", contraparteNombre: "CONSULTORIA PUMA" };
+
+  function grupo(events: PaymentEvent[], item: Partial<ReviewItem>, txnIds = ["t1"]) {
+    const result = { txns: txnIds.map(abono), events, matches: [], review: [{ id: "g", motivo: "", txnIds, eventIds: events.map((e) => e.id), ...item }] } as unknown as ReconciliationResult;
+    const original = structuredClone(result);
+    return (...porTxn: string[][]) => {
+      const error = validarRevision(result, "g", txnIds.map((txnId, i) => ({ txnId, eventIds: porTxn[i] ?? [] })));
+      expect(result).toEqual(original);
+      return error;
+    };
+  }
+
+  const dobles = [evento("a4", 400), evento("a6", 600), evento("b4", 400), evento("b6", 600)];
+
+  it("A3: una lista exhaustiva no admite cruzar combinaciones", () => {
+    const validar = grupo(dobles, { opcionesPorTxn: { t1: [["a4", "a6"], ["b4", "b6"]] } });
+    expect(validar(["a6", "a4"])).toBeNull();
+    expect(validar(["b4", "b6"])).toBeNull();
+    expect(validar([])).toBeNull();
+    expect(validar(["a4", "b6"])).toBe(COMBINACION);
+    expect(validar(["a4", "a4"])).toBe("FACTURA_REPETIDA");
+    expect(validar(["a4", "zz"])).toBe("FUERA_DEL_GRUPO");
+    expect(validar(["a4", "b4"])).toBe("MONTO_NO_CUADRA");
+  });
+
+  it("A3: la misma mezcla es válida si el conjunto está marcado como muestra", () => {
+    const validar = grupo(dobles, { opcionesPorTxn: { t1: [["a4", "a6"]] }, busquedasTruncadas: [{ txnId: "t1", contraparte: "GSO200115MN3", eventIds: ["a4", "a6", "b4", "b6"] }] });
+    expect(validar(["a4", "b6"])).toBeNull();
+    expect(validar(["b6", "b4"])).toBeNull();
+  });
+
+  it("A3: la muestra de una contraparte no amplía la lista de otra ni permite mezclarlas", () => {
+    const events = [evento("a4", 400), evento("a6", 600), ...["p4", "q4"].map((id) => evento(id, 400, PUMA)), ...["p6", "q6"].map((id) => evento(id, 600, PUMA))];
+    const validar = grupo(events, { opcionesPorTxn: { t1: [["a4", "a6"], ["p4", "p6"], ["q4", "q6"]] }, busquedasTruncadas: [{ txnId: "t1", contraparte: "GSO200115MN3", eventIds: ["a4", "a6"] }] });
+    expect(validar(["p4", "p6"])).toBeNull();
+    expect(validar(["p4", "q6"])).toBe(COMBINACION);
+    expect(validar(["a4", "p6"])).toBe(COMBINACION);
+    // Aunque el conjunto elegible trajera por error una factura de otro RFC.
+    const alterado = grupo(events, { opcionesPorTxn: { t1: [] }, busquedasTruncadas: [{ txnId: "t1", contraparte: "GSO200115MN3", eventIds: ["a4", "a6", "p6"] }] });
+    expect(alterado(["a4", "p6"])).toBe(COMBINACION);
+  });
+
+  it("A3: un movimiento no usa las opciones ni la muestra de otro", () => {
+    const validar = grupo(dobles, { opcionesPorTxn: { t1: [["a4", "a6"]], t2: [] }, busquedasTruncadas: [{ txnId: "t1", contraparte: "GSO200115MN3", eventIds: ["a4", "a6", "b4", "b6"] }] }, ["t1", "t2"]);
+    expect(validar(["b4", "b6"], [])).toBeNull();
+    expect(validar([], ["a4", "a6"])).toBe(COMBINACION);
+    expect(validar([], ["b4", "b6"])).toBe(COMBINACION);
+    expect(validar(["a4", "a6"], ["a4", "a6"])).toBe("FACTURA_REPETIDA");
+  });
+
+  it("A3: un par necesita autorización explícita aunque pase la tolerancia individual", () => {
+    const events = [evento("e999", 999), evento("e1", 1)];
+    const muestra = [{ txnId: "t1", contraparte: "GSO200115MN3", eventIds: ["e999", "e1"] }];
+    for (const extra of [{}, { busquedasTruncadas: muestra }]) {
+      const validar = grupo(events, { opcionesPorTxn: { t1: [["e999", "e1"]] }, ...extra });
+      expect(validar(["e1", "e999"])).toBeNull();
+      expect(validar(["e999"])).toBe(COMBINACION);
+    }
+    expect(grupo(events, { opcionesPorTxn: { t1: [["e999", "e1"], ["e999"]] } })(["e999"])).toBeNull();
+    expect(grupo(events, {})(["e999"])).toBeNull(); // grupo histórico
+  });
+
+  it.each<[string, Partial<PaymentEvent>, string | null]>([
+    ["5 días antes de la factura", { fecha: "2026-11-15" }, null],
+    ["6 días antes de la factura", { fecha: "2026-11-16" }, COMBINACION],
+    ["60 días después", { fecha: "2026-09-11" }, null],
+    ["61 días después", { fecha: "2026-09-10" }, COMBINACION],
+    ["un complemento de pago", { kind: "PAGO" }, COMBINACION],
+    ["un centavo de diferencia", { monto: 600.01 }, null],
+    ["dos centavos de diferencia", { monto: 600.02 }, "MONTO_NO_CUADRA"],
+    ["otra dirección", { direccion: "egreso" }, "DIRECCION"],
+  ])("R3: suma de un conjunto truncado con %s", (_, cambio, esperado) => {
+    const validar = grupo([evento("a4", 400), evento("a6", 600, cambio)], { opcionesPorTxn: { t1: [] }, busquedasTruncadas: [{ txnId: "t1", contraparte: "GSO200115MN3", eventIds: ["a4", "a6"] }] });
+    expect(validar(["a4", "a6"])).toBe(esperado);
+  });
+
+  it("R3: una lista vacía o ausente para el movimiento no autoriza facturas", () => {
+    expect(grupo(dobles, { opcionesPorTxn: { t1: [] } })(["a4", "a6"])).toBe(COMBINACION);
+    expect(grupo(dobles, { opcionesPorTxn: {} })(["a4", "a6"])).toBe(COMBINACION);
+    expect(grupo(dobles, {})(["a4", "b6"])).toBeNull(); // grupo histórico
+  });
+
+  it("el código nuevo tiene mensaje en ambos idiomas", () => {
+    for (const idioma of ["es", "en"] as const) expect(messages[idioma][`review.error.${COMBINACION}` as keyof typeof messages.es]).toBeTruthy();
   });
 });
 

@@ -1,7 +1,8 @@
 import { audit } from "./audit";
 import { aprenderAlias, type AliasAprendido, type MemoriaAlias } from "./memoria";
+import { claveContraparte, cuadraSuma, elegibleParaSuma, MAX_FACTURAS_SUMA, MIN_FACTURAS_SUMA } from "./reconcile";
 import { calcularResumen } from "./resumen";
-import type { Match, ReconciliationResult, TraceEvent } from "./types";
+import type { BankTxn, Match, PaymentEvent, ReconciliationResult, ReviewItem, TraceEvent } from "./types";
 
 export interface DecisionHumana {
   txnId: string;
@@ -16,7 +17,8 @@ export type ErrorRevision =
   | "FACTURA_REPETIDA"
   | "DEMASIADAS_FACTURAS"
   | "DIRECCION"
-  | "MONTO_NO_CUADRA";
+  | "MONTO_NO_CUADRA"
+  | "COMBINACION_NO_PERMITIDA";
 
 function seleccionesConFacturas(result: ReconciliationResult, decisiones: DecisionHumana[]) {
   return decisiones.filter((decision) => decision.eventIds.length).map(({ txnId, eventIds }) => ({
@@ -24,6 +26,22 @@ function seleccionesConFacturas(result: ReconciliationResult, decisiones: Decisi
     eventIds,
     eventos: eventIds.map((id) => result.events.find((evento) => evento.id === id)!),
   }));
+}
+
+/**
+ * La selección es una opción completa del movimiento o, si la búsqueda de esa contraparte quedó truncada,
+ * otra suma de sus eventos elegibles. Un grupo histórico no trae opciones y no se restringe.
+ */
+function combinacionPermitida(item: ReviewItem, txn: BankTxn, eventos: PaymentEvent[]): boolean {
+  if (!item.opcionesPorTxn && !item.busquedasTruncadas) return true;
+  const ids = eventos.map((evento) => evento.id);
+  const listada = item.opcionesPorTxn?.[txn.id]?.some((opcion) => opcion.length === ids.length && ids.every((id) => opcion.includes(id)));
+  if (listada) return true;
+  if (ids.length < MIN_FACTURAS_SUMA) return false;
+  return !!item.busquedasTruncadas?.some((busqueda) =>
+    busqueda.txnId === txn.id &&
+    ids.every((id) => busqueda.eventIds.includes(id)) &&
+    eventos.every((evento) => claveContraparte(evento) === busqueda.contraparte && elegibleParaSuma(evento, txn)));
 }
 
 export function validarRevision(
@@ -44,7 +62,7 @@ export function validarRevision(
   const candidatos = new Set(item.eventIds);
   if (eventIds.some((id) => !candidatos.has(id))) return "FUERA_DEL_GRUPO";
   if (new Set(eventIds).size !== eventIds.length) return "FACTURA_REPETIDA";
-  if (decisiones.some((decision) => decision.eventIds.length > 4)) return "DEMASIADAS_FACTURAS";
+  if (decisiones.some((decision) => decision.eventIds.length > MAX_FACTURAS_SUMA)) return "DEMASIADAS_FACTURAS";
 
   const seleccionadas = seleccionesConFacturas(result, decisiones);
   for (const { txn, eventos } of seleccionadas) {
@@ -52,10 +70,12 @@ export function validarRevision(
     if (eventos.some((evento) => evento.direccion !== direccion)) return "DIRECCION";
   }
   for (const { txn, eventos } of seleccionadas) {
-    const total = eventos.reduce((suma, evento) => suma + evento.monto, 0);
-    const tolerancia = eventos.length === 1 ? Math.max(1, eventos[0].monto * 0.015) : 0.01;
-    if (Math.abs(txn.monto - total) > tolerancia) return "MONTO_NO_CUADRA";
+    const cuadra = eventos.length === 1
+      ? Math.abs(Math.round((txn.monto - eventos[0].monto) * 100) / 100) <= Math.max(1, eventos[0].monto * 0.015)
+      : cuadraSuma(eventos, txn.monto);
+    if (!cuadra) return "MONTO_NO_CUADRA";
   }
+  if (seleccionadas.some(({ txn, eventos }) => !combinacionPermitida(item, txn, eventos))) return "COMBINACION_NO_PERMITIDA";
   return null;
 }
 

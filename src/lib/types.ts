@@ -81,13 +81,32 @@ export interface Match {
   razones: string[];
 }
 
+/**
+ * Búsqueda de sumas de un movimiento en una contraparte con demasiadas facturas para enumerarlas todas.
+ * Las sumas de esa contraparte en `opcionesPorTxn` son ejemplos: también vale cualquier otra suma de 2 a 4
+ * de estos eventos que cuadre. No autoriza pares ni amplía las opciones de otra contraparte o movimiento.
+ */
+export interface BusquedaTruncada {
+  txnId: string;
+  /** RFC de la contraparte; con un RFC genérico, `RFC|NOMBRE` (ver claveContraparte). */
+  contraparte: string;
+  /** Todos los eventos que participan en al menos una suma válida, estén o no en los ejemplos. */
+  eventIds: string[];
+}
+
 export interface ReviewItem {
   id: string;
   motivo: string;
   txnIds: string[];
+  /** Unión sin repeticiones de los eventos de todas las alternativas, incluidas las sumas no enumeradas. */
   eventIds: string[];
-  /** Combinaciones de facturas permitidas para cada movimiento; un par es una lista de un solo evento. */
+  /**
+   * Combinaciones de facturas permitidas para cada movimiento; un par es una lista de un solo evento. Es la
+   * lista completa salvo en las contrapartes de `busquedasTruncadas`. Falta en los grupos históricos.
+   */
   opcionesPorTxn?: Record<string, string[][]>;
+  /** Una entrada por movimiento y contraparte cuya lista es solo una muestra. Ausente si no hay ninguna. */
+  busquedasTruncadas?: BusquedaTruncada[];
   sugerencia?: string;
 }
 

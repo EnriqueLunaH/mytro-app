@@ -4,8 +4,9 @@ import { audit, noRequiereCfdi } from "../audit";
 import { evaluate } from "../evaluate";
 import { MEMORIA_VACIA, type MemoriaAlias } from "../memoria";
 import { parseCfdi } from "../cfdi";
+import { mesTruncado } from "./mes-truncado";
 import { runPipeline } from "../pipeline";
-import { buildContrapartes, buildPaymentEvents, reconcile, type Resolver } from "../reconcile";
+import { buildContrapartes, buildPaymentEvents, participantes, reconcile, type Resolver } from "../reconcile";
 import { assembleDataset, buildSampleDataset, USER_RFC, type SampleDataset } from "../sample";
 import { aplicarRevision, validarRevision } from "../revision";
 import { buildStressDataset, mulberry32 } from "../stress";
@@ -598,6 +599,120 @@ describe("003-A: identidad antes de conciliar pares y sumas", () => {
   it("los motivos nuevos tienen traducción", () => {
     for (const motivo of [OTRA, SOLO_MONTO, NO_COINCIDE]) expect(translateMotivo(motivo, "en")).not.toBe(motivo);
   });
+});
+
+describe("003-B: todas las facturas que participan en una suma", () => {
+  const VALIDAS = ["A100", "A101", "A102", "A103"];
+  const serieB = (n: number) => Array.from({ length: n }, (_, i) => `B${200 + i}`);
+
+  it.each([
+    { candidatas: 14, alertas: serieB(10) },
+    { candidatas: 15, alertas: serieB(11) },
+    { candidatas: 16, alertas: serieB(12) },
+    { candidatas: 30, alertas: serieB(26) },
+  ])("A1 y A2: con $candidatas candidatas la revisión tiene las cuatro facturas y ninguna alerta prematura", async ({ candidatas, alertas }) => {
+    for (const invertir of [false, true]) {
+      const { result, txn, folios, sinPago } = await mesTruncado({ candidatas, invertir });
+      expect(result.matches).toEqual([]);
+      expect(result.review).toHaveLength(1);
+      const [item] = result.review;
+      expect(folios(item.eventIds)).toEqual(VALIDAS);
+      expect(sinPago()).toEqual(alertas);
+      expect(result.findings.some((f) => f.code === "INGRESO_SIN_CFDI")).toBe(false);
+      if (candidatas <= 14) {
+        expect(item.busquedasTruncadas).toBeUndefined();
+        expect(item.opcionesPorTxn![txn("T1")].map(folios).sort()).toEqual([["A100", "A101"], ["A102", "A103"]]);
+      } else {
+        expect(item.busquedasTruncadas!.map((b) => ({ ...b, eventIds: folios(b.eventIds) }))).toEqual([{ txnId: txn("T1"), contraparte: "GSO200115MN3", eventIds: VALIDAS }]);
+        expect(item.opcionesPorTxn![txn("T1")].length).toBeLessThanOrEqual(10);
+      }
+    }
+  });
+
+  it.each([14, 15])("A2: con %i candidatas, dos abonos idénticos conservan ambas alternativas", async (candidatas) => {
+    const { result, folios, sinPago } = await mesTruncado({ candidatas, abonos: [{ key: "T1" }, { key: "T2" }] });
+    expect(result.matches).toEqual([]);
+    expect(result.review.flatMap((r) => r.txnIds)).toHaveLength(2);
+    for (const item of result.review) expect(folios(item.eventIds)).toEqual(VALIDAS);
+    expect(sinPago()).toEqual(serieB(candidatas - 4));
+  });
+
+  it("A2: el resolutor no consume una factura omitida de la muestra", async () => {
+    const importes: Record<string, number> = { A100: 400, A101: 600, A102: 300, A103: 700 };
+    for (const [folio, monto] of Object.entries(importes)) {
+      const consultas: string[] = [];
+      const resolver: Resolver = async (g) => (consultas.push(...g.txns.map((t) => t.id)), g.pairs.map((p) => ({ txnId: p.txnId, eventId: p.eventId, confidence: 1, razon: "seguro" })));
+      const { result, txn, ids, folios } = await mesTruncado({ candidatas: 15, abonos: [{ key: "T1" }, { key: "T2", monto }], resolver });
+      expect(consultas).toEqual([]);
+      expect(result.matches).toEqual([]);
+      expect(folios(result.review.find((r) => r.txnIds.includes(txn("T1")))!.eventIds)).toEqual(VALIDAS);
+      expect(result.review.find((r) => r.txnIds.includes(txn("T2")))!.eventIds.slice().sort()).toEqual(ids(...(folio === "A103" ? ["A100", "A102", "A103"] : [folio])).sort());
+    }
+  });
+
+  it("un movimiento combina una lista exhaustiva de un cliente y una muestra de otro", async () => {
+    const CONSULTORES = "SPEI RECIBIDO CONSULTORIA HALCON CONSULTORIA PUMA";
+    const relleno = Array.from({ length: 13 }, (_, i) => factura(`r${i}`, 800 + i));
+    const events = [factura("h4", 400), factura("h6", 600), ...relleno, factura("p3", 300, { ...PUMA }), factura("p7", 700, { ...PUMA }), factura("p9", 900, { ...PUMA })];
+    const { review } = await reconcile(events, [abono("t1", 1000, CONSULTORES)]);
+    expect(review).toHaveLength(1);
+    expect([...review[0].eventIds].sort()).toEqual(["h4", "h6", "p3", "p7"]);
+    expect(ordenadas(review[0].opcionesPorTxn!.t1)).toEqual(["h4+h6", "p3+p7"]);
+    expect(review[0].busquedasTruncadas).toEqual([{ txnId: "t1", contraparte: HALCON.contraparteRfc, eventIds: ["h4", "h6"] }]);
+  });
+
+  it("incluye el par autorizado junto a los miembros de sumas omitidas", async () => {
+    const relleno = Array.from({ length: 12 }, (_, i) => factura(`r${i}`, 800 + i));
+    const { review } = await reconcile([factura("e4", 400), factura("e6", 600), factura("e3", 300), factura("e7", 700), factura("sola", 1005), ...relleno], [abono("t1", 1000)]);
+    expect([...review[0].eventIds].sort()).toEqual(["e3", "e4", "e6", "e7", "sola"]);
+    expect(review[0].opcionesPorTxn!.t1).toContainEqual(["sola"]);
+    // El par se autoriza en las opciones; no forma parte de ninguna suma.
+    expect([...review[0].busquedasTruncadas![0].eventIds].sort()).toEqual(["e3", "e4", "e6", "e7"]);
+  });
+
+  it("tras una decisión de la IA, la revisión no retiene facturas sin alternativa", async () => {
+    // t1 puede pagar e1 o e2; t2, e2 o e3 (por la diferencia de importe). La IA asigna e2 a t2.
+    const events = [factura("e1", 1000), factura("e2", 1010), factura("e3", 1020)];
+    const txns = [abono("t1", 1003), abono("t2", 1016)];
+    const { matches, review } = await reconcile(events, txns, async () => [{ txnId: "t2", eventId: "e2", confidence: 1, razon: "x" }]);
+    expect(matches.map((m) => [m.txnId, m.eventIds])).toEqual([["t2", ["e2"]]]);
+    for (const item of review) expect([...item.eventIds].sort()).toEqual([...new Set(Object.values(item.opcionesPorTxn!).flat(2))].sort());
+  });
+
+  it("A4: con muchas facturas guarda los ids elegibles y una muestra de 10 sumas como máximo", async () => {
+    // 40 facturas de $100 con folio citado: hay 91,390 sumas de cuatro.
+    const events = Array.from({ length: 40 }, (_, i) => factura(`e${i}`, 100, { folio: `A${100 + i}` }));
+    const { review } = await reconcile(events, [abono("t1", 400, `SPEI CONSULTORIA HALCON FACT ${events.slice(0, 14).map((e) => e.folio).join(" ")}`)]);
+    expect(review[0].opcionesPorTxn!.t1).toHaveLength(10);
+    expect(review[0].busquedasTruncadas![0].eventIds).toHaveLength(40);
+    expect(review[0].eventIds).toHaveLength(40);
+  });
+
+  it("participantes coincide con la enumeración completa, también con importes repetidos y a un centavo", () => {
+    const azar = mulberry32(11);
+    const entero = (n: number) => Math.floor(azar() * n);
+    for (let caso = 0; caso < 400; caso++) {
+      // Importes pequeños para que abunden las repeticiones y las sumas casuales.
+      const rango = [6, 40, 300][caso % 3];
+      const events = Array.from({ length: 3 + entero(9) }, (_, i) => factura(`e${i}`, (1 + entero(rango)) / 100));
+      const objetivo = 2 + entero(rango * 3);
+      const esperado = new Set<string>();
+      for (let mask = 1; mask < 1 << events.length; mask++) {
+        const elegidas = events.filter((_, i) => mask & (1 << i));
+        const suma = elegidas.reduce((s, e) => s + Math.round(e.monto * 100), 0);
+        if (elegidas.length >= 2 && elegidas.length <= 4 && Math.abs(suma - objetivo) <= 1) elegidas.forEach((e) => esperado.add(e.id));
+      }
+      expect([...participantes(events, objetivo / 100)].sort(), `caso ${caso}`).toEqual([...esperado].sort());
+    }
+  });
+
+  it("calcula la participación de un cliente con 300 facturas sin enumerar combinaciones", async () => {
+    const events = Array.from({ length: 300 }, (_, i) => factura(`e${i}`, 1000 + ((i * 7919) % 50000) * 1.37));
+    const txns = Array.from({ length: 30 }, (_, i) => abono(`t${i}`, 90000 + i * 1234.56));
+    const t0 = performance.now();
+    await reconcile(events, txns);
+    expect(performance.now() - t0).toBeLessThan(10_000);
+  }, 30_000);
 });
 
 describe("A4: muestra de noviembre y textos", () => {
