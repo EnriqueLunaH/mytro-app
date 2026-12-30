@@ -5,7 +5,7 @@ import { checkBalanceChain, parseBankCsv } from "./bank-csv";
 import { CfdiParseError, inferTaxpayerRfc, parseCfdi } from "./cfdi";
 import { pick, type Idioma } from "./idioma";
 import { enConflicto, type MemoriaAlias } from "./memoria";
-import { buildPaymentEvents, reconcile, type Resolver } from "./reconcile";
+import { buildContrapartes, buildPaymentEvents, reconcile, type Resolver } from "./reconcile";
 import { calcularResumen } from "./resumen";
 import type { AgentName, BankTxn, Cfdi, ReconciliationResult, TraceEvent } from "./types";
 
@@ -137,7 +137,7 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
     tr.note("Conciliador", "Construir pagos esperados", `${events.length} pagos esperados en el banco (${events.filter((e) => e.kind === "PUE").length} PUE, ${events.filter((e) => e.kind === "PAGO").length} de complementos, ${events.filter((e) => e.kind === "PPD").length} PPD sin complemento)`);
 
     const rec = await tr.run("Conciliador", "Emparejar facturas ↔ movimientos", async () => {
-      const r = await reconcile(events, txns, opts.resolver, opts.memoria);
+      const r = await reconcile(events, txns, opts.resolver, opts.memoria, buildContrapartes(cfdis, rfc));
       return {
         value: r,
         detail: `${r.stats.exactos} por reglas, ${r.stats.sumas} por suma de facturas, ${r.stats.grupos} grupo(s) empatado(s) → ${r.stats.resueltosIa} resuelto(s) por IA, ${r.stats.aRevision} a revisión humana`,

@@ -9,11 +9,20 @@ const NO_REQUIERE_CFDI: { re: RegExp; motivo: string }[] = [
   { re: /\bINTERES(ES)?\b|\bISR RETENIDO\b/, motivo: "intereses o retenciones del banco" },
   { re: /\bRETIRO (DE )?(CAJERO|EFECTIVO)\b|\bRETIRO ATM\b/, motivo: "retiro de efectivo propio" },
   { re: /\bPAGO (A )?TARJETA\b|\bPAGO TDC\b/, motivo: "pago de tarjeta de crédito propia (los gastos se facturan por separado)" },
-  { re: /\bTRASPASO (ENTRE )?CUENTAS\b|\bTRASPASO PROPIO\b/, motivo: "traspaso entre cuentas propias" },
 ];
 
+const normalizar = (s: string) => s.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** Traspaso inequívoco entre cuentas del contribuyente: ni paga facturas ni necesita una. */
+export function esTraspasoPropio(t: BankTxn): boolean {
+  const desc = normalizar(t.descripcion);
+  // "Traspaso entre cuentas de terceros" sí puede pagar una factura.
+  return /\bTRASPASO (ENTRE )?CUENTAS\b|\bTRASPASO PROPIO\b/.test(desc) && !/\bTERCEROS?\b/.test(desc);
+}
+
 export function noRequiereCfdi(t: BankTxn): string | null {
-  const desc = t.descripcion.toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  if (esTraspasoPropio(t)) return "traspaso entre cuentas propias";
+  const desc = normalizar(t.descripcion);
   return NO_REQUIERE_CFDI.find((r) => r.re.test(desc))?.motivo ?? null;
 }
 

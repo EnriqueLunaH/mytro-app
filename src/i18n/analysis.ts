@@ -100,6 +100,13 @@ export function translateFinding(f: Finding, result: ReconciliationResult, lang:
 
 const MOTIVOS: Record<string, string> = {
   "Varias combinaciones de facturas suman el mismo monto": "Several invoice combinations add up to the same amount",
+  "Empate entre una factura individual y una suma de facturas": "Tie between a single invoice and a sum of invoices",
+  "Otro movimiento también puede pagar estas facturas": "Another movement could also pay these invoices",
+  "La descripción nombra a otra contraparte; confirma a quién corresponde el pago": "The description names another counterparty; confirm who this payment belongs to",
+  "El nombre en la descripción no coincide con el de la factura; confirma quién hizo el pago": "The name in the description does not match the invoice; confirm who made the payment",
+  "Solo coinciden el monto y la fecha; confirma quién hizo el pago": "Only the amount and the date match; confirm who made the payment",
+  "El nombre en la descripción no basta para confirmar la suma": "The name in the description is not enough to confirm the sum",
+  "Hay demasiadas facturas candidatas para asegurar que la opción sea única": "Too many candidate invoices to be sure that the option is the only one",
   "Empate entre candidatos; la IA no alcanzó la confianza mínima": "Tie between candidates; the AI did not reach the minimum confidence",
   "Empate entre candidatos con el mismo monto (IA no disponible)": "Tie between candidates with the same amount (AI unavailable)",
 };
@@ -122,6 +129,13 @@ const REASONS: Record<string, string> = {
   "confirmado por una persona": "confirmed by a person",
 };
 
+const EVIDENCE: Record<string, string> = {
+  "RFC o alias": "RFC or alias",
+  "nombre completo o folio": "full name or invoice number",
+  "monto exacto": "exact amount",
+  folio: "invoice number",
+};
+
 export function translateReason(razon: string, lang: Lang): string {
   if (lang === "es") return razon;
   if (REASONS[razon]) return REASONS[razon];
@@ -140,6 +154,9 @@ export function translateReason(razon: string, lang: Lang): string {
 
   const alias = razon.match(/^contraparte reconocida por un alias aprendido \((.+)\)$/);
   if (alias) return `counterparty recognized by a learned alias (${alias[1]})`;
+
+  const discarded = razon.match(/^se descartaron (\d+) alternativa\(s\) con evidencia más débil \((.+)\)$/);
+  if (discarded) return `${discarded[1]} alternative(s) with weaker evidence discarded (${discarded[2].split(", ").map((c) => EVIDENCE[c] ?? c).join(", ")})`;
 
   // El texto después de "IA:" lo escribió el modelo, ya en inglés si se pidió: se conserva tal cual.
   const ai = razon.match(/^IA: (.*)$/);

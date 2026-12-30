@@ -56,11 +56,15 @@ export interface PaymentEvent {
   fecha: string;
   contraparteRfc: string;
   contraparteNombre: string;
+  /** RFC del propio contribuyente: si el banco lo escribe, no contradice a la contraparte. */
+  contribuyenteRfc?: string;
   /** CFDI que este pago liquida (para PAGO pueden ser varios). */
   cfdiUuids: string[];
   /** CFDI que origina el evento (la factura PUE o el complemento de pago). */
   sourceUuid: string;
   folio?: string;
+  /** Serie del CFDI: el banco puede escribir "A100" para la serie A, folio 100. */
+  serie?: string;
   /** Descripción de lo facturado (ayuda a desempatar). */
   concepto: string;
 }
@@ -82,6 +86,8 @@ export interface ReviewItem {
   motivo: string;
   txnIds: string[];
   eventIds: string[];
+  /** Combinaciones de facturas permitidas para cada movimiento; un par es una lista de un solo evento. */
+  opcionesPorTxn?: Record<string, string[][]>;
   sugerencia?: string;
 }
 
