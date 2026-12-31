@@ -19,16 +19,15 @@ function toContents(turns: Turn[]): Content[] {
 /** Traduce los errores del SDK a mensajes claros (la capa gratis responde 429 al agotar la cuota). */
 export function geminiError(e: unknown, model: string, idioma: Idioma = "es"): unknown {
   if (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError"))
-    return new LlmError(pick(idioma, "se agotó el tiempo de la IA para esta petición", "the AI ran out of time for this request"));
+    return new LlmError(pick(idioma, "se agotó el tiempo de la IA para esta petición", "the AI ran out of time for this request"), "plazo");
   if (e instanceof ApiError) {
     if (e.status === 429) return new LlmError(pick(idioma, "se agotó la cuota de la API de Gemini (429); intenta más tarde", "the Gemini API quota is used up (429); try again later"));
     if (e.status === 401 || e.status === 403)
       return new LlmError(pick(idioma, "la clave de la API de Gemini no es válida o no tiene acceso a este modelo", "the Gemini API key is not valid or does not have access to this model"));
     if (e.status === 404)
       return new LlmError(pick(idioma, `el modelo ${model} no existe para esta clave; revisa MYTRO_GEMINI_MODEL`, `model ${model} does not exist for this key; check MYTRO_GEMINI_MODEL`));
-    // El detalle de un 400 (p. ej. un esquema que el modelo no acepta) es útil para diagnosticar.
-    const detail = e.status === 400 ? `: ${e.message.slice(0, 200)}` : "";
-    return new LlmError(pick(idioma, `la API de Gemini respondió con un error (${e.status})${detail}`, `the Gemini API responded with an error (${e.status})${detail}`));
+    // Sin el detalle del servicio: puede repetir la petición, que trae datos bancarios.
+    return new LlmError(pick(idioma, `la API de Gemini respondió con un error (${e.status})`, `the Gemini API responded with an error (${e.status})`));
   }
   return e;
 }
@@ -66,21 +65,21 @@ export function createGeminiProvider(model: string, apiKey: string, attempts = 3
       if (res.promptFeedback?.blockReason) throw new LlmError(pick(idioma, "el modelo bloqueó la petición", "the model blocked the request"));
       const finish = res.candidates?.[0]?.finishReason;
       if (finish && BLOCKED.has(finish)) throw new LlmError(pick(idioma, "el modelo rechazó la petición", "the model refused the request"));
-      if (finish === "MAX_TOKENS") throw new LlmError(pick(idioma, "la respuesta se cortó por longitud", "the response was cut off for length"));
+      if (finish === "MAX_TOKENS") throw new LlmError(pick(idioma, "la respuesta se cortó por longitud", "the response was cut off for length"), "esquema");
 
       let json: unknown;
       try {
         json = JSON.parse(res.text ?? "");
       } catch {
-        throw new LlmError(pick(idioma, "la salida del modelo no es JSON válido", "the model output is not valid JSON"));
+        throw new LlmError(pick(idioma, "la salida del modelo no es JSON válido", "the model output is not valid JSON"), "esquema");
       }
       const parsed = req.schema.safeParse(json);
-      if (!parsed.success) throw new LlmError(pick(idioma, "la salida del modelo no cumplió el esquema", "the model output did not match the schema"));
+      if (!parsed.success) throw new LlmError(pick(idioma, "la salida del modelo no cumplió el esquema", "the model output did not match the schema"), "esquema");
 
       const u = res.usageMetadata;
       return {
         data: parsed.data,
-        usage: { model: res.modelVersion ?? model, inputTokens: u?.promptTokenCount ?? 0, outputTokens: (u?.candidatesTokenCount ?? 0) + (u?.thoughtsTokenCount ?? 0) },
+        usage: { model: res.modelVersion ?? model, inputTokens: u?.promptTokenCount ?? 0, outputTokens: (u?.candidatesTokenCount ?? 0) + (u?.thoughtsTokenCount ?? 0), ...(u ? {} : { sinInformar: true as const }) },
       };
     },
   };

@@ -6,7 +6,7 @@
 
 import type { Deadline } from "../deadline";
 import { pick } from "../idioma";
-import { LlmError, MIN_CALL_MS, type LlmProvider, type StructuredRequest, type StructuredResponse } from "./types";
+import { errorSeguro, LlmError, MIN_CALL_MS, type LlmProvider, type StructuredRequest, type StructuredResponse } from "./types";
 
 export interface FallbackOptions {
   /** Tiempo máximo del principal por llamada. */
@@ -25,7 +25,6 @@ function capped(parent: Deadline, ms: number): Deadline {
 }
 
 const hasPdf = (req: StructuredRequest<unknown>) => req.turns.some((t) => t.parts.some((p) => p.type === "pdf"));
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function withFallback(primary: LlmProvider, fallback: LlmProvider, opts: FallbackOptions = {}): LlmProvider {
   const primaryMs = opts.primaryMs ?? 25_000;
@@ -47,14 +46,16 @@ export function withFallback(primary: LlmProvider, fallback: LlmProvider, opts: 
       } catch (e) {
         if (req.deadline.signal.aborted) throw e;
         const idioma = req.idioma ?? "es";
-        console.warn(`[ia] ${primary.model} falló (${message(e)}); se usa el respaldo ${fallback.model}`);
+        const causa = errorSeguro(e, idioma).message;
+        console.warn(`[ia] ${primary.model} falló (${causa}); se usa el respaldo ${fallback.model}`);
         try {
           const res = await fallback.generate(req);
           return { ...res, usage: { ...res.usage, fallback: true } };
         } catch (e2) {
           if (!(e2 instanceof LlmError)) throw e2;
           throw new LlmError(
-            pick(idioma, `${message(e)}; el respaldo (${fallback.model}) también falló: ${e2.message}`, `${message(e)}; the fallback (${fallback.model}) also failed: ${e2.message}`),
+            pick(idioma, `${causa}; el respaldo (${fallback.model}) también falló: ${e2.message}`, `${causa}; the fallback (${fallback.model}) also failed: ${e2.message}`),
+            e2.motivo,
           );
         }
       }

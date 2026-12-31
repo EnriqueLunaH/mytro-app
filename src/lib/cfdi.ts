@@ -14,6 +14,8 @@ const parser = new XMLParser({
 
 type XmlNode = Record<string, unknown>;
 
+/** Un número que solo aparece si el XML lo trae. NaN si no se entiende: aquí un 0 supuesto sería un dato falso. */
+const opcional = <K extends string>(clave: K, v: unknown) => (v == null ? {} : { [clave]: Number(str(v).trim() || NaN) }) as { [k in K]?: number };
 const num = (v: unknown): number => {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
@@ -61,9 +63,14 @@ export function parseCfdi(xml: string, fileName: string, idioma: Idioma = "es"):
     fechaPago: str(p["FechaPago"]).slice(0, 10),
     monto: num(p["Monto"]),
     formaPago: str(p["FormaDePagoP"]) || undefined,
+    ...(str(p["MonedaP"]) ? { moneda: str(p["MonedaP"]).toUpperCase() } : {}),
     documentos: asArray(p["DoctoRelacionado"] as XmlNode[] | undefined).map((d) => ({
       uuid: str(d["IdDocumento"]).toUpperCase(),
       impPagado: num(d["ImpPagado"]),
+      ...(str(d["MonedaDR"]) ? { moneda: str(d["MonedaDR"]).toUpperCase() } : {}),
+      ...opcional("parcialidad", d["NumParcialidad"]),
+      ...opcional("saldoAnterior", d["ImpSaldoAnt"]),
+      ...opcional("saldoInsoluto", d["ImpSaldoInsoluto"]),
     })),
   }));
 
@@ -84,6 +91,7 @@ export function parseCfdi(xml: string, fileName: string, idioma: Idioma = "es"):
     metodoPago: metodo === "PUE" || metodo === "PPD" ? metodo : undefined,
     formaPago: str(comp["FormaPago"]) || undefined,
     moneda: str(comp["Moneda"]) || "MXN",
+    ...(str(comp["Moneda"]) ? {} : { monedaSupuesta: true as const }),
     subtotal: num(comp["SubTotal"]),
     total: num(comp["Total"]),
     emisor: { rfc: str(emisor["Rfc"]).toUpperCase(), nombre: str(emisor["Nombre"]) },

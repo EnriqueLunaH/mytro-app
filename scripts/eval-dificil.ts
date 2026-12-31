@@ -21,24 +21,26 @@
 // `npm run eval:dificil -- --check` (CI): solo reglas, no escribe nada y falla si las reglas
 // afirman una sola conciliación falsa o mencionan un id que no existe.
 //
+// Las corridas de versiones distintas del evaluador no se promedian juntas (ver VERSION_EVALUADOR). Las anteriores a
+// la versión 2 se conservan con sus cifras: no guardaron sus predicciones, así que no se pueden volver a puntuar.
+//
 // Escribe src/data/eval-dificil.json. Sin clave de IA mide solo "reglas" y conserva, con su
 // fecha, las corridas con IA anteriores.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { LlmProvider } from "../src/lib/ai";
 import { parseBankCsv } from "../src/lib/bank-csv";
 import { reconcileWithLlmOnly } from "../src/lib/baseline";
-import { evaluate, scorePrediction, type EvalReport } from "../src/lib/evaluate";
+import { evaluate, scorePrediction, VERSION_EVALUADOR, versionDelEvaluador, type EvalReport, type EvalReportActual } from "../src/lib/evaluate";
 import { createResolver } from "../src/lib/llm";
 import { runPipeline, type BankInput } from "../src/lib/pipeline";
 import type { SampleDataset } from "../src/lib/sample";
 import { buildStressDataset } from "../src/lib/stress";
 import { cost, loadEnv, patient, providersToMeasure } from "./eval-common";
 
-loadEnv();
-
-interface Run {
+export interface Run {
   modo: "reglas" | "ia-csv" | "llm-solo";
   modelo: string | null;
   seed: number;
@@ -47,6 +49,8 @@ interface Run {
   ms: number;
   tokens?: { input: number; output: number };
   costoUsd?: number;
+  /** También en las corridas sin reporte. Ausente en las históricas. */
+  versionEvaluador?: number;
   /** Falta si la corrida falló (p. ej. la salida no cumplió el esquema): eso también es un resultado. */
   reporte?: EvalReport;
   error?: string;
@@ -97,7 +101,7 @@ function print(run: Run) {
 }
 
 async function measure(ds: SampleDataset, seed: number, escala: number, modo: Run["modo"], provider: LlmProvider | null): Promise<Run> {
-  const base = { modo, modelo: provider?.model ?? null, seed, escala, fecha: new Date().toISOString() };
+  const base = { modo, modelo: provider?.model ?? null, seed, escala, fecha: new Date().toISOString(), versionEvaluador: VERSION_EVALUADOR };
   const t0 = performance.now();
   const csv: BankInput = { name: ds.bankCsv.name, content: ds.bankCsv.content, kind: "csv" };
   try {
@@ -128,11 +132,13 @@ async function measure(ds: SampleDataset, seed: number, escala: number, modo: Ru
 
 const conTiempo = (runs: Run[]) => runs.filter((r) => !r.esperaMs);
 
-/** Promedios por modo, modelo y escala (las corridas con error cuentan aparte). */
-function summarize(runs: Run[]) {
+const versionDe = (r: Run) => r.versionEvaluador ?? (r.reporte ? versionDelEvaluador(r.reporte) : 1);
+
+/** Promedios por modo, modelo, escala y versión del evaluador (las corridas con error cuentan aparte). */
+export function summarize(runs: Run[]) {
   const groups = new Map<string, Run[]>();
   for (const r of runs) {
-    const k = `${r.modo}|${r.modelo ?? ""}|${r.escala}`;
+    const k = `${r.modo}|${r.modelo ?? ""}|${r.escala}|${versionDe(r)}`;
     groups.set(k, [...(groups.get(k) ?? []), r]);
   }
   return [...groups.values()].map((g) => {
@@ -140,7 +146,10 @@ function summarize(runs: Run[]) {
     const medidas = g.filter((r) => !r.sinMedir);
     const mean = (f: (r: EvalReport) => number) => (ok.length ? ok.reduce((s, r) => s + f(r.reporte!), 0) / ok.length : null);
     const sum = (f: (r: EvalReport) => number) => ok.reduce((s, r) => s + f(r.reporte!), 0);
+    // Las corridas históricas no lo midieron: null, no cero.
+    const movimientos = ok.map((r) => (r.reporte as Partial<EvalReportActual>).movimientosEnRevision ?? null);
     return {
+      versionEvaluador: versionDe(g[0]),
       modo: g[0].modo,
       modelo: g[0].modelo,
       escala: g[0].escala,
@@ -150,6 +159,7 @@ function summarize(runs: Run[]) {
       conciliacion: { precision: mean((r) => r.conciliacion.precision), recall: mean((r) => r.conciliacion.recall), falsas: sum((r) => r.conciliacion.fp) },
       hallazgos: { precision: mean((r) => r.hallazgos.precision), recall: mean((r) => r.hallazgos.recall), deMas: sum((r) => r.hallazgos.fp), faltantes: sum((r) => r.hallazgos.fn) },
       enRevision: sum((r) => r.enRevision),
+      movimientosEnRevision: ok.length && movimientos.every((n) => n !== null) ? movimientos.reduce((s, n) => s + n, 0) : null,
       idsInventados: sum((r) => r.idsInventados),
       // Las corridas que esperaron por el límite de la API no miden la latencia del modelo.
       msPromedio: conTiempo(ok).length ? Math.round(conTiempo(ok).reduce((s, r) => s + r.ms, 0) / conTiempo(ok).length) : null,
@@ -158,7 +168,19 @@ function summarize(runs: Run[]) {
   });
 }
 
+type Fila = ReturnType<typeof summarize>[number];
+
+/**
+ * La tabla de la app muestra una fila por modo, modelo y escala. Si una combinación se midió con varias versiones del
+ * evaluador, `resumen` lleva la más reciente e `historico` las demás.
+ */
+export function separarVersiones(filas: Fila[]): { resumen: Fila[]; historico: Fila[] } {
+  const superada = (f: Fila) => filas.some((o) => o.modo === f.modo && o.modelo === f.modelo && o.escala === f.escala && o.versionEvaluador > f.versionEvaluador);
+  return { resumen: filas.filter((f) => !superada(f)), historico: filas.filter(superada) };
+}
+
 async function main() {
+  loadEnv();
   const seeds = list(process.env.MYTRO_STRESS_SEEDS, [1, 2, 3]);
   const escalas = list(process.env.MYTRO_STRESS_ESCALAS, [1, 2, 5]);
   const modos = (process.env.MYTRO_EVAL_MODOS ?? "ia-csv,llm-solo").split(",").map((m) => m.trim());
@@ -179,7 +201,7 @@ async function main() {
         if (prev) {
           reusable.delete(runKey(prev));
           runs.push(prev);
-          return console.log(`${`${modo}@${p!.model}`.padEnd(36)} s${seed} x${escala}  (se conserva la corrida del ${prev.fecha.slice(0, 10)})`);
+          return console.log(`${`${modo}@${p!.model}`.padEnd(36)} s${seed} x${escala}  (se conserva la corrida del ${prev.fecha.slice(0, 10)}, evaluador v${versionDe(prev)})`);
         }
         const run = await measure(ds, seed, escala, modo, p);
         runs.push(run);
@@ -210,19 +232,22 @@ async function main() {
     console.log(kept.length ? `(sin clave de IA: se conservan ${kept.length} corrida(s) con IA anteriores, con su fecha)` : "(sin clave de IA: se omiten los modos con IA)");
   }
 
-  const resumen = summarize(runs);
+  const { resumen, historico } = separarVersiones(summarize(runs));
   console.log("\nResumen (promedio sobre semillas):");
-  for (const s of resumen)
+  for (const s of [...resumen, ...historico])
     console.log(
-      `${`${s.modo}${s.modelo ? `@${s.modelo}` : ""}`.padEnd(36)} x${s.escala}  conc P=${s.conciliacion.precision == null ? "—" : pct(s.conciliacion.precision)} R=${s.conciliacion.recall == null ? "—" : pct(s.conciliacion.recall)} falsas=${s.conciliacion.falsas} | hall P=${s.hallazgos.precision == null ? "—" : pct(s.hallazgos.precision)} R=${s.hallazgos.recall == null ? "—" : pct(s.hallazgos.recall)} | ids inv=${s.idsInventados} | fallidas=${s.fallidas}/${s.corridas}${s.sinMedir ? ` sin medir=${s.sinMedir}` : ""} | ${s.msPromedio == null ? "—" : `${(s.msPromedio / 1000).toFixed(1)} s`}`,
+      `v${s.versionEvaluador} ${`${s.modo}${s.modelo ? `@${s.modelo}` : ""}`.padEnd(36)} x${s.escala}  conc P=${s.conciliacion.precision == null ? "—" : pct(s.conciliacion.precision)} R=${s.conciliacion.recall == null ? "—" : pct(s.conciliacion.recall)} falsas=${s.conciliacion.falsas} | hall P=${s.hallazgos.precision == null ? "—" : pct(s.hallazgos.precision)} R=${s.hallazgos.recall == null ? "—" : pct(s.hallazgos.recall)} | ids inv=${s.idsInventados} | fallidas=${s.fallidas}/${s.corridas}${s.sinMedir ? ` sin medir=${s.sinMedir}` : ""} | ${s.msPromedio == null ? "—" : `${(s.msPromedio / 1000).toFixed(1)} s`}`,
     );
 
   mkdirSync(join(process.cwd(), "src", "data"), { recursive: true });
-  writeFileSync(OUT, JSON.stringify({ fecha: new Date().toISOString(), generador: "src/lib/stress.ts", semillas: seeds, escalas, datasets, resumen, runs }, null, 2) + "\n");
+  writeFileSync(OUT, JSON.stringify({ fecha: new Date().toISOString(), generador: "src/lib/stress.ts", semillas: seeds, escalas, datasets, resumen, ...(historico.length ? { resumenHistorico: historico } : {}), runs }, null, 2) + "\n");
   console.log(`Guardado en ${OUT}`);
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+// Solo al ejecutarlo directamente: importarlo no mide ni escribe nada.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

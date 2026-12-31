@@ -29,16 +29,16 @@ Design principle: **use the LLM only where it adds value, and verify everything 
 | Agent | Role | LLM? | Guardrails |
 |---|---|---|---|
 | CFDI parser | Reads stamped XML (CFDI 4.0 / 3.3, Pagos 2.0 complement) | No | Rejects unstamped or invalid XML, de-duplicates UUIDs |
-| Bank extractor | Turns PDF/text statements into transactions | Yes (structured output) | Zod schema; running-balance check row by row; one self-correction round with the exact failing rows |
+| Bank extractor | Turns PDF/text statements into transactions | Yes (structured output) | Zod schema; running-balance check row by row, plus opening + net = closing; one self-correction round with the exact failures; no report if the mismatch persists |
 | Reconciler | Scores every (invoice, movement) pair by amount, date and counterparty name; mutual-best matching with a margin; subset-sum for one payment covering several invoices | No | Ties are never broken by rules |
-| Tie resolver | Reads invoice concepts and bank descriptions to break real ties | Yes (structured output) | Can only pick candidate pairs; each id used once; confidence ≥ 0.75 or it goes to human review; on API failure everything goes to review |
+| Tie resolver | Reads invoice concepts and bank descriptions to break real ties | Yes (structured output) | Can only pick candidate pairs; each id used once; confidence ≥ 0.75 **and** distinctive evidence in the source data (`evidencia.ts`), or it goes to human review; on API failure everything goes to review |
 | Auditor | Mexican tax rules (PUE/PPD, payment complements, cash > $2,000, UsoCFDI S01, wrong receiver RFC, unmatched income/expenses) | No | Every finding points to a specific CFDI or bank movement |
 
 The app works **without an API key**: CSV statements are read deterministically and ties go to the review queue. With a key, PDF statements and tie-breaking are enabled.
 
 ### Model-agnostic by design
 
-The agents never import a model SDK. They ask an `LlmProvider` for "JSON that matches this Zod schema" ([`src/lib/ai/types.ts`](src/lib/ai/types.ts)), and every answer is validated against that schema before an agent sees it. Three adapters ship today:
+The agents never import a model SDK (the optional [Strands tie resolver](src/lib/ai/strands.ts) is the exception; see [below](#run-it)). They ask an `LlmProvider` for "JSON that matches this Zod schema" ([`src/lib/ai/types.ts`](src/lib/ai/types.ts)), and every answer is validated against that schema before an agent sees it. Three adapters ship today:
 
 | Provider | Adapter | Notes |
 |---|---|---|
@@ -60,8 +60,9 @@ Swapping models is a configuration change, and `npm run eval` measures whichever
 | The model declines or is cut off | Clear error (Claude also retries on its server-side fallback model) | `ai/*.ts` |
 | Output is not valid JSON or does not match the schema | Discarded, never partially used | `ai/*.ts` |
 | Wrong model id for the key | Clear error naming `MYTRO_GEMINI_MODEL` | `ai/gemini.ts` |
-| The model invents an id or is unsure | Only candidate pairs and confidence ≥ 0.75 are accepted; the rest goes to review | `reconcile.ts` |
-| The extractor misreads a row | The running-balance chain catches it; one self-correction round with the exact failing rows | `bank-csv.ts`, `llm.ts` |
+| The model invents an id or is unsure | Only candidate pairs with confidence ≥ 0.75 are accepted, and only if the invoice number, concept or name in the bank description sets them apart from every rival; the rest goes to review | `evidencia.ts`, `reconcile.ts` |
+| The extractor misreads a row | The running-balance chain catches it; one self-correction round with the exact failing rows | `saldos.ts`, `llm.ts` |
+| The extractor misses movements (rows add up, but the declared closing balance does not) | One self-correction round; if the mismatch persists, or the retry just drops the contradicting balance or any movement already read (unless it was a duplicate, or the balances from the first reading support removing it), the run stops with HTTP 422 before reconciling or auditing. If the retry rereads the opening or closing balance, the trace asks to check it against the document | `saldos.ts`, `pipeline.ts` |
 | Abuse of the public endpoint (it spends the server's key) | AI quota per IP and per day; a CSV degrades to rules only, a PDF gets a 429; PDFs capped at 30 pages | `limits.ts`, `route.ts` |
 | Many ties at once | Resolved in parallel (at most 4 at a time) and applied in a fixed order | `reconcile.ts` (`mapLimit`) |
 | A learned alias matches two different clients | Neither is used; the tie goes to review | `memoria.ts` |
@@ -69,6 +70,8 @@ Swapping models is a configuration change, and `npm run eval` measures whichever
 Every failure path above is covered by a test in `src/lib/__tests__/`.
 
 ## Measured accuracy
+
+> **[Comparative report](docs/informe-comparativo.md)**: rules, model alone, classic resolver and Strands agent over the same 16 cases, next to a deterministic control with no model, plus the study of memory across months. It is generated from the stored measurements and checked in CI. The AI modes of that comparison are not measured yet. The tables below are earlier, dated measurements with other models and an earlier version of the scorer, so their numbers should not be mixed with the report's.
 
 Because a CFDI is exact data, we can build a dataset with a **known correct answer** and measure the pipeline. `npm run eval` runs it and writes [`src/data/eval-results.json`](src/data/eval-results.json); the app shows that file as-is. Nothing is typed by hand.
 
@@ -141,6 +144,8 @@ An alias links the significant words in a bank description to a counterparty's R
 - When matching aliases point to different counterparties, Mytro ignores the aliases for that movement.
 - The person can forget individual aliases or clear the whole memory.
 - The browser stores the memory locally.
+- Confirming a match and learning from it are separate decisions. Before confirming, the review shows which alias would be learned. If another movement in the report, from the same payer, is explained only by a different client, Mytro points it out. By default it then applies the match without remembering the alias, unless the person explicitly asks to remember it (`aprendizaje.ts`).
+- That evidence is a reason for caution, not proof of a mistake: one payer can pay for several clients.
 - Human confirmation is the only source of new aliases. The rules and the AI resolver never teach the memory.
 
 | Month | Review groups, no memory | Review groups, with memory | Matches by a learned alias | False matches (both arms) | Findings precision before review: no memory → with memory |
@@ -151,6 +156,8 @@ An alias links the significant words in a bank description to a counterparty's R
 
 - The benchmark uses rules only, with the AI resolver off, 3 seeds and a simulated reviewer who gives the ground-truth answer.
 - The generator deliberately includes clients who pay from accounts with other names. The results show how the mechanism behaves on these scenarios. Estimating the savings in real months requires separate measurements.
+- With wrong answers simulated in month 1 (3 seeds, 3 scenarios), 24 false matches spread to months 2 and 3. If the person never remembers the warned aliases, none do. That holds only when the month contains an independent movement that contradicts the answer: in the two test variants without one there is no warning on wrong answers, and all 24 remain.
+- The caution has a cost. In a variant where one treasury account really pays for two clients, both correct answers are warned about, and never remembering them lowers later automatic matches from 54 to 36. Explicitly remembering them keeps all 54. These policies are simulations, not a measurement of real users.
 - When CLIP collects payments for different clients, its aliases conflict and the tie still goes to review each month.
 - If a learned payer starts paying another client's invoices for the same amount, Mytro can match the payment to the original client. The person can correct the memory by forgetting the alias.
 
@@ -170,15 +177,46 @@ npm run dev                  # http://localhost:3000
 | `npm run eval:check` | Rules-only accuracy gate used by CI: fails if precision or findings recall drop below 100 % |
 | `npm run eval:memoria` | Compares recurring months with and without alias memory using rules only and saves `src/data/eval-memoria.json` |
 | `npm run eval:memoria:check` | Checks the alias memory invariants in CI without writing results |
+| `npm run eval:robustez` | Measures how wrong confirmations spread to later months, without warnings (`src/data/eval-robustez-memoria.json`). `eval:robustez:check` is the CI gate |
+| `npm run eval:mitigacion` | Compares that baseline with never remembering, or always remembering, the aliases Mytro warns about (`src/data/eval-mitigacion-memoria.json`). `eval:mitigacion:check` is the CI gate |
+| `npm run eval:comparativa` | Four-mode comparison over 16 fixed cases. Measures the rules and marks the AI modes as omitted, even if there are keys. `eval:comparativa:check` is the CI gate: the full matrix against a simulated provider, with no network |
+| `npm run eval:comparativa -- --diagnostico` | Checks the local configuration for a real run: provider, model, service, credentials, output limits and plan. Opens no connections, writes nothing and prints no secrets |
+| `npm run eval:comparativa -- --real` | **Uses quota.** Runs the AI modes with the model in `MYTRO_FALLBACK_*` (`MYTRO_PROVIDER=compat`) and saves `src/data/eval-comparativa-v1.json`. Add `--reemplazar` to overwrite an earlier run |
+| `npm run eval:informe` | Regenerates the [comparative report](docs/informe-comparativo.md) from the stored measurements, with no network or keys. `eval:informe:check` fails in CI if the report does not match them |
 | `npm run sample` | Writes the sample CFDIs and bank statements to `public/sample/` |
 
-CI (GitHub Actions) runs typecheck, lint, tests, the accuracy gate, the alias memory check and the production build on every push.
+CI (GitHub Actions) runs typecheck, lint, tests, the accuracy gate, the alias memory checks, the four-mode comparison check, the report check and the production build on every push.
 
 Optional environment variables: `GROQ_API_KEY` (enables the Qwen fallback through Groq), `MYTRO_FALLBACK_BASE_URL` (another OpenAI-compatible API for the fallback, e.g. `http://localhost:11434/v1` for Ollama), `MYTRO_FALLBACK_MODEL` (default `qwen/qwen3.8-27b`; with Ollama, the local tag such as `qwen3:8b`), `MYTRO_FALLBACK_API_KEY`, `MYTRO_FALLBACK=0` (turn the fallback off), `MYTRO_PROVIDER` (`gemini`, `claude` or `compat`), `MYTRO_GEMINI_MODEL` (default `gemini-3.5-flash-lite`; check which models your key can use in AI Studio), `MYTRO_MODEL` (Claude model), `MYTRO_DISABLE_LLM=1`, `MYTRO_AI_PER_IP` (AI reconciliations per IP every 10 minutes, default 8) and `MYTRO_AI_PER_DAY` (default 300). The quota is kept in memory per server instance; a shared store such as Redis would replace it in production.
 
 **Privacy:** on Gemini's free tier, Google may use submitted content to improve its products, so the live demo asks users to upload test or anonymized data only. With real taxpayer data, use a paid tier or Claude.
 
-Stack: Next.js 15, TypeScript, Tailwind, Google Gen AI SDK (Gemini), Anthropic TypeScript SDK (Claude), plain `fetch` for OpenAI-compatible APIs (Groq, Ollama), Zod, fast-xml-parser, Vitest.
+**Choosing the engine that investigates ties.** `MYTRO_RESOLVER` is read only on the server: `clasico` (default) or `strands`. The Strands agent queries the evidence with read-only tools, at most 3 model calls, 6 tool calls and 1,024 output tokens per call for each tie. It only runs when the active provider is an OpenAI-compatible API with an explicit destination:
+
+```
+MYTRO_RESOLVER=strands
+MYTRO_PROVIDER=compat
+MYTRO_FALLBACK_BASE_URL=https://your-service.example/v1
+MYTRO_FALLBACK_MODEL=a-model-with-tool-calling
+MYTRO_FALLBACK_API_KEY=...
+```
+
+If something is missing, ties go to human review and the trace says why: Mytro does not switch provider or engine on its own. Both engines go through the same verifier and report the same counters per tie (proposals, rejections, abstentions, failures, calls, tokens and time). So far the Strands engine has only been tested against a simulated model.
+
+**Azure deployments.** Point `MYTRO_FALLBACK_BASE_URL` to `https://<resource>.services.ai.azure.com/openai/v1` (or `<resource>.openai.azure.com`) and set `MYTRO_FALLBACK_MODEL` to the deployment name. What a model accepts depends on its profile ([`ai/azure.ts`](src/lib/ai/azure.ts)): GPT-5 Nano and GPT-6 Luna get `max_completion_tokens` and no `temperature`, and Luna also gets `reasoning_effort: "none"` with tools. The profile is inferred only when the deployment has the exact catalog name; for a custom name set `MYTRO_FALLBACK_PERFIL=nano|luna|deepseek` on the server.
+
+`npm run prueba:azure` checks whether one deployment completes the whole exchange on a single synthetic tie, and says whether a failure is a configuration problem, an incompatibility between the deployment and the request, a rejection without an identified cause, an abstention or a wrong decision. From an Azure error it only shows recognized codes, types and parameter paths, plus the request id:
+
+| Command | What it does |
+|---|---|
+| `npm run prueba:azure` | Simulated run, no network or keys |
+| `npm run prueba:azure -- --check` | Simulates every diagnosis for one profile (`--perfil=nano\|luna\|deepseek`, `--motor=strands\|clasico`) |
+| `npm run prueba:azure -- --diagnostico` | Prints the technical structure of the requests (parameters, roles, tool schemas) without their content, the host or keys. No network |
+| `npm run prueba:azure -- --real --perfil=nano` | **Paid.** At most 3 requests (1 with `--motor=clasico`) of up to 1,024 output tokens. Reads `AZURE_AI_ENDPOINT`, `AZURE_AI_API_KEY` and `MODEL_GPT_NANO`, `MODEL_GPT_LUNA` or `MODEL_DEEPSEEK` from the environment or `.env.local` |
+
+Exit code: 0 correct decision accepted, 2 invalid configuration (nothing was sent), 1 anything else.
+
+Stack: Next.js 15, TypeScript, Tailwind, Google Gen AI SDK (Gemini), Anthropic TypeScript SDK (Claude), plain `fetch` for OpenAI-compatible APIs (Groq, Ollama), Strands Agents SDK (optional tie resolver), Zod, fast-xml-parser, Vitest.
 
 ## Scope
 

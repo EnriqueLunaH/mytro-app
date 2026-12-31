@@ -14,12 +14,13 @@
 //
 // Sin clave se vuelve a medir solo "reglas" y se conservan, con su fecha, las corridas con IA
 // anteriores: así nunca se borran números medidos ni se mezclan con números inventados.
+// Cada reporte dice con qué versión del evaluador se midió; los que no la traen son históricos (versión 1).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseBankCsv } from "../src/lib/bank-csv";
 import { reconcileWithLlmOnly } from "../src/lib/baseline";
-import { evaluate, scorePrediction, type EvalReport } from "../src/lib/evaluate";
+import { evaluate, scorePrediction, versionDelEvaluador, type EvalReport } from "../src/lib/evaluate";
 import type { LlmProvider } from "../src/lib/ai";
 import { createExtractor, createResolver } from "../src/lib/llm";
 import { runPipeline, type BankInput } from "../src/lib/pipeline";
@@ -120,6 +121,7 @@ async function main() {
     const prev = JSON.parse(readFileSync(OUT, "utf8")) as { runs: Run[] };
     const kept = prev.runs.filter((r) => r.modo !== "reglas");
     runs.push(...kept);
+    for (const r of kept) console.log(`   ${r.modo}: ${r.fecha.slice(0, 10)}, evaluador v${versionDelEvaluador(r.reporte)}`);
     console.log(kept.length ? `(sin clave de IA: se conservan ${kept.length} corrida(s) con IA anteriores, con su fecha)` : "(sin clave de IA: se omiten los modos con IA)");
   } else if (!providers.length) {
     console.log("(sin clave de IA: se omiten los modos con IA)");

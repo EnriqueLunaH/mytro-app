@@ -15,7 +15,16 @@
     "eval:dificil": "tsx scripts/eval-dificil.ts",
     "eval:dificil:check": "tsx scripts/eval-dificil.ts --check",
     "eval:memoria": "tsx scripts/eval-memoria.ts",
-    "eval:memoria:check": "tsx scripts/eval-memoria.ts --check"
+    "eval:memoria:check": "tsx scripts/eval-memoria.ts --check",
+    "eval:robustez": "tsx scripts/eval-robustez-memoria.ts",
+    "eval:robustez:check": "tsx scripts/eval-robustez-memoria.ts --check",
+    "eval:mitigacion": "tsx scripts/eval-mitigacion-memoria.ts",
+    "eval:mitigacion:check": "tsx scripts/eval-mitigacion-memoria.ts --check",
+    "eval:comparativa": "tsx scripts/eval-comparativa.ts",
+    "eval:comparativa:check": "tsx scripts/eval-comparativa.ts --check",
+    "eval:informe": "tsx scripts/informe-comparativo.ts",
+    "eval:informe:check": "tsx scripts/informe-comparativo.ts --check",
+    "prueba:azure": "tsx scripts/probar-azure.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -25,8 +34,10 @@
     "@internationalized/date": "^3.12.4",
     "@react-aria/ssr": "^3.10.1",
     "@react-aria/utils": "^3.34.1",
+    "@strands-agents/sdk": "^1.26.0",
     "fast-xml-parser": "^5.12.1",
     "next": "15.5.29",
+    "openai": "^6.45.0",
     "react": "19.1.0",
     "react-aria": "^3.54.0",
     "react-aria-components": "^1.23.0",
@@ -35,6 +46,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@next/env": "15.5.29",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -45,5 +57,10 @@
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "@strands-agents/sdk": {
+      "@google/genai": "$@google/genai"
+    }
   }
 }
