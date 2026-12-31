@@ -328,7 +328,13 @@ function supera(a: Senal[], b: Senal[]): boolean {
  * respaldados nunca comparten movimiento ni factura, porque cada uno tendría que superar al otro.
  */
 export function contrastarPar(grupo: AmbiguousGroup, txnId: string, eventId: string): Contraste | null {
-  return contrastar(grupo, leerSenales(grupo), txnId, eventId);
+  return crearContraste(grupo)(txnId, eventId);
+}
+
+/** `contrastarPar` para consultar muchos pares del mismo grupo, que no debe cambiar: lee las señales una sola vez. */
+export function crearContraste(grupo: AmbiguousGroup): (txnId: string, eventId: string) => Contraste | null {
+  const porPar = leerSenales(grupo);
+  return (txnId, eventId) => contrastar(grupo, porPar, txnId, eventId);
 }
 
 type SenalesPorPar = Map<string, Senal[]>;
