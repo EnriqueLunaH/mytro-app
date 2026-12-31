@@ -94,6 +94,30 @@ export interface BusquedaTruncada {
   eventIds: string[];
 }
 
+/**
+ * Sumas de un movimiento que no se ofrecen porque una factura individual tiene mejor evidencia (por ejemplo,
+ * la descripción cita su folio). No autorizan nada mientras quede libre alguna de `preferidas`; cuando todas
+ * se asignan a otros movimientos, pasan a las opciones.
+ */
+export interface SumasDesplazadas {
+  txnId: string;
+  contraparte: string;
+  preferidas: string[];
+  /** La descripción cita el folio de alguna de las preferidas. */
+  porFolio: boolean;
+  opciones: string[][];
+  /** Solo si la búsqueda quedó truncada: los eventos elegibles, como en BusquedaTruncada. */
+  eventIds?: string[];
+}
+
+/** Propuesta de la IA que no se aplicó y sigue siendo una opción válida del movimiento. */
+export interface SugerenciaIa {
+  txnId: string;
+  eventId: string;
+  confianza: number;
+  razon: string;
+}
+
 export interface ReviewItem {
   id: string;
   motivo: string;
@@ -107,6 +131,9 @@ export interface ReviewItem {
   opcionesPorTxn?: Record<string, string[][]>;
   /** Una entrada por movimiento y contraparte cuya lista es solo una muestra. Ausente si no hay ninguna. */
   busquedasTruncadas?: BusquedaTruncada[];
+  desplazadas?: SumasDesplazadas[];
+  sugerencias?: SugerenciaIa[];
+  /** Texto de `sugerencias`. */
   sugerencia?: string;
 }
 

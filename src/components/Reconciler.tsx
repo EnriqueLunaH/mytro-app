@@ -1,10 +1,10 @@
 "use client";
 
 import { Alert, Button, Card, Chip, Description, Form, Input, Label, Link, Radio, RadioGroup, Spinner, Table, Tabs, TextField } from "@heroui/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { EvalReport } from "@/lib/evaluate";
 import { MEMORIA_VACIA, olvidarAlias, type MemoriaAlias } from "@/lib/memoria";
-import { aplicarRevision, type DecisionHumana } from "@/lib/revision";
+import { aplicarRevision, validarRevision, type DecisionHumana } from "@/lib/revision";
 import type { AgentName, Finding, ReconciliationResult, TraceEvent } from "@/lib/types";
 import {
   translateAgent,
@@ -74,9 +74,12 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
   const [banco, setBanco] = useState<"csv" | "text">("csv");
   const [ejemplo, setEjemplo] = useState<Ejemplo>("nov");
   const [memoria, setMemoria] = useState(MEMORIA_VACIA);
+  // Lo último aplicado, aunque React no haya vuelto a pintar: dos confirmaciones seguidas no se pisan.
+  const vigente = useRef<{ result: ReconciliationResult | null; memoria: MemoriaAlias }>({ result: null, memoria: MEMORIA_VACIA });
 
   useEffect(() => {
-    setMemoria(cargarMemoria());
+    vigente.current.memoria = cargarMemoria();
+    setMemoria(vigente.current.memoria);
   }, []);
 
   useEffect(() => {
@@ -88,6 +91,7 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
 
   async function call(init: RequestInit, label: string) {
     setStatus({ kind: "loading", label });
+    vigente.current.result = null;
     try {
       const res = await fetch("/api/reconcile", { method: "POST", ...init });
       // Si la plataforma corta la función (504) la respuesta no es JSON: mostramos el código.
@@ -99,7 +103,10 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
           message: data.error ?? t("status.serverError", { status: res.status }),
           trace: data.trace,
         });
-      else setStatus({ kind: "done", result: data.result, evalReport: data.eval });
+      else {
+        vigente.current.result = data.result;
+        setStatus({ kind: "done", result: data.result, evalReport: data.eval });
+      }
     } catch {
       setStatus({ kind: "error", message: t("status.network") });
     }
@@ -116,13 +123,17 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
   }
 
   function actualizarMemoria(m: MemoriaAlias) {
+    vigente.current.memoria = m;
     setMemoria(m);
     guardarMemoria(m);
   }
 
   function onConfirm(itemId: string, decisiones: DecisionHumana[]) {
-    if (status.kind !== "done") return;
-    const out = aplicarRevision(status.result, itemId, decisiones, memoria, new Date().toISOString().slice(0, 10));
+    const { result, memoria } = vigente.current;
+    // Un envío repetido u obsoleto no cambia nada; la cola ya muestra el estado actual.
+    if (!result || validarRevision(result, itemId, decisiones)) return;
+    const out = aplicarRevision(result, itemId, decisiones, memoria, new Date().toISOString().slice(0, 10));
+    vigente.current.result = out.result;
     setStatus({ kind: "done", result: out.result, evalReport: undefined });
     actualizarMemoria(out.memoria);
   }

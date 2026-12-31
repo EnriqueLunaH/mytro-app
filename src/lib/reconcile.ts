@@ -4,7 +4,7 @@
 import { esTraspasoPropio } from "./audit";
 import { rfcPorAlias, RUIDO_BANCARIO, type MemoriaAlias } from "./memoria";
 import { clean, nameScore, STOPWORDS } from "./texto";
-import type { BankTxn, BusquedaTruncada, Cfdi, Match, PaymentEvent, ReviewItem } from "./types";
+import type { BankTxn, BusquedaTruncada, Cfdi, Match, PaymentEvent, ReviewItem, SugerenciaIa, SumasDesplazadas } from "./types";
 
 export { nameScore } from "./texto";
 
@@ -549,6 +549,102 @@ function buscarSuma(evs: PaymentEvent[], monto: number): string[] | null {
 }
 
 // ---------------------------------------------------------------------------
+// Cola de revisión
+// ---------------------------------------------------------------------------
+
+/** Motivos que describen cuántas opciones hay. Dejan de ser ciertos cuando se asigna una de ellas. */
+const MOTIVO_DE_CANTIDAD = /^(Empate|Varias combinaciones|Otro movimiento también|Hay demasiadas)/;
+
+/** Campos opcionales de un grupo: se omiten cuando están vacíos. */
+const camposOpcionales = (busquedasTruncadas: BusquedaTruncada[], desplazadas: SumasDesplazadas[], sugerencias: SugerenciaIa[]): Partial<ReviewItem> => ({
+  ...(busquedasTruncadas.length ? { busquedasTruncadas } : {}),
+  ...(desplazadas.length ? { desplazadas } : {}),
+  ...(sugerencias.length
+    ? { sugerencias, sugerencia: sugerencias.map((s) => `${s.txnId} → ${s.eventId} (${Math.round(s.confianza * 100)} %): ${s.razon}`).join(" · ") }
+    : {}),
+});
+
+/**
+ * Quita de la cola los movimientos resueltos y las opciones que usan una factura ya asignada. En una búsqueda
+ * truncada vuelve a calcular qué facturas libres participan en alguna suma y, si ya no queda ningún ejemplo,
+ * busca otro. Las sumas desplazadas vuelven a ofrecerse cuando ya no queda libre ninguna factura preferida; la
+ * identidad, el folio y las fechas no se evalúan de nuevo. Un movimiento sin alternativas sale de la cola
+ * (`sinAlternativas`) y lo evalúa el auditor.
+ */
+export function actualizarRevision(
+  review: ReviewItem[],
+  { txns, events, matches, resueltos }: { txns: BankTxn[]; events: PaymentEvent[]; matches: Match[]; resueltos: string[] },
+): { review: ReviewItem[]; sinAlternativas: string[] } {
+  const cerrados = new Set([...resueltos, ...matches.map((m) => m.txnId)]);
+  const usados = new Set(matches.flatMap((m) => m.eventIds));
+  const libre = (id: string) => !usados.has(id);
+  const sinAlternativas: string[] = [];
+
+  const actualizar = (item: ReviewItem): ReviewItem[] => {
+    const pendientes = item.txnIds.filter((id) => !cerrados.has(id));
+    if (!item.opcionesPorTxn && !item.busquedasTruncadas) {
+      // Grupo histórico: no se sabe qué factura corresponde a cada movimiento.
+      const eventIds = item.eventIds.filter(libre);
+      if (!eventIds.length) sinAlternativas.push(...pendientes);
+      if (!eventIds.length || !pendientes.length) return [];
+      return pendientes.length === item.txnIds.length && eventIds.length === item.eventIds.length ? [item] : [{ ...item, txnIds: pendientes, eventIds }];
+    }
+
+    const opcionesPorTxn: Record<string, string[][]> = {};
+    const busquedasTruncadas: BusquedaTruncada[] = [];
+    const delGrupo = item.desplazadas?.filter((d) => pendientes.includes(d.txnId)) ?? [];
+    const desplazadas = delGrupo.filter((d) => d.preferidas.some(libre));
+    const liberadas = delGrupo.filter((d) => !d.preferidas.some(libre));
+    for (const txnId of pendientes) {
+      const suyas = liberadas.filter((d) => d.txnId === txnId);
+      const opciones = [...(item.opcionesPorTxn?.[txnId] ?? []), ...suyas.flatMap((d) => d.opciones)].filter((opcion) => opcion.every(libre));
+      const busquedas = [
+        ...(item.busquedasTruncadas?.filter((b) => b.txnId === txnId) ?? []),
+        ...suyas.flatMap(({ contraparte, eventIds }) => (eventIds ? [{ txnId, contraparte, eventIds }] : [])),
+      ];
+      for (const busqueda of busquedas) {
+        if (busqueda.eventIds.every(libre)) {
+          busquedasTruncadas.push(busqueda);
+          continue;
+        }
+        const { monto } = txns.find((t) => t.id === txnId)!;
+        const libres = events.filter((ev) => libre(ev.id) && busqueda.eventIds.includes(ev.id));
+        const participan = participantes(libres, monto);
+        if (!participan.size) continue;
+        busquedasTruncadas.push({ ...busqueda, eventIds: [...participan] });
+        const conEjemplo = opciones.some((opcion) => opcion.length >= MIN_FACTURAS_SUMA && opcion.every((id) => participan.has(id)));
+        if (!conEjemplo) opciones.push(buscarSuma(libres, monto)!);
+      }
+      if (opciones.length) opcionesPorTxn[txnId] = opciones;
+      else sinAlternativas.push(txnId);
+    }
+
+    const txnIds = pendientes.filter((id) => opcionesPorTxn[id]);
+    if (!txnIds.length) return [];
+    const eventIds = [...new Set([...Object.values(opcionesPorTxn).flat(2), ...busquedasTruncadas.flatMap((b) => b.eventIds)])];
+    if (txnIds.length === item.txnIds.length && item.eventIds.every(libre) && !liberadas.length) return [item];
+    const recuperadas = liberadas.filter((d) => [...d.opciones.flat(), ...(d.eventIds ?? [])].some((id) => eventIds.includes(id)));
+    const motivo = recuperadas.length
+      ? recuperadas.some((d) => d.porFolio)
+        ? "El folio mencionado en la descripción ya se asignó a otro movimiento; confirma la combinación que queda o elige ninguna"
+        : "La factura con mejor evidencia ya se asignó a otro movimiento; confirma la combinación que queda o elige ninguna"
+      : MOTIVO_DE_CANTIDAD.test(item.motivo)
+        ? "Parte de las facturas candidatas ya se asignó; confirma entre las opciones que quedan"
+        : item.motivo;
+    const sugerencias = item.sugerencias?.filter((s) => opcionesPorTxn[s.txnId]?.some((opcion) => opcion.length === 1 && opcion[0] === s.eventId)) ?? [];
+    return [{
+      id: item.id,
+      motivo,
+      txnIds,
+      eventIds,
+      opcionesPorTxn,
+      ...camposOpcionales(busquedasTruncadas, desplazadas, sugerencias),
+    }];
+  };
+  return { review: review.flatMap(actualizar), sinAlternativas };
+}
+
+// ---------------------------------------------------------------------------
 // Conciliación
 // ---------------------------------------------------------------------------
 
@@ -736,6 +832,32 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
   // El resolutor solo elige pares, así que tampoco recibe los grupos que comparten esas facturas.
   const enDisputa = new Set<string>();
   const finales = comparar();
+  /** Sumas del movimiento que perdieron frente a un par. Las que chocan con el nombre de la descripción no vuelven. */
+  const desplazadasDe = (txnId: string): SumasDesplazadas[] => {
+    const grupos = new Map<string, SumasDesplazadas>();
+    const t = txById.get(txnId)!;
+    const propias = finales.descartadas.filter((s) => s.txnId === txnId && !s.objecion);
+    const ids = new Set(propias.flatMap((s) => (s.truncada ? [...s.truncada.participan] : s.eventIds)));
+    const objetadas = new Set([...ids].filter((id) => ["otra", "ajeno"].includes(objecion(evById.get(id)!, t) ?? "")));
+    for (const s of propias) {
+      if ((s.truncada ? [...s.truncada.participan] : s.eventIds).some((id) => objetadas.has(id))) continue;
+      const mejores = finales.pares.filter((p) => p.txnId === txnId && ventaja(p, s));
+      const preferidas = mejores.flatMap((p) => p.eventIds);
+      const clave = [s.contraparte, ...preferidas].join("|");
+      const grupo = grupos.get(clave);
+      if (grupo) grupo.opciones.push(s.eventIds);
+      else
+        grupos.set(clave, {
+          txnId,
+          contraparte: s.contraparte,
+          preferidas,
+          porFolio: mejores.some((p) => p.folio),
+          opciones: s.truncada?.opciones ?? [s.eventIds],
+          ...(s.truncada ? { eventIds: [...s.truncada.participan] } : {}),
+        });
+    }
+    return [...grupos.values()];
+  };
   for (const t of conciliables) {
     const sumas = finales.sumas.filter((s) => s.txnId === t.id);
     const individuales = finales.pares.filter((p) => p.txnId === t.id);
@@ -761,9 +883,8 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
       txnIds: [t.id],
       eventIds,
       opcionesPorTxn: { [t.id]: opciones },
-      ...(busquedasTruncadas.length ? { busquedasTruncadas } : {}),
+      ...camposOpcionales(busquedasTruncadas, desplazadasDe(t.id), []),
     });
-    stats.aRevision++;
   }
 
   // Paso 4: empates reales entre pares -> grupos conectados -> resolutor IA o revisión humana.
@@ -828,33 +949,45 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
       stats.resueltosIa++;
       if (p.alias !== undefined) stats.porAlias++;
     }
-    const leftTx = g.txns.filter((t) => !usedTx.has(t.id));
-    const leftEv = g.events.filter((e) => !usedEv.has(e.id));
-    const pendientes = g.pairs.filter((p) => leftTx.some((t) => t.id === p.txnId) && leftEv.some((e) => e.id === p.eventId));
-    if (pendientes.length) {
+    // Un movimiento que perdió todas sus facturas no tiene nada que revisar: lo evalúa el auditor.
+    // Si le queda una suma desplazada, sigue en el grupo y `actualizarRevision` la recupera al final.
+    const pendientes = g.pairs.filter((p) => !usedTx.has(p.txnId) && !usedEv.has(p.eventId));
+    const desplazadas = g.txns.filter((t) => !usedTx.has(t.id)).flatMap((t) => desplazadasDe(t.id));
+    const leftTx = g.txns.filter((t) => [...pendientes, ...desplazadas].some((p) => p.txnId === t.id));
+    const leftEv = g.events.filter((e) => pendientes.some((p) => p.eventId === e.id));
+    if (leftTx.length) {
       leftTx.forEach((t) => usedTx.add(t.id));
       leftEv.forEach((e) => usedEv.add(e.id));
       const firmes = pendientes.map((p) => objecionFirme(g, p));
       const objetada = firmes.length && firmes.every((o) => o) ? (firmes.find((o) => o === "otra") ?? firmes[0]) : undefined;
-      review.push({
-        id: `rev-${leftTx[0].id}`,
-        motivo: conSuma
-          ? "Otro movimiento también puede pagar estas facturas"
-          : objetada
-            ? MOTIVO_OBJECION[objetada]
-            : resolver
-              ? error
-                ? `Empate entre candidatos; el resolutor IA falló (${error})`
-                : "Empate entre candidatos; la IA no alcanzó la confianza mínima"
-              : "Empate entre candidatos con el mismo monto (IA no disponible)",
-        txnIds: leftTx.map((t) => t.id),
-        eventIds: leftEv.filter((e) => pendientes.some((p) => p.eventId === e.id)).map((e) => e.id),
-        opcionesPorTxn: Object.fromEntries(leftTx.map((t) => [t.id, pendientes.filter((p) => p.txnId === t.id).map((p) => [p.eventId])])),
-        sugerencia: decisions.length ? decisions.map((d) => `${d.txnId} → ${d.eventId} (${Math.round(d.confidence * 100)} %): ${d.razon}`).join(" · ") : undefined,
-      });
-      stats.aRevision++;
+      const motivo = conSuma
+        ? "Otro movimiento también puede pagar estas facturas"
+        : objetada
+          ? MOTIVO_OBJECION[objetada]
+          : resolver
+            ? error
+              ? `Empate entre candidatos; el resolutor IA falló (${error})`
+              : "Empate entre candidatos; la IA no alcanzó la confianza mínima"
+            : "Empate entre candidatos con el mismo monto (IA no disponible)";
+      // Con sumas desplazadas, cada movimiento va en su grupo: al confirmar uno se sabe qué recupera el otro.
+      for (const txnsGrupo of desplazadas.length ? leftTx.map((t) => [t]) : [leftTx]) {
+        const suyo = ({ txnId }: { txnId: string }) => txnsGrupo.some((t) => t.id === txnId);
+        const pares = pendientes.filter(suyo);
+        const vigentes = decisions.filter((d) => pares.some((p) => p.txnId === d.txnId && p.eventId === d.eventId));
+        review.push({
+          id: `rev-${txnsGrupo[0].id}`,
+          motivo,
+          txnIds: txnsGrupo.map((t) => t.id),
+          eventIds: leftEv.filter((e) => pares.some((p) => p.eventId === e.id)).map((e) => e.id),
+          opcionesPorTxn: Object.fromEntries(txnsGrupo.map((t) => [t.id, pares.filter((p) => p.txnId === t.id).map((p) => [p.eventId])])),
+          ...camposOpcionales([], desplazadas.filter(suyo), vigentes.map((d) => ({ txnId: d.txnId, eventId: d.eventId, confianza: d.confidence, razon: d.razon }))),
+        });
+      }
     }
   }
 
-  return { matches, review, stats };
+  // La IA pudo asignar la factura preferida de una suma desplazada.
+  const cola = actualizarRevision(review, { txns, events, matches, resueltos: [] }).review;
+  stats.aRevision = cola.length;
+  return { matches, review: cola, stats };
 }

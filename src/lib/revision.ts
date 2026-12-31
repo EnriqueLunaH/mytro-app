@@ -1,6 +1,6 @@
 import { audit } from "./audit";
 import { aprenderAlias, type AliasAprendido, type MemoriaAlias } from "./memoria";
-import { claveContraparte, cuadraSuma, elegibleParaSuma, MAX_FACTURAS_SUMA, MIN_FACTURAS_SUMA } from "./reconcile";
+import { actualizarRevision, claveContraparte, cuadraSuma, elegibleParaSuma, MAX_FACTURAS_SUMA, MIN_FACTURAS_SUMA } from "./reconcile";
 import { calcularResumen } from "./resumen";
 import type { BankTxn, Match, PaymentEvent, ReconciliationResult, ReviewItem, TraceEvent } from "./types";
 
@@ -18,7 +18,8 @@ export type ErrorRevision =
   | "DEMASIADAS_FACTURAS"
   | "DIRECCION"
   | "MONTO_NO_CUADRA"
-  | "COMBINACION_NO_PERMITIDA";
+  | "COMBINACION_NO_PERMITIDA"
+  | "MOVIMIENTO_RESUELTO";
 
 function seleccionesConFacturas(result: ReconciliationResult, decisiones: DecisionHumana[]) {
   return decisiones.filter((decision) => decision.eventIds.length).map(({ txnId, eventIds }) => ({
@@ -26,6 +27,20 @@ function seleccionesConFacturas(result: ReconciliationResult, decisiones: Decisi
     eventIds,
     eventos: eventIds.map((id) => result.events.find((evento) => evento.id === id)!),
   }));
+}
+
+/** Facturas que se pueden elegir para un movimiento. No todas las mezclas valen: decide `validarRevision`. */
+export function candidatosDe(item: ReviewItem, txnId: string): string[] {
+  if (!item.opcionesPorTxn && !item.busquedasTruncadas) return item.eventIds;
+  const truncadas = item.busquedasTruncadas?.filter((busqueda) => busqueda.txnId === txnId) ?? [];
+  return [...new Set([...(item.opcionesPorTxn?.[txnId] ?? []).flat(), ...truncadas.flatMap((busqueda) => busqueda.eventIds)])];
+}
+
+/** Sumas de ejemplo de las búsquedas truncadas del movimiento. Vacío si sus opciones son la lista completa. */
+export function sugerenciasDe(item: ReviewItem, txnId: string): string[][] {
+  const truncadas = item.busquedasTruncadas?.filter((busqueda) => busqueda.txnId === txnId) ?? [];
+  return (item.opcionesPorTxn?.[txnId] ?? []).filter((opcion) =>
+    opcion.length >= MIN_FACTURAS_SUMA && truncadas.some((busqueda) => opcion.every((id) => busqueda.eventIds.includes(id))));
 }
 
 /**
@@ -58,11 +73,16 @@ export function validarRevision(
     return "FALTAN_MOVIMIENTOS";
   }
 
+  // Nada se confirma dos veces, venga la asignación anterior de una regla, la IA o una persona.
+  if (result.matches.some((match) => movimientos.has(match.txnId))) return "MOVIMIENTO_RESUELTO";
+
   const eventIds = decisiones.flatMap((decision) => decision.eventIds);
   const candidatos = new Set(item.eventIds);
   if (eventIds.some((id) => !candidatos.has(id))) return "FUERA_DEL_GRUPO";
   if (new Set(eventIds).size !== eventIds.length) return "FACTURA_REPETIDA";
   if (decisiones.some((decision) => decision.eventIds.length > MAX_FACTURAS_SUMA)) return "DEMASIADAS_FACTURAS";
+  const asignadas = new Set(result.matches.flatMap((match) => match.eventIds));
+  if (eventIds.some((id) => asignadas.has(id))) return "FACTURA_REPETIDA";
 
   const seleccionadas = seleccionesConFacturas(result, decisiones);
   for (const { txn, eventos } of seleccionadas) {
@@ -103,7 +123,10 @@ export function aplicarRevision(
     };
   });
   const matches = [...result.matches, ...confirmadas];
-  const review = result.review.filter((grupo) => grupo.id !== itemId);
+  const { review, sinAlternativas } = actualizarRevision(
+    result.review.filter((grupo) => grupo.id !== itemId),
+    { txns, events, matches, resueltos: decisiones.map((decision) => decision.txnId) },
+  );
   const findings = audit({ rfc: result.rfcContribuyente, cfdis, txns, events, matches, review });
 
   const aprendidos: AliasAprendido[] = [];
@@ -125,6 +148,14 @@ export function aplicarRevision(
     status: "ok",
     ms: 0,
   }];
+  if (sinAlternativas.length)
+    trace.push({
+      agent: "Revisión humana",
+      step: "Actualizar la cola",
+      detail: `${sinAlternativas.length} movimiento(s) salieron de la revisión porque ya no tienen facturas disponibles`,
+      status: "aviso",
+      ms: 0,
+    });
   const resumen = calcularResumen({ cfdis, txns, events, matches, review, findings, llmDisponible: result.resumen.llmDisponible });
   return { result: { ...result, matches, review, findings, trace, resumen }, memoria: mem, aprendidos };
 }

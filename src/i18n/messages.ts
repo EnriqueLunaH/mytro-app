@@ -107,6 +107,10 @@ const en = {
   "review.error.DIRECCION": "A deposit can only pay income invoices, and a charge only expense invoices.",
   "review.error.MONTO_NO_CUADRA": "The chosen invoices do not add up to the movement's amount.",
   "review.error.COMBINACION_NO_PERMITIDA": "That combination is not one of this movement's options.",
+  "review.error.MOVIMIENTO_RESUELTO": "This movement was already matched. Its previous result is unchanged.",
+  "review.outdated": "Your selection used invoices that were just assigned to another movement. Choose again.",
+  "review.truncated": "There are too many invoices to list every combination. These are suggestions; you can also check 2 to 4 other invoices from the same counterparty that add up to the movement's amount.",
+  "review.useSuggestion": "Use {text}",
   "evidence.complement": "Payment complement",
 
   "memory.title": "What Mytro learned from your reviews",
@@ -269,6 +273,10 @@ const es: Dictionary = {
   "review.error.DIRECCION": "Un abono solo paga facturas de ingreso, y un cargo solo facturas de gasto.",
   "review.error.MONTO_NO_CUADRA": "Las facturas elegidas no suman el monto del movimiento.",
   "review.error.COMBINACION_NO_PERMITIDA": "Esa combinación no está entre las opciones de este movimiento.",
+  "review.error.MOVIMIENTO_RESUELTO": "Este movimiento ya se concilió. Se conserva su resultado anterior.",
+  "review.outdated": "Tu selección usaba facturas que ya se asignaron a otro movimiento. Elige de nuevo.",
+  "review.truncated": "Hay demasiadas facturas para mostrar todas las combinaciones. Estas son sugerencias; también puedes marcar otras 2 a 4 facturas de la misma contraparte que sumen el monto del movimiento.",
+  "review.useSuggestion": "Usar {text}",
   "evidence.complement": "Complemento",
 
   "memory.title": "Lo que Mytro aprendió de tus revisiones",

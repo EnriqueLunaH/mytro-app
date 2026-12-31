@@ -107,6 +107,9 @@ const MOTIVOS: Record<string, string> = {
   "Solo coinciden el monto y la fecha; confirma quién hizo el pago": "Only the amount and the date match; confirm who made the payment",
   "El nombre en la descripción no basta para confirmar la suma": "The name in the description is not enough to confirm the sum",
   "Hay demasiadas facturas candidatas para asegurar que la opción sea única": "Too many candidate invoices to be sure that the option is the only one",
+  "Parte de las facturas candidatas ya se asignó; confirma entre las opciones que quedan": "Some of the candidate invoices were already assigned; confirm among the remaining options",
+  "El folio mencionado en la descripción ya se asignó a otro movimiento; confirma la combinación que queda o elige ninguna": "The invoice number in the description was already assigned to another movement; confirm the remaining combination or choose none",
+  "La factura con mejor evidencia ya se asignó a otro movimiento; confirma la combinación que queda o elige ninguna": "The invoice with the best evidence was already assigned to another movement; confirm the remaining combination or choose none",
   "Empate entre candidatos; la IA no alcanzó la confianza mínima": "Tie between candidates; the AI did not reach the minimum confidence",
   "Empate entre candidatos con el mismo monto (IA no disponible)": "Tie between candidates with the same amount (AI unavailable)",
 };
@@ -197,6 +200,7 @@ const STEPS_EN: Record<string, string> = {
   "Desempatar candidatos": "Break ties between candidates",
   "Aplicar reglas fiscales": "Apply tax rules",
   "Confirmar candidatos": "Confirm candidates",
+  "Actualizar la cola": "Update the queue",
 };
 
 export function translateStep(step: string, lang: Lang): string {
@@ -237,6 +241,10 @@ const DETAIL_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [
     /^(\d+) movimiento\(s\) conciliado\(s\) por una persona, (\d+) sin factura; (\d+) alias aprendido\(s\)$/,
     (m) => `${m[1]} movement(s) matched by a person, ${m[2]} with no invoice; ${m[3]} alias(es) learned`,
+  ],
+  [
+    /^(\d+) movimiento\(s\) salieron de la revisión porque ya no tienen facturas disponibles$/,
+    (m) => `${m[1]} movement(s) left the review because they have no available invoices`,
   ],
 ];
 
