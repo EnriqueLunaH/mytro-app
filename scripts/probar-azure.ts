@@ -425,9 +425,9 @@ const ESPERADO: Record<Escenario, { causa: Causa; strands: number; clasico: numb
   "503": { causa: "servicio", strands: 1, clasico: 1, consumo: "desconocido" },
 };
 
-/** Errores en la forma de una petición, según el perfil. */
-export function revisarPeticion({ url, init, cuerpo }: PeticionCapturada, { baseURL, apiKey, modelo, perfil, motor }: Configuracion): string[] {
-  const { esfuerzoConHerramientas, sinTemperatura, tope } = ajustesChat({ baseURL, model: modelo, perfil });
+/** Errores en la forma de una petición, según el perfil. `ultima`: es la que agota las llamadas del agente, que solo admite la respuesta. */
+export function revisarPeticion({ url, init, cuerpo }: PeticionCapturada, { baseURL, apiKey, modelo, perfil, motor }: Configuracion, ultima = false): string[] {
+  const { esfuerzoConHerramientas, sinForzarHerramienta, sinTemperatura, tope } = ajustesChat({ baseURL, model: modelo, perfil });
   const campoTope = tope ?? (motor === "strands" ? "max_completion_tokens" : "max_tokens");
   const reglas: [string, boolean][] = [
     ["ruta", url === `${baseURL}/chat/completions` && init.method?.toUpperCase() === "POST"],
@@ -437,7 +437,8 @@ export function revisarPeticion({ url, init, cuerpo }: PeticionCapturada, { base
     ["tope de tokens", cuerpo[campoTope] === MAX_TOKENS && !((campoTope === "max_tokens" ? "max_completion_tokens" : "max_tokens") in cuerpo)],
     ["temperature", "temperature" in cuerpo === (motor === "clasico" && !sinTemperatura)],
     ["reasoning_effort", cuerpo.reasoning_effort === (motor === "strands" ? esfuerzoConHerramientas : undefined)],
-    ["herramientas sin forzar", !("tool_choice" in cuerpo) && (cuerpo.tools?.length ?? 0) === (motor === "strands" ? 4 : 0)],
+    ["herramientas", (cuerpo.tools?.length ?? 0) === (motor === "strands" ? (ultima ? 1 : 4) : 0)],
+    ["herramienta forzada", "tool_choice" in cuerpo === (ultima && !sinForzarHerramienta)],
   ];
   return reglas.filter(([, ok]) => !ok).map(([nombre]) => nombre);
 }
@@ -455,7 +456,7 @@ async function comprobar(config: Configuracion, escribir: (texto: string) => voi
       ...(i.causa === esperado.causa ? [] : [`causa ${i.causa}, se esperaba ${esperado.causa}`]),
       ...(peticiones.length === llamadas ? [] : [`${peticiones.length} llamadas, se esperaban ${llamadas}`]),
       ...(esperado.consumo && i.consumo !== esperado.consumo ? [`consumo ${i.consumo}, se esperaba ${esperado.consumo}`] : []),
-      ...new Set(peticiones.flatMap((p) => revisarPeticion(p, config)).map((r) => `petición: ${r}`)),
+      ...new Set(peticiones.flatMap((p, n) => revisarPeticion(p, config, n + 1 === MAX_PETICIONES.strands)).map((r) => `petición: ${r}`)),
     ];
     if (errores.length) fallos++;
     escribir(`${errores.length ? "FALLA" : "ok   "} ${escenario} → ${i.causa} (${CLASES[i.clase]}), ${peticiones.length} llamada(s)${errores.length ? `: ${errores.join("; ")}` : ""}`);

@@ -120,9 +120,14 @@ Reglas:
 - No confirmas conciliaciones, no decides por la persona y no puedes crear ni autorizar alias. Un verificador revisa cada propuesta.
 - Usa cada movimiento y cada factura una vez como máximo.
 
-Presupuesto: ${MAX_LLAMADAS} turnos en total, incluida la respuesta final, y ${MAX_CONSULTAS} consultas. Puedes pedir varias consultas en un mismo turno. No repitas consultas.
+Presupuesto: ${MAX_LLAMADAS} turnos en total, incluida la respuesta final, y ${MAX_CONSULTAS} consultas. Puedes pedir varias consultas en un mismo turno. No repitas consultas. El último turno es solo para la respuesta final.
 
-Termina siempre con la herramienta de salida estructurada, en un turno posterior a tus consultas. Si la evidencia no basta, entrega "decisiones" vacía: es una respuesta correcta. En "razon" escribe una frase en español que cite la evidencia (folio, concepto o periodo) y no los identificadores M o F.`;
+Cuándo terminar:
+- Responde en cuanto hayas contrastado todos los pares candidatos: ninguna otra consulta cambia el resultado de un contraste. Después de contrastarlos, no consultes alias ni busques facturas.
+- Si ninguno de esos contrastes respalda un par, termina en ese momento con "decisiones" vacía. Es una respuesta correcta.
+- Termina siempre con la herramienta de salida estructurada, en un turno posterior a tus consultas. Nunca respondas con texto: se descarta, aunque explique bien por qué no hay evidencia.
+
+En "razon" escribe una frase en español que cite la evidencia (folio, concepto o periodo) y no los identificadores M o F.`;
 
 const INSTRUCCIONES_EN = `You investigate bank reconciliation ties: bank movements and invoices that match in amount and date. Use the tools to find out which invoice each movement pays, or abstain.
 
@@ -135,22 +140,29 @@ Rules:
 - You do not confirm reconciliations, you do not decide for the person, and you cannot create or authorize aliases. A verifier checks every proposal.
 - Use each movement and each invoice at most once.
 
-Budget: ${MAX_LLAMADAS} turns in total, including the final answer, and ${MAX_CONSULTAS} tool calls. You may request several tool calls in one turn. Do not repeat calls.
+Budget: ${MAX_LLAMADAS} turns in total, including the final answer, and ${MAX_CONSULTAS} tool calls. You may request several tool calls in one turn. Do not repeat calls. The last turn is only for the final answer.
 
-Always finish with the structured output tool, in a turn after your tool calls. If the evidence is not enough, return an empty "decisiones" list: that is a correct answer. In "razon" write one sentence in English that cites the evidence (folio, concept or period) and not the M or F identifiers.`;
+When to finish:
+- Answer as soon as you have checked every candidate pair: no other tool call changes the result of a check. After checking them, do not look up aliases or search for invoices.
+- If none of those checks supports a pair, finish right then with an empty "decisiones" list. That is a correct answer.
+- Always finish with the structured output tool, in a turn after your tool calls. Never answer with text: it is discarded, even if it explains well why there is no evidence.
+
+In "razon" write one sentence in English that cites the evidence (folio, concept or period) and not the M or F identifiers.`;
 
 /** Solo se agregan si el grupo tiene complementos cuya factura se puede consultar. */
 const COMPLEMENTOS_ES = `
 
 Complementos de pago: "complementos" lista las candidatas que son complementos. Su concepto no dice qué servicio pagan; lo dice la factura que liquidan.
 - Para un par con una de ellas, llama a contrastarPar con incluirFacturaRelacionada=true. Pide en el primer turno los contrastes de todos los pares que quepan en el presupuesto y responde en el siguiente.
-- facturaRelacionada.estado="evidencia-distintiva" basta para proponer ese par aunque respaldado sea false, si "contradicciones" está vacía. Con cualquier otro estado, facturaRelacionada no lo respalda.`;
+- facturaRelacionada.estado="evidencia-distintiva" basta para proponer ese par aunque respaldado sea false, si "contradicciones" está vacía. Con cualquier otro estado, facturaRelacionada no lo respalda.
+- Un par con un complemento solo cuenta como contrastado si lo consultaste con incluirFacturaRelacionada=true.`;
 
 const COMPLEMENTOS_EN = `
 
 Payment complements: "complementos" lists the candidates that are payment complements. Their concept does not say which service they pay for; the invoice they settle does.
 - For a pair with one of them, call contrastarPar with incluirFacturaRelacionada=true. In the first turn, request the checks of every pair that fits in the budget, and answer in the next one.
-- facturaRelacionada.estado="evidencia-distintiva" is enough to propose that pair even if respaldado is false, as long as "contradicciones" is empty. With any other estado, facturaRelacionada does not support it.`;
+- facturaRelacionada.estado="evidencia-distintiva" is enough to propose that pair even if respaldado is false, as long as "contradicciones" is empty. With any other estado, facturaRelacionada does not support it.
+- A pair with a payment complement only counts as checked if you called it with incluirFacturaRelacionada=true.`;
 
 // ---------------------------------------------------------------------------
 // Identificadores temporales
@@ -256,6 +268,19 @@ async function* cerrarBloques(eventos: AsyncIterable<ModelStreamEvent>): AsyncGe
 
 type Consumo = { inputTokens: number; outputTokens: number };
 
+/**
+ * OpenAI termina con "stop", y no con "tool_calls", cuando la petición obliga a usar una herramienta con nombre. El SDK
+ * lo toma por el final de un texto y descarta la llamada. Solo se corrige si la herramienta de verdad llegó: un texto
+ * conserva su final.
+ */
+async function* reconocerForzada(eventos: AsyncIterable<ModelStreamEvent>): AsyncGenerator<ModelStreamEvent> {
+  let conHerramienta = false;
+  for await (const evento of eventos) {
+    if (evento.type === "modelContentBlockStartEvent" && evento.start?.type === "toolUseStart") conHerramienta = true;
+    yield evento.type === "modelMessageStopEvent" && evento.stopReason === "endTurn" && conHerramienta ? { ...evento, stopReason: "toolUse" } : evento;
+  }
+}
+
 /** Vigila cada llamada real al modelo, venga del ciclo del agente, de un reintento o de una corrección. */
 class ModeloVigilado extends Model<BaseModelConfig> {
   constructor(
@@ -263,9 +288,13 @@ class ModeloVigilado extends Model<BaseModelConfig> {
     private readonly control: {
       /** Autoriza y cuenta la llamada, o lanza si no se puede hacer. Devuelve la señal que la corta. */
       antes: (cancelacion?: AbortSignal) => AbortSignal;
+      /** Tras autorizar la llamada: ya no queda presupuesto para otra consulta útil y solo cabe responder. */
+      soloResponder: () => boolean;
       alFallar: (error: unknown, senal: AbortSignal) => void;
       /** Se llama una sola vez por llamada; sin consumo si el proveedor no lo informó. */
       alTerminar: (consumo?: Consumo) => void;
+      /** El servicio admite que la petición obligue a usar una herramienta. */
+      admiteForzar: boolean;
     },
   ) {
     super();
@@ -286,9 +315,16 @@ class ModeloVigilado extends Model<BaseModelConfig> {
 
   async *stream(messages: Message[], options?: StreamOptions): AsyncIterable<ModelStreamEvent> {
     const senal = this.control.antes(options?.cancelSignal);
+    const opciones: StreamOptions = { ...options, cancelSignal: senal };
+    if (this.control.soloResponder()) {
+      opciones.toolSpecs = options?.toolSpecs?.filter((t) => t.name === SALIDA_ESTRUCTURADA);
+      opciones.toolChoice = { tool: { name: SALIDA_ESTRUCTURADA } };
+    }
+    if (!this.control.admiteForzar) delete opciones.toolChoice;
     let consumo: Consumo | undefined;
     try {
-      for await (const evento of cerrarBloques(this.base.stream(messages, { ...options, cancelSignal: senal }))) {
+      const eventos = cerrarBloques(this.base.stream(messages, opciones));
+      for await (const evento of opciones.toolChoice ? reconocerForzada(eventos) : eventos) {
         // El consumo de una llamada es acumulado: si se informa varias veces, vale el último.
         if (evento.type === "modelMetadataEvent" && evento.usage) consumo = evento.usage;
         yield evento;
@@ -380,6 +416,7 @@ export function createStrandsResolver({ modelo, transporte, deadline = noDeadlin
     let fallo: ErrorInvestigacion | undefined;
     const fallar = (error: ErrorInvestigacion) => (fallo ??= error);
 
+    let consultas = 0;
     const vigilado = new ModeloVigilado(typeof modelo === "string" ? crearModelo(modelo, transporte!) : modelo, {
       antes: (senal) => {
         if (datos.llamadas >= MAX_LLAMADAS) throw fallar(errores.llamadas());
@@ -393,6 +430,8 @@ export function createStrandsResolver({ modelo, transporte, deadline = noDeadlin
         const tiempo = AbortSignal.timeout(Math.min(ms, 2 ** 31 - 1));
         return AbortSignal.any([cancelacion, tiempo, ...(senal ? [senal] : [])]);
       },
+      admiteForzar: typeof modelo !== "string" || !ajustesChat({ baseURL: transporte!.baseURL, model: modelo, perfil: transporte!.perfil }).sinForzarHerramienta,
+      soloResponder: () => datos.llamadas >= MAX_LLAMADAS || consultas >= MAX_CONSULTAS,
       alFallar: (error, senal) => {
         fallar(cancelacion.aborted ? errores.aborto() : senal.aborted ? errores.plazo() : errores.clasificar(error));
       },
@@ -411,7 +450,6 @@ export function createStrandsResolver({ modelo, transporte, deadline = noDeadlin
     /** De ellos, los que recibieron evidencia distintiva de la factura relacionada. */
     const conFactura = new Map<string, number>();
     const clave = (txnId: string, eventId: string) => `${txnId}|${eventId}`;
-    let consultas = 0;
     /** Corta el ciclo. El SDK entrega al modelo el mensaje de una excepción, así que no puede ser uno interno. */
     const cortar = (error: ErrorInvestigacion) => {
       corte.abort(fallar(error));

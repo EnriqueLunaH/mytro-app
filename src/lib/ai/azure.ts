@@ -41,14 +41,17 @@ export interface AjustesChat {
   sinTemperatura?: true;
   /** `reasoning_effort` obligatorio en las peticiones con herramientas. */
   esfuerzoConHerramientas?: "none";
+  /** Puede rechazar un `tool_choice` que obligue a usar una herramienta. */
+  sinForzarHerramienta?: true;
 }
 
 const AJUSTES: Record<PerfilAzure, AjustesChat> = {
   nano: { tope: "max_completion_tokens", sinTemperatura: true },
   // Chat Completions rechaza sus herramientas con cualquier otro valor, también si se omite.
   luna: { tope: "max_completion_tokens", sinTemperatura: true, esfuerzoConHerramientas: "none" },
-  // La documentación no le pone restricciones: conserva los parámetros generales de cada adaptador.
-  deepseek: {},
+  // Conserva los parámetros generales de cada adaptador. En modo de razonamiento, algunos servicios que lo alojan solo
+  // admiten `tool_choice` "auto" o "none"; no está confirmado para Azure, así que no se fuerza.
+  deepseek: { sinForzarHerramienta: true },
 };
 
 /** Ajustes de un despliegue de Azure. Fuera de Azure el perfil no se aplica. */
