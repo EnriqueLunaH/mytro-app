@@ -5,20 +5,30 @@
 //
 // Compara reglas con y sin memoria durante tres meses. Una persona simulada
 // aplica la respuesta correcta a cada grupo de revisión. No se llama a ninguna IA.
-// Escribe src/data/eval-memoria.json. En CI, npm run eval:memoria:check comprueba
-// los invariantes sin escribir archivos.
+//
+//   (sin argumentos)  medición histórica de dos brazos; escribe src/data/eval-memoria.json
+//   --comparar        sin memoria, entre meses e inmediata (ver memoria-comparada.ts); escribe
+//                     src/data/eval-memoria-v2.json solo si se cumplen los invariantes
+//   --check           comprueba los invariantes de ambas mediciones sin escribir, también con --comparar
 
 import { writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { decisionesDelOraculo, evaluate, type EvalReport } from "../src/lib/evaluate";
 import { MEMORIA_VACIA } from "../src/lib/memoria";
 import { runPipeline } from "../src/lib/pipeline";
 import { buildRecurringMonths } from "../src/lib/recurrente";
 import { aplicarRevision } from "../src/lib/revision";
+import { construirComparativa, medirMemoria, validarSemillas, verificarComparativa, type Proporcion } from "./memoria-comparada";
+
+export { medirMemoria };
 
 const MESES = 3;
 const BRAZOS = ["sin-memoria", "con-memoria"] as const;
-const OUT = join(process.cwd(), "src", "data", "eval-memoria.json");
+const DESTINOS = {
+  historico: join(process.cwd(), "src", "data", "eval-memoria.json"),
+  comparativa: join(process.cwd(), "src", "data", "eval-memoria-v2.json"),
+};
 
 interface Run {
   seed: number;
@@ -93,8 +103,12 @@ function verificar(runs: Run[]): string[] {
   return errores;
 }
 
-async function main() {
-  const semillas = (process.env.MYTRO_MEMORIA_SEEDS ?? "1,2,3").split(",").map(Number);
+const guardar = (destino: string, datos: unknown) => {
+  writeFileSync(destino, JSON.stringify(datos, null, 2) + "\n");
+  console.log(`Guardado en ${destino}`);
+};
+
+async function medirHistorico(semillas: number[]) {
   const runs: Run[] = [];
 
   for (const seed of semillas) {
@@ -140,27 +154,65 @@ async function main() {
     "Hallazgos antes": formatoHallazgos(fila.hallazgosAntes),
     "Hallazgos después": formatoHallazgos(fila.hallazgosDespues),
   })));
-
-  if (process.argv.includes("--check")) {
-    const errores = verificar(runs);
-    for (const error of errores) console.error(error);
-    if (errores.length) process.exitCode = 1;
-    else console.log(`OK: la memoria no provocó conciliaciones falsas en ${semillas.length * MESES} meses`);
-    return;
-  }
-
-  writeFileSync(OUT, JSON.stringify({
-    fecha: new Date().toISOString(),
-    generador: "src/lib/recurrente.ts",
-    semillas,
-    meses: MESES,
-    resumen,
-    runs,
-  }, null, 2) + "\n");
-  console.log(`Guardado en ${OUT}`);
+  return { resumen, runs };
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+async function medirComparativa(semillas: number[]) {
+  const runs = await medirMemoria({ semillas, meses: MESES });
+  const datos = construirComparativa(runs, { semillas, meses: MESES, fecha: new Date().toISOString() });
+  const razon = ({ numerador, denominador, valor }: Proporcion) => `${numerador}/${denominador} (${valor === null ? "sin datos" : pct(valor)})`;
+  const { porBrazo, porMes, contribuciones } = datos.resumen;
+  console.log("\nTres modalidades (la persona es simulada: sus respuestas no son resultados autónomos):");
+  console.table([...porBrazo.map((fila) => ({ ...fila, mes: "todos" })), ...porMes].map((fila) => ({
+    Modalidad: fila.brazo,
+    Mes: fila.mes,
+    Iniciales: fila.aciertos.iniciales,
+    "(por memoria)": fila.aciertos.porMemoriaPrevia,
+    Persona: fila.aciertos.humanas,
+    "2.ª pasada": fila.aciertos.segundaPasada,
+    Finales: `${fila.aciertos.finales}/${fila.esperadas}`,
+    Decisiones: fila.confirmacionesHumanas,
+    Grupos: fila.gruposAtendidos,
+    "Alertas falsas": `${fila.hallazgosAntes.falsos} → ${fila.hallazgosDespues.falsos}`,
+    Falsas: fila.falsas.finales,
+  })));
+  for (const c of [contribuciones.memoriaEntreMeses, contribuciones.segundaPasada])
+    console.log(
+      `${c.variante} frente a ${c.base}: decisiones humanas evitadas=${razon(c.decisionesHumanas.reduccion)}, grupos evitados=${razon(c.gruposAtendidos.reduccion)}, ` +
+      `aciertos finales adicionales=${c.aciertosFinalesAdicionales}, alertas falsas finales evitadas=${razon(c.alertasFalsasFinales.reduccion)}`,
+    );
+  return { datos, errores: verificarComparativa(runs, { semillas, meses: MESES }) };
+}
+
+/** Devuelve el código de salida. Los destinos se pueden cambiar para probar la escritura. */
+export async function ejecutar(args: string[], { semillas: texto = "1,2,3", destinos = DESTINOS }: { semillas?: string; destinos?: typeof DESTINOS } = {}): Promise<number> {
+  const desconocidos = args.filter((arg) => arg !== "--check" && arg !== "--comparar");
+  if (desconocidos.length) throw new Error(`Opción desconocida: ${desconocidos.join(" ")}`);
+  const semillas = validarSemillas(texto.split(",").map((parte) => (parte.trim() ? Number(parte) : NaN)));
+  const check = args.includes("--check");
+
+  if (!check && !args.includes("--comparar")) {
+    const { resumen, runs } = await medirHistorico(semillas);
+    guardar(destinos.historico, { fecha: new Date().toISOString(), generador: "src/lib/recurrente.ts", semillas, meses: MESES, resumen, runs });
+    return 0;
+  }
+
+  const errores = check ? verificar((await medirHistorico(semillas)).runs) : [];
+  const comparativa = await medirComparativa(semillas);
+  errores.push(...comparativa.errores);
+  for (const error of errores) console.error(error);
+  if (errores.length) return 1;
+  if (check) console.log(`OK: la memoria no provocó conciliaciones falsas en ${semillas.length * MESES} meses, en ninguna de las tres modalidades`);
+  else guardar(destinos.comparativa, comparativa.datos);
+  return 0;
+}
+
+// Solo al ejecutarlo directamente: importarlo no mide ni escribe nada.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  ejecutar(process.argv.slice(2), { semillas: process.env.MYTRO_MEMORIA_SEEDS })
+    .then((codigo) => { process.exitCode = codigo; })
+    .catch((e) => {
+      console.error(e);
+      process.exitCode = 1;
+    });
+}
