@@ -12,11 +12,11 @@ import type { BankTxn, PaymentEvent } from "./types";
 
 export const RESOLVER_MIN_CONFIDENCE = 0.75;
 
-const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+export const MESES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 const MES = new Map([...MESES.flatMap((m): [string, string][] => [[m, m], [m.slice(0, 3), m]]), ["SEPT", "SEPTIEMBRE"]]);
 
 /** Palabras con los meses completos: "NOV" y "noviembre" son la misma. */
-const normalizadas = (texto: string) => palabras(texto).map((p) => MES.get(p) ?? p);
+export const normalizadas = (texto: string) => palabras(texto).map((p) => MES.get(p) ?? p);
 
 const esDia = (p?: string) => !!p && /^\d{1,2}$/.test(p);
 /** Posición de lo que precede a un mes, sin contar "DE": el 18 en "18 DE NOV". */
@@ -87,7 +87,7 @@ function formasFolio({ serie, folio }: Folio): string[][] {
  * no dentro de una referencia más larga. Un número solo ("100") necesita el vínculo documental: en "REF 100" es
  * una referencia del banco y no acredita nada.
  */
-export function citaFolio(ev: PaymentEvent, t: BankTxn): CitaFolio | null {
+export function citaFolio(ev: Folio, t: BankTxn): CitaFolio | null {
   if (!/\d{3}/.test(ev.folio ?? "")) return null;
   const desc = palabras(t.descripcion);
   const { citas, abiertas } = leerCitas(desc);
@@ -161,7 +161,7 @@ export interface Contradiccion {
   valor: string;
 }
 
-const esAnio = (p?: string) => !!p && /^(19|20)\d\d$/.test(p);
+export const esAnio = (p?: string) => !!p && /^(19|20)\d\d$/.test(p);
 const sinCeros = (folio: string) => folio.replace(/(\D|^)0+(?=\d)/g, "$1");
 
 /** La descripción sin importes: en "FACTURA $1,000.00" no hay ningún folio. */
@@ -170,11 +170,11 @@ const sinImportes = (t: BankTxn) =>
     .replace(/\$\s*[\d.,]+|(?<![A-Z0-9])\d[\d,]*\.\d{2}(?!\d)/gi, " ")
     .replace(/(?<![A-Z0-9])\d{1,3}(,\d{3})+(?!\d)/gi, (n) => (Number(n.replace(/,/g, "")) === t.monto ? " " : n));
 
-/** Folios documentales de otra factura si faltan por citar algunas de estas. */
-function foliosAjenos(evs: PaymentEvent[], t: BankTxn): string[] {
+/** Folios documentales de la descripción que no son de estas facturas, y si falta por citar alguna de ellas. */
+export function citasDeOtras(evs: PaymentEvent[], t: BankTxn): { ajenas: string[]; sinCitar: boolean } {
   // Un número corto, un año, el propio importe o una clave larga no bastan para afirmar que es otro folio.
   const citas = leerCitas(palabras(sinImportes(t))).citas.filter((c) => /\d{3}/.test(c) && c.length < 16 && !esAnio(c) && Number(c) !== t.monto);
-  if (!citas.length) return [];
+  if (!citas.length) return { ajenas: [], sinCitar: false };
 
   /** Admite ceros a la izquierda, parte de un folio compuesto y una serie que el CFDI no trae. */
   const esDe = (cita: string, { serie, folio }: Folio) => {
@@ -191,7 +191,13 @@ function foliosAjenos(evs: PaymentEvent[], t: BankTxn): string[] {
   const citaA = (cita: string, ev: PaymentEvent) => esUuid(cita, ev) || !!foliosDe(ev)?.some((f) => esDe(cita, f));
 
   const sinCitar = evs.some((ev) => foliosDe(ev) && citaFolio(ev, t) !== "documental" && !citas.some((c) => citaA(c, ev)));
-  return sinCitar ? citas.filter((c) => !evs.some((ev) => citaA(c, ev))) : [];
+  return { ajenas: citas.filter((c) => !evs.some((ev) => citaA(c, ev))), sinCitar };
+}
+
+/** Folios documentales de otra factura si faltan por citar algunas de estas. */
+function foliosAjenos(evs: PaymentEvent[], t: BankTxn): string[] {
+  const { ajenas, sinCitar } = citasDeOtras(evs, t);
+  return sinCitar ? ajenas : [];
 }
 
 interface Periodo {
@@ -203,7 +209,7 @@ interface Periodo {
 const mismoPeriodo = (a: Periodo, b: Periodo) => a.mes === b.mes && (!a.anio || !b.anio || a.anio === b.anio);
 
 /** Mes de la palabra i. `fecha`: es parte de un día ("18 DE NOV"), no el final de un intervalo ("1 AL 30 DE NOV"). */
-function leerMes(ps: string[], i: number): (Periodo & { fecha: boolean }) | null {
+export function leerMes(ps: string[], i: number): (Periodo & { fecha: boolean }) | null {
   const mes = MESES.indexOf(ps[i]);
   if (mes < 0) return null;
   const dia = antesDelMes(ps, i);
@@ -237,7 +243,7 @@ function periodosDelConcepto(ev: PaymentEvent): Periodo[] {
 /** Presentan un periodo sin nombrar el servicio. */
 const ANUNCIAN_PERIODO = new Set(["CONCEPTO", "MES", "PERIODO"]);
 /** Pueden ir entre el servicio y su mes, igual que otro mes o el folio citado. */
-const ENLACES_PERIODO = new Set([...ENLACES_FOLIO, ...PALABRAS_FOLIO, ...MESES, "A", "AL", "DEL", "EL", "LA", "LOS", "LAS"]);
+export const ENLACES_PERIODO = new Set([...ENLACES_FOLIO, ...PALABRAS_FOLIO, ...MESES, "A", "AL", "DEL", "EL", "LA", "LOS", "LAS"]);
 
 /**
  * Meses que la descripción liga a un servicio: "LICENCIAS DIC", "MES DE DICIEMBRE". Un mes suelto, después del

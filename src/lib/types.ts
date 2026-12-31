@@ -8,12 +8,20 @@ export type Direccion = "ingreso" | "egreso";
 export interface DoctoRelacionado {
   uuid: string;
   impPagado: number;
+  /** MonedaDR. Ausente si el XML no la trae. */
+  moneda?: string;
+  /** NumParcialidad, ImpSaldoAnt e ImpSaldoInsoluto. Ausentes si el XML no los trae; NaN si no son un número. */
+  parcialidad?: number;
+  saldoAnterior?: number;
+  saldoInsoluto?: number;
 }
 
 export interface PagoComplemento {
   fechaPago: string; // YYYY-MM-DD
   monto: number;
   formaPago?: string;
+  /** MonedaP. La moneda del comprobante de un complemento es siempre XXX. Ausente si el XML no la trae. */
+  moneda?: string;
   documentos: DoctoRelacionado[];
 }
 
@@ -31,6 +39,8 @@ export interface Cfdi {
   /** Catálogo c_FormaPago del SAT: 01 efectivo, 03 transferencia, 04 tarjeta de crédito, 99 por definir… */
   formaPago?: string;
   moneda: string;
+  /** El XML no declara la moneda: `moneda` es el valor predeterminado. */
+  monedaSupuesta?: true;
   subtotal: number;
   total: number;
   emisor: { rfc: string; nombre: string };
