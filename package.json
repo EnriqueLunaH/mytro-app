@@ -20,6 +20,8 @@
     "eval:robustez:check": "tsx scripts/eval-robustez-memoria.ts --check",
     "eval:mitigacion": "tsx scripts/eval-mitigacion-memoria.ts",
     "eval:mitigacion:check": "tsx scripts/eval-mitigacion-memoria.ts --check",
+    "eval:comparativa": "tsx scripts/eval-comparativa.ts",
+    "eval:comparativa:check": "tsx scripts/eval-comparativa.ts --check",
     "prueba:azure": "tsx scripts/probar-azure.ts"
   },
   "dependencies": {
