@@ -27,9 +27,9 @@ const mov = (fecha: string, descripcion: string, abono: number | null, cargo: nu
 
 describe("Agentes sobre cualquier proveedor", () => {
   it("el extractor se autocorrige cuando los saldos no cuadran", async () => {
-    const mal = { saldoInicial: 1000, saldoFinal: 1300, movimientos: [mov("2026-11-01", "DEPOSITO", 500, null, 1500), mov("2026-11-02", "RENTA", null, 300, 1300)] };
+    const mal = { saldoInicial: 1000, saldoFinal: 1200, movimientos: [mov("2026-11-01", "DEPOSITO", 500, null, 1500), mov("2026-11-02", "RENTA", null, 300, 1200)] };
     mal.movimientos[0].abono = 50; // error de lectura: 50 en vez de 500
-    const bien = { saldoInicial: 1000, saldoFinal: 1300, movimientos: [mov("2026-11-01", "DEPOSITO", 500, null, 1500), mov("2026-11-02", "RENTA", null, 300, 1300)] };
+    const bien = { saldoInicial: 1000, saldoFinal: 1200, movimientos: [mov("2026-11-01", "DEPOSITO", 500, null, 1500), mov("2026-11-02", "RENTA", null, 300, 1200)] };
     const p = fakeProvider([mal, bien]);
     const r = await createExtractor(p)({ name: "x.txt", content: "...", kind: "text" });
     expect(r.intentos).toBe(2);
@@ -38,6 +38,7 @@ describe("Agentes sobre cualquier proveedor", () => {
     // La segunda petición incluye la respuesta anterior y el aviso con la fila exacta.
     const aviso = p.calls[1].turns.at(-1)!.parts[0];
     expect(aviso.type === "text" && aviso.text).toMatch(/Movimiento #1/);
+    expect(aviso.type === "text" && aviso.text).not.toMatch(/Movimiento #2/);
   });
 
   it("el PDF llega al proveedor como documento, no como texto", async () => {

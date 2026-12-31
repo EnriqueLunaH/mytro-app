@@ -208,6 +208,7 @@ const STEPS_EN: Record<string, string> = {
   "Extraer movimientos de PDF con IA": "Extract movements from the PDF with AI",
   "Extraer movimientos de texto con IA": "Extract movements from the text with AI",
   "Verificar cadena de saldos": "Verify the balance chain",
+  "Revisar la autocorrección": "Review the self-correction",
   "Construir pagos esperados": "Build the expected payments",
   "Emparejar facturas ↔ movimientos": "Match invoices ↔ movements",
   "Usar memoria de alias": "Use the alias memory",
@@ -225,6 +226,12 @@ export function translateStep(step: string, lang: Lang): string {
   if (lang === "es") return step;
   return STEPS_EN[step] ?? step;
 }
+
+const BALANCES: Record<string, string> = {
+  "el saldo inicial": "the opening balance",
+  "el saldo final": "the closing balance",
+  "los saldos inicial y final": "the opening and closing balances",
+};
 
 /** Por qué no se ejecutó el resolutor (src/lib/traza-resolutor.ts). */
 const NOT_RUN: Record<string, string> = {
@@ -257,6 +264,23 @@ const DETAIL_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   ],
   [/^El estado de cuenta no trae saldos; no se puede verificar$/, () => "The statement has no balances, so it cannot be verified"],
   [/^Los (\d+) saldos cuadran movimiento por movimiento$/, (m) => `All ${m[1]} balances match, movement by movement`],
+  [
+    /^Saldos por fila: (?:(\d+) de (\d+) filas contrastadas, todas cuadran|omitidos, no hay saldos suficientes para contrastar)\. Cierre global: (?:cuadra|omitido, faltan? (.+))$/,
+    (m) =>
+      `Row balances: ${m[1] ? `${m[1]} of ${m[2]} rows checked, all match` : "skipped, not enough balances to compare"}. ` +
+      `Overall closing: ${m[3] ? `skipped, missing ${BALANCES[m[3]] ?? m[3]}` : "matches"}`,
+  ],
+  [
+    /^El segundo intento agregó o corrigió movimientos sin cambiar los saldos inicial ni final$/,
+    () => "The second attempt added or corrected movements without changing the opening or closing balance",
+  ],
+  [
+    /^El segundo intento cambió (.+?) (y también|sin cambiar) los movimientos: se rele(yó|yeron) durante la autocorrección\. .*$/,
+    (m) => {
+      const [were, them] = m[3] === "yó" ? ["it was", "it"] : ["they were", "them"];
+      return `The second attempt changed ${BALANCES[m[1]] ?? m[1]} ${m[2] === "y también" ? "and also" : "without changing"} the movements: ${were} reread during self-correction. Check ${them} against the original document`;
+    },
+  ],
   [/^La cadena de saldos se rompe en (\d+) fila\(s\): (.*)$/, (m) => `The balance chain breaks in ${m[1]} row(s): ${m[2]}`],
   [
     /^(\d+) pagos esperados en el banco \((\d+) PUE, (\d+) de complementos, (\d+) PPD sin complemento\)$/,

@@ -770,7 +770,7 @@ function Trace({ trace }: { trace: TraceEvent[] }) {
                   <Table.Cell className="num whitespace-nowrap text-right text-xs text-muted">
                     {row.ms ? `${row.ms} ${t("unit.ms")}` : "—"}
                     {row.llm ? ` · ${row.llm.inputTokens + row.llm.outputTokens} ${t("unit.tokens")}` : ""}
-                    {row.consumoParcial ? ` ${t("resolver.partial")}` : ""}
+                    {row.consumoParcial ? ` ${t(row.resolutor ? "resolver.partial" : "trace.partial")}` : ""}
                     {row.resolutor?.consumo === "desconocido" ? ` · ${t("resolver.unknown")}` : ""}
                     {row.llm?.fallback ? ` · ${t("trace.fallback", { model: row.llm.model })}` : ""}
                   </Table.Cell>

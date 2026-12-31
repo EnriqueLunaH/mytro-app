@@ -5,13 +5,13 @@
 
 import { z } from "zod";
 import { addUsage, ensureTime, errorSeguro, type LlmProvider, type Turn, type Usage } from "./ai";
-import { checkBalanceChain } from "./bank-csv";
 import { MAX_TOKENS_CLASICO } from "./ai/limites";
 import { noDeadline, type Deadline } from "./deadline";
 import { confianzaValida } from "./evidencia";
 import { pick, type Idioma } from "./idioma";
-import type { BankExtraction, BankExtractor, BankInput } from "./pipeline";
+import type { BankExtraction, BankExtractor, BankInput, ProgresoExtraccion } from "./pipeline";
 import type { AmbiguousGroup, Resolver, ResolverDecision } from "./reconcile";
+import { compararLecturas, conservarEvidencia, verificarSaldos, type EvidenciaSaldos } from "./saldos";
 import type { BankTxn, EstadisticasResolutor } from "./types";
 
 export { getProvider, llmAvailable, LlmError } from "./ai";
@@ -60,31 +60,35 @@ const MIN_RETRY_MS = 30_000;
 
 /** Crea el extractor bancario atado a un proveedor y a un plazo (uno por petición). */
 export function createExtractor(provider: LlmProvider, deadline: Deadline = noDeadline(), idioma: Idioma = "es"): BankExtractor {
-  return async (input: BankInput): Promise<BankExtraction> => {
+  return async (input: BankInput, progreso: ProgresoExtraccion = {}): Promise<BankExtraction> => {
     const doc: Turn["parts"][number] =
       input.kind === "pdf" ? { type: "pdf", base64: input.content } : { type: "text", text: `<estado_de_cuenta archivo="${input.name}">\n${input.content}\n</estado_de_cuenta>` };
     const turns: Turn[] = [{ role: "user", parts: [doc, { type: "text", text: "Extrae los movimientos de este estado de cuenta." }] }];
     let usage: Usage | undefined;
+    let previa: EvidenciaSaldos | undefined;
 
     for (let intento = 1; ; intento++) {
       const res = await provider.generate({ system: EXTRACT_SYSTEM, turns, schema: StatementSchema, effort: "low", maxTokens: 16000, deadline, idioma });
       usage = addUsage(usage, res.usage);
+      progreso.llm = usage;
 
-      const txns = toTxns(res.data);
-      const saldoInicial = res.data.saldoInicial ?? undefined;
-      const chain = checkBalanceChain(txns, saldoInicial);
-      const neto = txns.reduce((s, t) => s + (t.tipo === "abono" ? t.monto : -t.monto), 0);
-      const { saldoFinal } = res.data;
-      const totalOk = saldoInicial == null || saldoFinal == null || Math.abs(saldoInicial + neto - saldoFinal) < 0.015;
+      const leida: EvidenciaSaldos = { txns: toTxns(res.data), saldoInicial: res.data.saldoInicial ?? undefined, saldoFinal: res.data.saldoFinal ?? undefined };
+      const evidencia = previa ? conservarEvidencia(previa, leida) : leida;
+      const { ok, filas, cierre } = verificarSaldos(evidencia);
 
-      // Se entrega tal cual si cuadra, si ya se autocorrigió una vez o si no queda tiempo:
-      // la verificación de saldos del pipeline marcará en la traza las filas que no cuadran.
-      if ((chain.ok && totalOk) || intento === 2 || deadline.remaining() < MIN_RETRY_MS) return { txns, saldoInicial, intentos: intento, llm: usage };
+      // Se entrega si no hay contradicción, si ya se autocorrigió una vez o si no queda tiempo:
+      // el pipeline repite la misma verificación y se detiene si la discrepancia persiste.
+      if (ok || intento === 2 || deadline.remaining() < MIN_RETRY_MS) {
+        return { ...evidencia, intentos: intento, llm: usage, ...(previa ? { relectura: compararLecturas(previa, evidencia) } : {}) };
+      }
+      previa = evidencia;
 
       // Autocorrección: le decimos exactamente dónde no cuadran los saldos.
       const problemas = [
-        ...chain.breaks.map((i) => `- Movimiento #${i + 1} ("${txns[i].descripcion}", ${txns[i].fecha}): el saldo no coincide con el saldo anterior ± el monto.`),
-        ...(totalOk ? [] : [`- Saldo inicial + abonos − cargos = ${(saldoInicial! + neto).toFixed(2)}, pero el saldo final es ${saldoFinal!.toFixed(2)}: falta o sobra algún movimiento.`]),
+        ...filas.rupturas.map(({ indice: i }) => `- Movimiento #${i + 1} ("${evidencia.txns[i].descripcion}", ${evidencia.txns[i].fecha}): el saldo no coincide con el saldo anterior ± el monto.`),
+        ...(cierre.estado === "descuadre"
+          ? [`- Según los saldos y movimientos extraídos el saldo final sería ${(cierre.esperado! / 100).toFixed(2)}, pero el declarado es ${(cierre.declarado! / 100).toFixed(2)}: falta o sobra algún movimiento.`]
+          : []),
       ].join("\n");
       turns.push(
         { role: "assistant", parts: [{ type: "text", text: JSON.stringify(res.data) }] },

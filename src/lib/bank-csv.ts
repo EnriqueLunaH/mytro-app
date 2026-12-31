@@ -120,7 +120,7 @@ export function parseBankCsv(csv: string, idioma: Idioma = "es"): BankTxn[] {
 /**
  * Verificación de integridad: cada saldo debe ser el anterior ± el movimiento.
  * Devuelve los índices de filas donde la cadena de saldos se rompe.
- * Es la red de seguridad que permite detectar errores del extractor con IA.
+ * Se usa con CSV, donde una ruptura es solo un aviso; el texto y los PDF leídos con IA pasan por saldos.ts.
  */
 export function checkBalanceChain(txns: BankTxn[], saldoInicial?: number): { ok: boolean; breaks: number[] } {
   const breaks: number[] = [];

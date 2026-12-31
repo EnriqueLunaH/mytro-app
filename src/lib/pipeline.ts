@@ -8,8 +8,9 @@ import { pick, type Idioma } from "./idioma";
 import { enConflicto, type MemoriaAlias } from "./memoria";
 import { buildContrapartes, buildPaymentEvents, reconcile, type Resolver } from "./reconcile";
 import { calcularResumen } from "./resumen";
+import { verificarSaldos, type CambiosRelectura, type EvidenciaSaldos, type VerificacionSaldos } from "./saldos";
 import { etapaResolutor } from "./traza-resolutor";
-import type { AgentName, BankTxn, Cfdi, EstadisticasResolutor, ReconciliationResult, SeleccionMotor, TraceEvent } from "./types";
+import type { AgentName, Cfdi, EstadisticasResolutor, ReconciliationResult, SeleccionMotor, TraceEvent } from "./types";
 
 export interface BankInput {
   name: string;
@@ -18,14 +19,23 @@ export interface BankInput {
   kind: "csv" | "text" | "pdf";
 }
 
-export interface BankExtraction {
-  txns: BankTxn[];
-  saldoInicial?: number;
+/** Movimientos y saldos impresos (`EvidenciaSaldos`) que devuelve el extractor. */
+export interface BankExtraction extends EvidenciaSaldos {
   intentos: number;
+  llm?: TraceEvent["llm"];
+  /** Qué cambió el segundo intento respecto del primero. Ausente si hubo uno solo. */
+  relectura?: CambiosRelectura;
+}
+
+/**
+ * Lo escribe el extractor después de cada respuesta del modelo. Si una llamada posterior falla, el error original
+ * se propaga intacto y aquí queda el consumo que sí se conoce.
+ */
+export interface ProgresoExtraccion {
   llm?: TraceEvent["llm"];
 }
 
-export type BankExtractor = (input: BankInput) => Promise<BankExtraction>;
+export type BankExtractor = (input: BankInput, progreso?: ProgresoExtraccion) => Promise<BankExtraction>;
 
 export interface PipelineOptions {
   rfc?: string;
@@ -50,6 +60,17 @@ export interface PipelineOptions {
   notes?: { step: string; detail: string; status?: TraceEvent["status"] }[];
 }
 
+/** Falló una llamada posterior a la primera extracción: `cause` es el error del proveedor y `llm`, el consumo conocido. */
+class ReintentoError extends Error {
+  constructor(
+    message: string,
+    public llm: TraceEvent["llm"],
+    cause: unknown,
+  ) {
+    super(message, { cause });
+  }
+}
+
 class Tracer {
   events: TraceEvent[] = [];
   constructor(private readonly reloj: () => number) {}
@@ -61,7 +82,7 @@ class Tracer {
       this.events.push({ agent, step, detail: r.detail, status: r.status ?? "ok", ms: Math.max(0, Math.round(this.reloj() - t0 - (r.msAparte ?? 0))), llm: r.llm });
       return r.value;
     } catch (e) {
-      this.events.push({ agent, step, detail: (e as Error).message, status: "error", ms: Math.round(this.reloj() - t0) });
+      this.events.push({ agent, step, detail: (e as Error).message, status: "error", ms: Math.round(this.reloj() - t0), ...(e instanceof ReintentoError ? { llm: e.llm, consumoParcial: true as const } : {}) });
       throw e;
     }
   }
@@ -74,9 +95,66 @@ export class PipelineError extends Error {
   constructor(
     message: string,
     public trace: TraceEvent[],
+    /** Error original, con su clase (por ejemplo, LlmError). */
+    cause?: unknown,
   ) {
-    super(message);
+    super(message, { cause });
   }
+}
+
+const pesos = (centavos: number) => `$${(Math.abs(centavos) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** Error para la persona: solo diferencias e intentos, sin descripciones ni saldos del documento. */
+function mensajeDescuadre({ filas, cierre, desaparecidos }: VerificacionSaldos, intentos: number, idioma: Idioma): string {
+  const es: string[] = [];
+  const en: string[] = [];
+  if (cierre.estado === "descuadre") {
+    const d = pesos(cierre.diferencia!);
+    es.push(`el saldo final declarado difiere en ${d} de lo que explican los movimientos extraídos`);
+    en.push(`the declared closing balance is off by ${d} from what the extracted movements explain`);
+  }
+  if (filas.estado === "descuadre") {
+    const diferencias = [...filas.rupturas.map((r) => r.diferencia), ...filas.pendientes];
+    const d = pesos(Math.max(...diferencias.map(Math.abs)));
+    es.push(`${diferencias.length} saldo(s) por fila no se explican con sus movimientos (diferencia máxima de ${d})`);
+    en.push(`${diferencias.length} row balance(s) are not explained by their movements (largest difference ${d})`);
+  }
+  // Perder un movimiento no demuestra una diferencia de dinero: solo se dice que no cuadra si algo no cuadra.
+  const descuadra = es.length > 0;
+  if (desaparecidos) {
+    es.push(`${desaparecidos} movimiento(s) de la primera lectura no aparecen en la segunda y ningún dato independiente respalda su eliminación`);
+    en.push(`${desaparecidos} movement(s) from the first reading are missing from the second one, and no independent data supports removing them`);
+  }
+  return pick(
+    idioma,
+    `${descuadra ? "El estado de cuenta no cuadra y no se generó el reporte" : "La lectura del estado de cuenta no es confiable y no se generó el reporte"}: ${es.join("; ")}. Se hicieron ${intentos} intento(s) de extracción. Revisa que el documento esté completo y sea legible y vuelve a intentarlo, o sube el CSV del banco.`,
+    `${descuadra ? "The bank statement does not add up" : "The reading of the bank statement is not reliable"}, so no report was generated: ${en.join("; ")}. Extraction was attempted ${intentos} time(s). Check that the document is complete and legible and try again, or upload the bank's CSV.`,
+  );
+}
+
+/** Detalle de la traza: qué se comprobó y qué no se pudo comprobar (traducido en src/i18n/analysis.ts). */
+function detalleSaldos({ filas, cierre }: VerificacionSaldos, { txns, saldoInicial, saldoFinal }: EvidenciaSaldos): { detail: string; status: TraceEvent["status"] } {
+  const porFila = filas.estado === "omitida" ? "omitidos, no hay saldos suficientes para contrastar" : `${filas.contrastadas.length} de ${txns.length} filas contrastadas, todas cuadran`;
+  const falta = saldoInicial == null ? (saldoFinal == null ? "faltan los saldos inicial y final" : "falta el saldo inicial") : "falta el saldo final";
+  const global = cierre.estado === "omitida" ? `omitido, ${falta}` : "cuadra";
+  return {
+    detail: `Saldos por fila: ${porFila}. Cierre global: ${global}`,
+    // Sin cierre no se puede descartar que falten movimientos, aunque las filas cuadren.
+    status: cierre.estado === "cuadra" ? "ok" : filas.estado === "omitida" ? "omitido" : "aviso",
+  };
+}
+
+/** Qué cambió el segundo intento, sin mostrar los saldos (traducido en src/i18n/analysis.ts). */
+function notaRelectura({ movimientos, saldoInicial, saldoFinal }: CambiosRelectura): { detail: string; status: TraceEvent["status"] } | null {
+  if (!saldoInicial && !saldoFinal) return movimientos ? { detail: "El segundo intento agregó o corrigió movimientos sin cambiar los saldos inicial ni final", status: "ok" } : null;
+  const ambos = saldoInicial && saldoFinal;
+  const cuales = ambos ? "los saldos inicial y final" : saldoInicial ? "el saldo inicial" : "el saldo final";
+  return {
+    detail:
+      `El segundo intento cambió ${cuales} ${movimientos ? "y también los movimientos" : "sin cambiar los movimientos"}: ` +
+      `${ambos ? "se releyeron" : "se releyó"} durante la autocorrección. ${ambos ? "Compruébalos" : "Compruébalo"} contra el documento original`,
+    status: "aviso",
+  };
 }
 
 export async function runPipeline(cfdiFiles: { name: string; content: string }[], bank: BankInput, opts: PipelineOptions = {}): Promise<ReconciliationResult> {
@@ -132,12 +210,34 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
             "Reading a PDF or free text needs AI (set GEMINI_API_KEY or ANTHROPIC_API_KEY), or upload the bank statement as CSV.",
           ),
         );
-      const r = await opts.extractor(bank);
+      const progreso: ProgresoExtraccion = {};
+      const r = await opts.extractor(bank, progreso).catch((e: unknown) => {
+        if (!progreso.llm) throw e;
+        const motivo = (e as Error).message;
+        throw new ReintentoError(
+          pick(
+            idioma,
+            `Los saldos de la primera extracción no cuadraban y el reintento con IA falló: ${motivo}. No se generó el reporte. Vuelve a intentarlo o sube el CSV del banco. La traza muestra solo los tokens del primer intento; el consumo del segundo es desconocido.`,
+            `The balances in the first extraction did not add up and the AI retry failed: ${motivo}. No report was generated. Try again or upload the bank's CSV. The trace shows only the tokens of the first attempt; the usage of the second one is unknown.`,
+          ),
+          progreso.llm,
+          e,
+        );
+      });
       return { value: r, detail: `${r.txns.length} movimientos extraídos en ${r.intentos} intento(s), validados con esquema`, llm: r.llm };
     });
     const txns = extraction.txns;
+    const nota = extraction.relectura && notaRelectura(extraction.relectura);
+    // «Agregó o corrigió» sería engañoso si lo que hizo fue perder movimientos; el error siguiente lo explica.
+    if (nota && (nota.status === "aviso" || !extraction.desaparecidos)) tr.note("Extractor bancario", "Revisar la autocorrección", nota.detail, nota.status);
 
     await tr.run("Extractor bancario", "Verificar cadena de saldos", async () => {
+      if (bank.kind !== "csv") {
+        // Conciliar un estado incompleto haría pasar por impagadas facturas que sí se cobraron.
+        const v = verificarSaldos(extraction);
+        if (!v.ok) throw new Error(mensajeDescuadre(v, extraction.intentos, idioma));
+        return { value: null, ...detalleSaldos(v, extraction) };
+      }
       const chk = checkBalanceChain(txns, extraction.saldoInicial);
       const conSaldo = txns.filter((t) => t.saldo != null).length;
       if (!conSaldo) return { value: null, detail: "El estado de cuenta no trae saldos; no se puede verificar", status: "omitido" };
@@ -197,6 +297,6 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
       }),
     };
   } catch (e) {
-    throw new PipelineError((e as Error).message, tr.events);
+    throw new PipelineError((e as Error).message, tr.events, e instanceof ReintentoError ? e.cause : e);
   }
 }
