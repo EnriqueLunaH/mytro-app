@@ -1,3 +1,4 @@
+import { anticiparAprendizaje, type PropuestaAlias } from "@/lib/aprendizaje";
 import { claveContexto, type ContextoMemoria, type ResultadoLocal } from "@/lib/contexto-memoria";
 import { MEMORIA_VACIA, olvidarAlias, type AliasAprendido, type MemoriaAlias } from "@/lib/memoria";
 import { aplicarRevisionConMemoria, validarRevision, type DecisionHumana, type RevisionConMemoria } from "@/lib/revision";
@@ -48,6 +49,18 @@ export function estadoDelAprendizaje(vista: VistaMemoria): Record<EstadoAlias, n
   return estado;
 }
 
+/** Liga una autorización a la memoria para la que se dio. Los reportes sin contexto propio comparten marca. */
+const marcaDe = (contexto: ContextoMemoria | null) => claveContexto(contexto) ?? "temporal";
+
+/** Lo que enseñaría confirmar esa selección, con la misma memoria y las mismas huellas que usará `confirmar`. */
+export const anticipar = (
+  { contexto, memoria }: Pick<VistaMemoria, "contexto" | "memoria">,
+  result: ReconciliationResult,
+  itemId: string,
+  decisiones: DecisionHumana[],
+  fecha: string,
+): PropuestaAlias[] => anticiparAprendizaje(result, itemId, decisiones, memoria, fecha, marcaDe(contexto));
+
 export interface SesionMemoria {
   vista: () => VistaMemoria;
   suscribir: (avisar: () => void) => () => void;
@@ -56,12 +69,16 @@ export interface SesionMemoria {
    * `null` si no es válida o si la memoria está `ocupada`: no cambia nada y se puede repetir después.
    * Mientras calcula, la sesión queda `ocupada`, así que una decisión nunca se aplica dos veces ni sobre un
    * reporte a medias. El candado del navegador se pide solo para guardar, no durante el cálculo.
+   *
+   * Un alias con evidencia en contra solo se aprende si su huella (ver `anticipar`) está en `autorizaciones`. Se
+   * vuelve a analizar aquí: una huella de otra selección, otro contexto u otra evidencia no autoriza nada.
    */
   confirmar: (
     result: ReconciliationResult,
     itemId: string,
     decisiones: DecisionHumana[],
     fecha: string,
+    autorizaciones?: string[],
   ) => Promise<(RevisionConMemoria & { guardado: Promise<void> }) | null>;
   /** Repite un guardado que falló por el navegador. No vuelve a aplicar ninguna decisión. */
   reintentar: () => Promise<void>;
@@ -163,14 +180,14 @@ export async function abrirSesion(contexto: ContextoMemoria | null): Promise<Ses
       oyentes.add(avisar);
       return () => void oyentes.delete(avisar);
     },
-    async confirmar(result, itemId, decisiones, fecha) {
+    async confirmar(result, itemId, decisiones, fecha, autorizaciones = []) {
       if (vista.ocupada || validarRevision(result, itemId, decisiones)) return null;
       pendientes++;
       cambiar({ ocupada: true, confirmando: true });
       let terminar = () => {};
       enCurso = new Promise((resolver) => { terminar = resolver; });
       try {
-        const salida = await aplicarRevisionConMemoria(result, itemId, decisiones, vista.memoria, fecha);
+        const salida = await aplicarRevisionConMemoria(result, itemId, decisiones, vista.memoria, fecha, { autorizaciones, contexto: marcaDe(contexto) });
         if (!salida.aprendidos.length) return { ...salida, guardado: Promise.resolve() };
         const repetidos = (alias: AliasAprendido) => salida.aprendidos.some((otro) => mismoAlias(otro, alias));
         // La memoria del reporte cambia antes de guardar: el guardado y otra confirmación inmediata parten de ella.

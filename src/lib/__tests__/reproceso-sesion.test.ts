@@ -2,7 +2,7 @@
 // El cálculo se detiene con promesas controladas para forzar cada orden.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { abrirSesion, estadoDeAlias, type SesionMemoria } from "@/components/sesion-memoria";
+import { abrirSesion, anticipar, estadoDeAlias, type SesionMemoria } from "@/components/sesion-memoria";
 import { confirmarGrupo, preguntaDeReemplazo, type Estado } from "@/components/solicitud";
 import { messages } from "@/i18n/messages";
 import { claveContexto, contextoCarga, contextoMuestra, type ContextoMemoria } from "../contexto-memoria";
@@ -89,7 +89,13 @@ async function abrirReporte(contexto: ContextoMemoria | null = recurrente, id = 
     const item = result().review.find((g) => g.txnIds.includes(txnId)) ?? inicial.review.find((g) => g.txnIds.includes(txnId))!;
     return confirmarGrupo(pantalla, id, item.id, decisionesDelOraculo(item, inicial, ds), FECHA);
   };
-  return { sesion, pantalla, publicados, result, confirmar, laura: () => confirmar(ds.txnIdByKey["m1-T01"]), clip: () => confirmar(CLIP) };
+  /** Laura y Halcón con las facturas intercambiadas, y las huellas que vería la persona. */
+  const item = inicial.review.find((g) => g.txnIds.includes(ds.txnIdByKey["m1-T01"]))!;
+  const correctas = decisionesDelOraculo(item, inicial, ds);
+  const cruzadas = correctas.map((d, i) => ({ ...d, eventIds: correctas[1 - i].eventIds }));
+  const huellas = () => anticipar(sesion.vista(), inicial, item.id, cruzadas, FECHA).map((p) => p.huella);
+  const cruzar = (autorizaciones?: string[]) => confirmarGrupo(pantalla, id, item.id, cruzadas, FECHA, autorizaciones);
+  return { sesion, pantalla, publicados, result, confirmar, huellas, cruzar, laura: () => confirmar(ds.txnIdByKey["m1-T01"]), clip: () => confirmar(CLIP) };
 }
 const humanos = (r: ReconciliationResult) => r.matches.filter((m) => m.method === "humano").length;
 const reposo = async (sesion: SesionMemoria) => vi.waitFor(() => expect(sesion.vista().aprendidos.map((a) => estadoDeAlias(sesion.vista(), a))).not.toContain("pendientes"));
@@ -236,6 +242,51 @@ describe("A6: estado asíncrono", () => {
   });
 });
 
+describe("010-B: alias con evidencia en contra", () => {
+  it("sin autorización se concilia, pero no queda en memoria, almacenamiento, pendientes ni segunda pasada", async () => {
+    const { sesion, publicados, result, cruzar } = await abrirReporte();
+    const antes = turnos;
+    await cruzar();
+    expect(humanos(result())).toBe(2);
+    expect(result().matches.some((m) => m.txnId === T03)).toBe(false);
+    expect(publicados[0]).toMatchObject({ confirmacion: { decididos: 2, automaticasExtra: [], noAprendidos: [{ evidencia: "contradiccion-directa" }, { evidencia: "asignacion-competidora" }] } });
+    expect(sesion.vista()).toMatchObject({ memoria: MEMORIA_VACIA, aprendidos: [], aviso: null, reintentable: false, ocupada: false });
+    expect(turnos).toBe(antes);
+    expect(datos.size).toBe(0);
+    expect(preguntaDeReemplazo({ kind: "done", solicitud: { id: 1, origen: "demo", contexto: recurrente }, result: result(), sesion })).toBeNull();
+    expect((await abrirSesion(recurrente)).vista().memoria).toEqual(MEMORIA_VACIA);
+  });
+
+  it("con autorización se aprende solo lo autorizado, y con un fallo de guardado la decisión se conserva", async () => {
+    fallaEscritura = true;
+    const { sesion, result, huellas, cruzar } = await abrirReporte();
+    await cruzar(huellas().slice(0, 1));
+    await vi.waitFor(() => expect(sesion.vista()).toMatchObject({ aviso: "guardado", reintentable: true }));
+    expect(humanos(result())).toBe(2);
+    expect(palabras(sesion.vista().memoria)).toEqual(["DIAZ GOMEZ LAURA"]);
+    fallaEscritura = false;
+    await sesion.reintentar();
+    expect(palabras(guardada(recurrente))).toEqual(["DIAZ GOMEZ LAURA"]);
+  });
+
+  it("una huella vista en otro contexto no autoriza nada", async () => {
+    const otra = (await abrirReporte(carga, 2)).huellas();
+    const { sesion, result, cruzar } = await abrirReporte();
+    await cruzar(otra);
+    expect(humanos(result())).toBe(2);
+    expect(sesion.vista().memoria).toEqual(MEMORIA_VACIA);
+  });
+
+  it("sin contexto propio, lo autorizado es temporal y un doble clic no lo duplica", async () => {
+    const { sesion, publicados, huellas, cruzar } = await abrirReporte(null);
+    const autorizadas = huellas();
+    await Promise.all([cruzar(autorizadas), cruzar(autorizadas)]);
+    expect(publicados).toHaveLength(1);
+    expect(sesion.vista().aprendidos.map((a) => estadoDeAlias(sesion.vista(), a))).toEqual(["temporales", "temporales"]);
+    expect(datos.size).toBe(0);
+  });
+});
+
 describe("A7: reemplazar el reporte", () => {
   it("solo pregunta si hay una confirmación en curso o aprendizaje sin guardar", async () => {
     expect(preguntaDeReemplazo({ kind: "idle" })).toBeNull();
@@ -271,7 +322,7 @@ describe("A7: reemplazar el reporte", () => {
   });
 
   it("los textos nuevos existen en ambos idiomas y distinguen dónde quedó el aprendizaje", () => {
-    const claves = (Object.keys(messages.es) as (keyof typeof messages.es)[]).filter((k) => /^(confirmation|replace)\.|^review\.confirming$/.test(k));
+    const claves = (Object.keys(messages.es) as (keyof typeof messages.es)[]).filter((k) => /^(confirmation|replace|learn)\.|^review\.confirming$/.test(k));
     expect(claves.length).toBeGreaterThan(10);
     for (const clave of claves) expect(messages.es[clave], clave).not.toBe(messages.en[clave]);
     for (const lang of ["es", "en"] as const) {

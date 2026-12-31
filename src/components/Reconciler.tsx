@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { flushSync } from "react-dom";
 import { contextoCarga, contextoMuestra } from "@/lib/contexto-memoria";
 import type { EvalReport } from "@/lib/evaluate";
+import { respaldadaPorAlias } from "@/lib/memoria";
 import type { DecisionHumana } from "@/lib/revision";
 import type { AgentName, Finding, ReconciliationResult, TraceEvent } from "@/lib/types";
 import {
@@ -152,10 +153,10 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
     conciliarArchivos(otro);
   }
 
-  function onConfirm(id: number, itemId: string, decisiones: DecisionHumana[]) {
+  function onConfirm(id: number, itemId: string, decisiones: DecisionHumana[], autorizaciones: string[]) {
     // La memoria se pinta en cuanto cambia; el reporte y su aviso, en ese mismo momento y no en un cuadro posterior.
     const publicar = (estado: Estado) => flushSync(() => cambiar(estado));
-    void confirmarGrupo({ leer: () => vigente.current, publicar }, id, itemId, decisiones, new Date().toISOString().slice(0, 10));
+    void confirmarGrupo({ leer: () => vigente.current, publicar }, id, itemId, decisiones, new Date().toISOString().slice(0, 10), autorizaciones);
   }
 
   const mes = ejemplo === "nov" ? null : ejemplo.slice(-1);
@@ -338,7 +339,7 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
           result={status.result}
           evalReport={status.evalReport}
           confirmacion={status.confirmacion}
-          onConfirm={(itemId, decisiones) => onConfirm(status.solicitud.id, itemId, decisiones)}
+          onConfirm={(...confirmacion) => onConfirm(status.solicitud.id, ...confirmacion)}
           onReconcileWithRfc={conciliarConRfc}
         />
       )}
@@ -423,7 +424,7 @@ function LearningStatus({ vista, onRetry }: { vista: VistaMemoria; onRetry: () =
 /** Qué decidió la persona, qué resolvió Mytro después y con qué aprendizaje. */
 function ConfirmationNotice({ confirmacion, result, vista }: { confirmacion: Confirmacion; result: ReconciliationResult; vista: VistaMemoria }) {
   const { t, locale } = useI18n();
-  const { decididos, sinFactura, automaticasExtra, atribuciones, pasada } = confirmacion;
+  const { decididos, sinFactura, automaticasExtra, atribuciones, pasada, noAprendidos } = confirmacion;
   const folio = (id: string) => {
     const ev = result.events.find((e) => e.id === id)!;
     return ev.folio ?? ev.sourceUuid.slice(0, 8);
@@ -452,6 +453,9 @@ function ConfirmationNotice({ confirmacion, result, vista }: { confirmacion: Con
               <p>{t("confirmation.because", { words: alias.tokens.join(" "), client: alias.nombre })}</p>
               <p className="text-muted">{t(`confirmation.scope.${estadoDeAlias(vista, alias)}`)}</p>
             </div>
+          ))}
+          {noAprendidos.map(({ alias, huella }) => (
+            <p key={huella}>{t("confirmation.notLearned", { words: alias.tokens.join(" "), client: alias.nombre === alias.rfc ? t("learn.unnamed") : alias.nombre })}</p>
           ))}
         </div>
       </Alert.Content>
@@ -543,7 +547,7 @@ function Results({ solicitud, sesion, result, evalReport, confirmacion, onConfir
   result: ReconciliationResult;
   evalReport?: EvalReport;
   confirmacion?: Confirmacion;
-  onConfirm: (itemId: string, decisiones: DecisionHumana[]) => void;
+  onConfirm: (itemId: string, decisiones: DecisionHumana[], autorizaciones: string[]) => void;
   onReconcileWithRfc: (formulario: FormData, rfc: string) => void;
 }) {
   const { t, lang, locale } = useI18n();
@@ -663,7 +667,7 @@ function Results({ solicitud, sesion, result, evalReport, confirmacion, onConfir
         </Tabs.Panel>
 
         <Tabs.Panel className="pt-4" id="revision">
-          <ReviewQueue result={result} evLabel={evLabel} ocupada={vista.ocupada} confirmando={vista.confirmando} onConfirm={onConfirm} />
+          <ReviewQueue result={result} evLabel={evLabel} vista={vista} onConfirm={onConfirm} />
         </Tabs.Panel>
 
         <Tabs.Panel className="pt-4" id="conciliaciones">
@@ -703,6 +707,11 @@ function Results({ solicitud, sesion, result, evalReport, confirmacion, onConfir
                           <Chip size="sm" variant="soft" color={m.method === "humano" ? "success" : m.method === "llm" ? "accent" : m.method === "suma" ? "warning" : "default"}>
                             {m.method === "humano" ? t("method.human") : m.method === "llm" ? t("method.llm") : m.method === "suma" ? t("method.sum") : t("method.rules")}
                           </Chip>
+                          {respaldadaPorAlias(m) && (
+                            <Chip className="ml-1" size="sm" variant="soft" color="accent">
+                              {t("method.memory")}
+                            </Chip>
+                          )}
                         </Table.Cell>
                         <Table.Cell className="num whitespace-nowrap text-right">{roundPct(m.confidence, lang)}</Table.Cell>
                       </Table.Row>

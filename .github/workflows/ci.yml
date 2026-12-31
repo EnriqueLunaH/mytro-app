@@ -28,5 +28,9 @@ jobs:
         run: npm run eval:dificil:check
       - name: Evaluación de la memoria de alias (falla si la memoria provoca una conciliación falsa)
         run: npm run eval:memoria:check
+      - name: Robustez de la memoria ante confirmaciones equivocadas (falla si propaga más errores que la referencia)
+        run: npm run eval:robustez:check
+      - name: Mitigación con evidencia en contra (falla si empeora o si autorizar deja de equivaler a aprender)
+        run: npm run eval:mitigacion:check
       - name: Build
         run: npm run build

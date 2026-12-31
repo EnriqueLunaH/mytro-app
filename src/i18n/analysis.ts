@@ -206,6 +206,7 @@ const STEPS_EN: Record<string, string> = {
   "Aplicar reglas fiscales": "Apply tax rules",
   "Confirmar candidatos": "Confirm candidates",
   "Actualizar la cola": "Update the queue",
+  "Confirmar sin recordar": "Confirm without remembering",
   "Segunda pasada tras la revisión": "Second pass after the review",
 };
 
@@ -256,6 +257,10 @@ const DETAIL_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [
     /^(\d+) movimiento\(s\) conciliado\(s\) por una persona, (\d+) sin factura; (\d+) alias aprendido\(s\)$/,
     (m) => `${m[1]} movement(s) matched by a person, ${m[2]} with no invoice; ${m[3]} alias(es) learned`,
+  ],
+  [
+    /^(\d+) alias con evidencia en contra no se recordaron: la persona confirmó solo la conciliación$/,
+    (m) => `${m[1]} alias(es) with contradicting evidence not remembered: the person confirmed only the match`,
   ],
   [
     /^(\d+) movimiento\(s\) salieron de la revisión porque ya no tienen facturas disponibles$/,

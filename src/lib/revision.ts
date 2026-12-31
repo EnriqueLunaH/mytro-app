@@ -1,9 +1,12 @@
+import { anticiparAprendizaje, sinAutorizar, type PoliticaAprendizaje, type PropuestaAlias } from "./aprendizaje";
 import { audit } from "./audit";
 import { aprenderAlias, type AliasAprendido, type MemoriaAlias } from "./memoria";
 import { actualizarRevision, claveContraparte, cuadraSuma, elegibleParaSuma, MAX_FACTURAS_SUMA, MIN_FACTURAS_SUMA } from "./reconcile";
 import { segundaPasada } from "./reproceso";
 import { calcularResumen } from "./resumen";
 import type { BankTxn, Match, PaymentEvent, ReconciliationResult, ReviewItem, TraceEvent } from "./types";
+
+export { candidatosDe } from "./reconcile";
 
 export interface DecisionHumana {
   txnId: string;
@@ -28,13 +31,6 @@ function seleccionesConFacturas(result: ReconciliationResult, decisiones: Decisi
     eventIds,
     eventos: eventIds.map((id) => result.events.find((evento) => evento.id === id)!),
   }));
-}
-
-/** Facturas que se pueden elegir para un movimiento. No todas las mezclas valen: decide `validarRevision`. */
-export function candidatosDe(item: ReviewItem, txnId: string): string[] {
-  if (!item.opcionesPorTxn && !item.busquedasTruncadas) return item.eventIds;
-  const truncadas = item.busquedasTruncadas?.filter((busqueda) => busqueda.txnId === txnId) ?? [];
-  return [...new Set([...(item.opcionesPorTxn?.[txnId] ?? []).flat(), ...truncadas.flatMap((busqueda) => busqueda.eventIds)])];
 }
 
 /** Sumas de ejemplo de las búsquedas truncadas del movimiento. Vacío si sus opciones son la lista completa. */
@@ -100,14 +96,21 @@ export function validarRevision(
   return null;
 }
 
-/** Aplica solo lo que decidió la persona. Es la referencia para medir qué aporta `aplicarRevisionConMemoria`. */
+/**
+ * Aplica solo lo que decidió la persona. Es la referencia para medir qué aporta `aplicarRevisionConMemoria`.
+ *
+ * Sin `aprendizaje` se aprenden todos los alias posibles, como siempre. Con él, los que tienen evidencia en contra
+ * (ver aprendizaje.ts) solo se aprenden si están autorizados; los demás van en `noAprendidos`. La conciliación es
+ * la misma en ambos casos.
+ */
 export function aplicarRevision(
   result: ReconciliationResult,
   itemId: string,
   decisiones: DecisionHumana[],
   memoria: MemoriaAlias,
   fecha: string,
-): { result: ReconciliationResult; memoria: MemoriaAlias; aprendidos: AliasAprendido[] } {
+  aprendizaje?: PoliticaAprendizaje,
+): { result: ReconciliationResult; memoria: MemoriaAlias; aprendidos: AliasAprendido[]; noAprendidos: PropuestaAlias[] } {
   const error = validarRevision(result, itemId, decisiones);
   if (error) throw new Error(`Revisión inválida: ${error}`);
 
@@ -131,10 +134,14 @@ export function aplicarRevision(
   );
   const findings = audit({ rfc: result.rfcContribuyente, cfdis, txns, events, matches, review });
 
+  const noAprendidos = aprendizaje ? sinAutorizar(anticiparAprendizaje(result, itemId, decisiones, memoria, fecha, aprendizaje.contexto), aprendizaje) : [];
+  // Por movimiento y no por alias: si dos movimientos enseñan el mismo, ninguno lo aprende.
+  const vetados = new Set(noAprendidos.flatMap((propuesta) => propuesta.decisiones.map((decision) => decision.txnId)));
   const aprendidos: AliasAprendido[] = [];
   let mem = memoria;
   for (const { txn, eventos } of seleccionadas) {
     const evento = eventos[0];
+    if (vetados.has(txn.id)) continue;
     if (!eventos.every((factura) => factura.contraparteRfc === evento.contraparteRfc)) continue;
     const aprendizaje = aprenderAlias(mem, { txn, evento, periodo: result.periodo, fecha });
     mem = aprendizaje.memoria;
@@ -150,6 +157,14 @@ export function aplicarRevision(
     status: "ok",
     ms: 0,
   }];
+  if (noAprendidos.length)
+    trace.push({
+      agent: "Revisión humana",
+      step: "Confirmar sin recordar",
+      detail: `${noAprendidos.length} alias con evidencia en contra no se recordaron: la persona confirmó solo la conciliación`,
+      status: "ok",
+      ms: 0,
+    });
   if (sinAlternativas.length)
     trace.push({
       agent: "Revisión humana",
@@ -160,7 +175,7 @@ export function aplicarRevision(
     });
   const resumen = calcularResumen({ cfdis, txns, events, matches, review, findings, llmDisponible: result.resumen.llmDisponible });
   const txnIdsRevisados = [...new Set([...(result.txnIdsRevisados ?? []), ...decisiones.map((decision) => decision.txnId)])];
-  return { result: { ...result, matches, review, txnIdsRevisados, findings, trace, resumen }, memoria: mem, aprendidos };
+  return { result: { ...result, matches, review, txnIdsRevisados, findings, trace, resumen }, memoria: mem, aprendidos, noAprendidos };
 }
 
 export interface RevisionConMemoria {
@@ -168,6 +183,8 @@ export interface RevisionConMemoria {
   memoria: MemoriaAlias;
   /** Lo que enseñó la persona. Las asignaciones automáticas no enseñan nada. */
   aprendidos: AliasAprendido[];
+  /** Alias con evidencia en contra que la persona no autorizó. No están en `memoria` ni participan en la pasada. */
+  noAprendidos: PropuestaAlias[];
   /** Conciliaciones que agregó la segunda pasada: lo único que `result.matches` tiene de más que `aplicarRevision`. */
   automaticasExtra: Match[];
   /** El alias recién aprendido que explica cada una, por id de movimiento. */
@@ -179,6 +196,7 @@ export interface RevisionConMemoria {
 /**
  * Aplica la revisión de la persona y, si enseñó un alias nuevo, busca una sola vez, sin IA, otros movimientos
  * pendientes que ese alias explique. Rechaza la promesa solo si la decisión de la persona no es válida.
+ * `aprendizaje` funciona igual que en `aplicarRevision`: sin él se aprende todo.
  */
 export async function aplicarRevisionConMemoria(
   result: ReconciliationResult,
@@ -186,8 +204,9 @@ export async function aplicarRevisionConMemoria(
   decisiones: DecisionHumana[],
   memoria: MemoriaAlias,
   fecha: string,
+  aprendizaje?: PoliticaAprendizaje,
 ): Promise<RevisionConMemoria> {
-  const humana = aplicarRevision(result, itemId, decisiones, memoria, fecha);
+  const humana = aplicarRevision(result, itemId, decisiones, memoria, fecha, aprendizaje);
   if (!humana.aprendidos.length) return { ...humana, automaticasExtra: [], atribuciones: {}, pasada: "omitida" };
   try {
     const pasada = await segundaPasada(humana.result, { anterior: memoria, actual: humana.memoria, aprendidos: humana.aprendidos });

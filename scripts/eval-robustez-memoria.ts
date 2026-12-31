@@ -13,6 +13,7 @@
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { advertida, anticiparAprendizaje, type EvidenciaAlias } from "../src/lib/aprendizaje";
 import { evaluate } from "../src/lib/evaluate";
 import { coincide, MEMORIA_VACIA, olvidarAlias, tokensAlias, type AliasAprendido, type MemoriaAlias } from "../src/lib/memoria";
 import { runPipeline } from "../src/lib/pipeline";
@@ -151,6 +152,30 @@ export interface RunRobustez extends Medicion {
   olvido: { incorrectosRestantes: number; independientes: number; independientesConservados: number } | null;
 }
 
+/**
+ * Qué hace la persona simulada ante un alias con evidencia en contra. `historica`: no hay advertencias y se aprende
+ * todo, como antes de la 010-B. `conservadora`: nunca lo autoriza. `autoriza`: siempre lo autoriza.
+ */
+export type Politica = "historica" | "conservadora" | "autoriza";
+
+export interface AdvertenciaMedida {
+  escenario: EscenarioId;
+  seed: number;
+  /** Movimientos cuya respuesta enseñaría el alias. */
+  movimientos: string[];
+  evidencia: EvidenciaAlias;
+  /** La respuesta que lo enseña es la correcta según el dataset. */
+  asociacionCorrecta: boolean;
+  aprendido: boolean;
+}
+
+/** Conciliaciones decididas por la persona que siguen en el reporte al cerrar el primer mes. */
+export interface HumanasMedidas {
+  escenario: EscenarioId;
+  seed: number;
+  conciliadas: number;
+}
+
 const claveDe = (ids: Record<string, string>, id: string) => Object.keys(ids).find((clave) => ids[clave] === id) ?? id;
 const estado = ({ matches, review, findings }: ReconciliationResult) => json({ matches, review, findings });
 const enCola = (r: ReconciliationResult) => r.review.flatMap((item) => item.txnIds);
@@ -205,13 +230,14 @@ function medir(result: ReconciliationResult, automaticas: Match[], control: Reco
 }
 
 /** Responde los grupos del escenario. Solo usa respuestas que la interfaz ofrece y `validarRevision` acepta. */
-async function revisar(inicial: ReconciliationResult, respuestas: Escenario["respuestas"], ds: SampleDataset) {
+async function revisar(inicial: ReconciliationResult, respuestas: Escenario["respuestas"], ds: SampleDataset, politica: Politica) {
   let result = inicial;
   let memoria = MEMORIA_VACIA;
   const extras: Match[] = [];
   const decisiones: DecisionRegistrada[] = [];
   const correctos: AliasAprendido[] = [];
   const incorrectos: AliasAprendido[] = [];
+  const advertencias: Omit<AdvertenciaMedida, "escenario" | "seed">[] = [];
   const pendientes = new Set(Object.keys(respuestas));
 
   while (pendientes.size) {
@@ -231,7 +257,16 @@ async function revisar(inicial: ReconciliationResult, respuestas: Escenario["res
     exigir(!error, `la revisión del escenario no es válida: ${error}`);
 
     // Compara con el control de la misma decisión: lo que respondió la persona no puede contarse como automático.
-    const { extendida } = await confirmarConControl(result, item.id, enviadas, memoria, `${ds.periodo}-28`);
+    const fecha = `${ds.periodo}-28`;
+    const advertidas = politica === "historica" ? [] : anticiparAprendizaje(result, item.id, enviadas, memoria, fecha).filter(advertida);
+    const aprendizaje = politica === "historica" ? undefined : { autorizaciones: politica === "autoriza" ? advertidas.map((p) => p.huella) : [] };
+    const { extendida } = await confirmarConControl(result, item.id, enviadas, memoria, fecha, aprendizaje);
+    advertencias.push(...advertidas.map(({ alias, decisiones: suyas, evidencia }) => ({
+      movimientos: suyas.map((d) => claveDe(ds.txnIdByKey, d.txnId)).sort(),
+      evidencia,
+      asociacionCorrecta: suyas.every((d) => grupo.find((g) => g.decision.txnId === d.txnId)!.registro.correcta),
+      aprendido: extendida.memoria.alias.some((a) => json(a) === json(alias)),
+    })));
     extras.push(...extendida.automaticasExtra);
     for (const alias of extendida.aprendidos) {
       const origen = grupo.filter(({ decision: { txnId, eventIds } }) =>
@@ -244,7 +279,7 @@ async function revisar(inicial: ReconciliationResult, respuestas: Escenario["res
     ({ result, memoria } = extendida);
   }
   decisiones.sort((a, b) => a.movimiento.localeCompare(b.movimiento));
-  return { result, memoria, extras, decisiones, correctos, incorrectos };
+  return { result, memoria, extras, decisiones, correctos, incorrectos, advertencias };
 }
 
 /** Quita uno a uno los alias indicados, como lo hace la persona desde la lista. */
@@ -252,7 +287,7 @@ function olvidar(memoria: MemoriaAlias, retirar: AliasAprendido[]): MemoriaAlias
   return retirar.reduce((actual, alias) => olvidarAlias(actual, actual.alias.findIndex((a) => json(a) === json(alias))), memoria);
 }
 
-async function medirEscenario(escenario: EscenarioId, seed: number, datasets: SampleDataset[], controles: ReconciliationResult[]): Promise<RunRobustez[]> {
+async function medirEscenario(escenario: EscenarioId, seed: number, datasets: SampleDataset[], controles: ReconciliationResult[], politica: Politica) {
   const { respuestas, olvidar: olvida }: Escenario = ESCENARIOS[escenario];
   const [primero, ...siguientes] = datasets;
   const usaMemoria = escenario !== "sin-memoria";
@@ -264,11 +299,11 @@ async function medirEscenario(escenario: EscenarioId, seed: number, datasets: Sa
     }
   };
 
-  const { run, memoria, incorrectos } = await enMes(1, async () => {
+  const { run, memoria, incorrectos, advertencias, conciliadas } = await enMes(1, async () => {
     exigir(!MEMORIA_VACIA.alias.length, "la memoria inicial no está vacía");
     const inicial = await conciliar(primero, usaMemoria ? MEMORIA_VACIA : undefined);
     exigir(estado(inicial) === estado(controles[0]), "el estado inicial no es el del control: hay contaminación entre escenarios");
-    const cierre = await revisar(inicial, respuestas, primero);
+    const cierre = await revisar(inicial, respuestas, primero, politica);
     const falsasExtra = evaluate({ ...cierre.result, matches: cierre.extras }, primero).conciliacion.fp;
     const conFactura = (d: DecisionRegistrada) => d.facturas.length > 0;
     const equivocadas = cierre.decisiones.filter((d) => !d.correcta);
@@ -292,6 +327,8 @@ async function medirEscenario(escenario: EscenarioId, seed: number, datasets: Sa
       },
       memoria: { completa: cierre.memoria, vigente: despues },
       incorrectos: cierre.incorrectos,
+      advertencias: cierre.advertencias.map((a): AdvertenciaMedida => ({ escenario, seed, ...a })),
+      conciliadas: cierre.result.matches.filter((m) => m.method === "humano").length,
     };
   });
 
@@ -322,23 +359,41 @@ async function medirEscenario(escenario: EscenarioId, seed: number, datasets: Sa
       };
     }));
   }
-  return runs;
+  return { runs, advertencias, humanas: { escenario, seed, conciliadas } satisfies HumanasMedidas };
+}
+
+interface OpcionesMedicion {
+  semillas?: number[];
+  escenarios?: EscenarioId[];
+}
+
+/** Comportamiento histórico: la referencia de la 010-A. */
+export async function medirRobustez(opciones: OpcionesMedicion = {}): Promise<RunRobustez[]> {
+  return (await medirConPolitica(opciones)).runs;
 }
 
 /** Lanza un error con escenario, semilla y mes si alguna ejecución no es íntegra. */
-export async function medirRobustez({ semillas = [1, 2, 3], escenarios = IDS }: { semillas?: number[]; escenarios?: EscenarioId[] } = {}): Promise<RunRobustez[]> {
+export async function medirConPolitica(
+  { semillas = [1, 2, 3], escenarios = IDS, politica = "historica", generar = (seed) => buildRecurringMonths({ seed, meses: MESES }) }:
+  OpcionesMedicion & { politica?: Politica; generar?: (seed: number) => SampleDataset[] } = {},
+): Promise<{ runs: RunRobustez[]; advertencias: AdvertenciaMedida[]; humanas: HumanasMedidas[] }> {
   const runs: RunRobustez[] = [];
+  const advertencias: AdvertenciaMedida[] = [];
+  const humanas: HumanasMedidas[] = [];
   for (const seed of validarSemillas(semillas)) {
-    const datasets = buildRecurringMonths({ seed, meses: MESES });
+    const datasets = generar(seed);
     const documentos = json(datasets);
     const controles: ReconciliationResult[] = [];
     for (const ds of datasets) controles.push(await conciliar(ds));
     for (const escenario of escenarios) {
-      runs.push(...await medirEscenario(escenario, seed, datasets, controles));
+      const medido = await medirEscenario(escenario, seed, datasets, controles, politica);
+      runs.push(...medido.runs);
+      advertencias.push(...medido.advertencias);
+      humanas.push(medido.humanas);
       exigir(json(datasets) === documentos, `${escenario} s${seed}: la medición modificó los documentos de entrada`);
     }
   }
-  return runs;
+  return { runs, advertencias, humanas };
 }
 
 type Sumable = Omit<Medicion, "derivados" | "precision" | "cobertura" | "diferenciaPrecision">;

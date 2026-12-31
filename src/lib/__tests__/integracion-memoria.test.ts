@@ -341,7 +341,7 @@ describe("Memoria del reporte", () => {
     expect(sesion.vista().aviso).toBeNull();
 
     // Aunque la revisión devolviera una memoria inválida, no se guarda ni se culpa a la que ya había.
-    vi.mocked(aplicarRevisionConMemoria).mockResolvedValueOnce({ result, memoria: memoriaCon(alias("NORTE", "RFC MALO")), aprendidos: [CENTRO], automaticasExtra: [], atribuciones: {}, pasada: "completa" });
+    vi.mocked(aplicarRevisionConMemoria).mockResolvedValueOnce({ result, memoria: memoriaCon(alias("NORTE", "RFC MALO")), aprendidos: [CENTRO], noAprendidos: [], automaticasExtra: [], atribuciones: {}, pasada: "completa" });
     const invalida = await abrirSesion(cargaA);
     await (await invalida.confirmar(result, item.id, decisionesDelOraculo(item, result, meses[0]), FECHA))!.guardado;
     expect(invalida.vista().aviso).toBe("invalida");

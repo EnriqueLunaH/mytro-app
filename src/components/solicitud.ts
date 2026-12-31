@@ -16,7 +16,7 @@ export interface Solicitud {
 }
 
 /** Qué cambió la última confirmación del reporte: lo que decidió la persona y lo que resolvió Mytro después. */
-export interface Confirmacion extends Pick<RevisionConMemoria, "automaticasExtra" | "atribuciones" | "pasada"> {
+export interface Confirmacion extends Pick<RevisionConMemoria, "automaticasExtra" | "atribuciones" | "pasada" | "noAprendidos"> {
   decididos: number;
   sinFactura: number;
 }
@@ -48,15 +48,16 @@ export async function confirmarGrupo(
   itemId: string,
   decisiones: DecisionHumana[],
   fecha: string,
+  autorizaciones: string[] = [],
 ): Promise<void> {
   const estado = leer();
   if (estado.kind !== "done" || estado.solicitud.id !== id) return;
-  const salida = await estado.sesion.confirmar(estado.result, itemId, decisiones, fecha);
+  const salida = await estado.sesion.confirmar(estado.result, itemId, decisiones, fecha, autorizaciones);
   if (!salida) return;
-  const { result, automaticasExtra, atribuciones, pasada } = salida;
+  const { result, automaticasExtra, atribuciones, pasada, noAprendidos } = salida;
   const sinFactura = decisiones.filter((d) => !d.eventIds.length).length;
   const actual = leer();
-  const nuevo = revisar(actual, id, result, { decididos: decisiones.length, sinFactura, automaticasExtra, atribuciones, pasada });
+  const nuevo = revisar(actual, id, result, { decididos: decisiones.length, sinFactura, automaticasExtra, atribuciones, pasada, noAprendidos });
   if (nuevo !== actual) publicar(nuevo);
 }
 

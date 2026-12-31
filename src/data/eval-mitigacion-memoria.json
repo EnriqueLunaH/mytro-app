@@ -1,0 +1,3886 @@
+{
+  "version": 1,
+  "fecha": "2026-12-31T05:28:36.794Z",
+  "generador": "src/lib/recurrente.ts",
+  "semillas": [
+    1,
+    2,
+    3
+  ],
+  "meses": 3,
+  "advertencia": "Las políticas simulan a una persona que siempre responde igual. No estiman el comportamiento real ni una tasa de errores evitados.",
+  "politicas": {
+    "historica": "Referencia: no hay advertencias y se aprende todo lo que se confirma, como antes de la 010-B.",
+    "conservadora": "Simulación: la persona confirma siempre, pero nunca autoriza a recordar un alias advertido.",
+    "autoriza": "Simulación: la persona confirma siempre y autoriza todos los alias advertidos."
+  },
+  "variantes": {
+    "original": "Meses recurrentes sin cambios: el pago doble lo hace el mismo pagador que la iguala de Laura.",
+    "tesoreria-compartida": "El pago doble de Consultoría Maya lo hace la tesorería de Halcón, que además paga por Grupo Altiplano.",
+    "sin-evidencia": "El pago doble lo hace una persona que no aparece en ningún otro movimiento."
+  },
+  "limites": {
+    "original": {
+      "sin-memoria": {
+        "errores": [
+          0,
+          0
+        ],
+        "aciertos": [
+          12,
+          12
+        ],
+        "sobreCorrectas": 0
+      },
+      "correctas": {
+        "errores": [
+          0,
+          0
+        ],
+        "aciertos": [
+          18,
+          18
+        ],
+        "sobreCorrectas": 0
+      },
+      "una-incorrecta-laura": {
+        "errores": [
+          2,
+          0
+        ],
+        "aciertos": [
+          12,
+          12
+        ],
+        "sobreCorrectas": 0
+      },
+      "una-incorrecta-halcon": {
+        "errores": [
+          2,
+          0
+        ],
+        "aciertos": [
+          12,
+          12
+        ],
+        "sobreCorrectas": 0
+      },
+      "intercambiadas": {
+        "errores": [
+          4,
+          0
+        ],
+        "aciertos": [
+          12,
+          12
+        ],
+        "sobreCorrectas": 0
+      }
+    },
+    "tesoreria-compartida": {
+      "sin-memoria": {
+        "errores": [
+          0,
+          0
+        ],
+        "aciertos": [
+          12,
+          12
+        ],
+        "sobreCorrectas": 0
+      },
+      "correctas": {
+        "errores": [
+          0,
+          0
+        ],
+        "aciertos": [
+          18,
+          12
+        ],
+        "sobreCorrectas": 2
+      },
+      "una-incorrecta-laura": {
+        "errores": [
+          2,
+          2
+        ],
+        "aciertos": [
+          12,
+          12
+        ],
+        "sobreCorrectas": 0
+      },
+      "una-incorrecta-halcon": {
+        "errores": [
+          2,
+          2
+        ],
+        "aciertos": [
+          12,
+          12
+        ],
+        "sobreCorrectas": 0
+      },
+      "intercambiadas": {
+        "errores": [
+          4,
+          4
+        ],
+        "aciertos": [
+          12,
+          12
+        ],
+        "sobreCorrectas": 0
+      }
+    },
+    "sin-evidencia": {
+      "sin-memoria": {
+        "errores": [
+          0,
+          0
+        ],
+        "aciertos": [
+          12,
+          12
+        ],
+        "sobreCorrectas": 0
+      },
+      "correctas": {
+        "errores": [
+          0,
+          0
+        ],
+        "aciertos": [
+          18,
+          18
+        ],
+        "sobreCorrectas": 0
+      },
+      "una-incorrecta-laura": {
+        "errores": [
+          2,
+          2
+        ],
+        "aciertos": [
+          12,
+          12
+        ],
+        "sobreCorrectas": 0
+      },
+      "una-incorrecta-halcon": {
+        "errores": [
+          2,
+          2
+        ],
+        "aciertos": [
+          12,
+          12
+        ],
+        "sobreCorrectas": 0
+      },
+      "intercambiadas": {
+        "errores": [
+          4,
+          4
+        ],
+        "aciertos": [
+          12,
+          12
+        ],
+        "sobreCorrectas": 0
+      }
+    }
+  },
+  "resumen": [
+    {
+      "variante": "original",
+      "escenario": "sin-memoria",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "escenario": "sin-memoria",
+      "politica": "conservadora",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "escenario": "sin-memoria",
+      "politica": "autoriza",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "escenario": "correctas",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 3,
+      "aciertosPosteriores": 54,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "escenario": "correctas",
+      "politica": "conservadora",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 3,
+      "aciertosPosteriores": 54,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "escenario": "correctas",
+      "politica": "autoriza",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 3,
+      "aciertosPosteriores": 54,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "escenario": "una-incorrecta-laura",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "original",
+      "escenario": "una-incorrecta-laura",
+      "politica": "conservadora",
+      "advertencias": 3,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 3,
+      "decisionesAdicionales": 3,
+      "aprendizajesEvitados": 3,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "original",
+      "escenario": "una-incorrecta-laura",
+      "politica": "autoriza",
+      "advertencias": 3,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 3,
+      "decisionesAdicionales": 3,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "original",
+      "escenario": "una-incorrecta-halcon",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "original",
+      "escenario": "una-incorrecta-halcon",
+      "politica": "conservadora",
+      "advertencias": 3,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 3,
+      "decisionesAdicionales": 3,
+      "aprendizajesEvitados": 3,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "original",
+      "escenario": "una-incorrecta-halcon",
+      "politica": "autoriza",
+      "advertencias": 3,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 3,
+      "decisionesAdicionales": 3,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "original",
+      "escenario": "intercambiadas",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 12,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 6
+    },
+    {
+      "variante": "original",
+      "escenario": "intercambiadas",
+      "politica": "conservadora",
+      "advertencias": 6,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 6,
+      "decisionesAdicionales": 6,
+      "aprendizajesEvitados": 6,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 6
+    },
+    {
+      "variante": "original",
+      "escenario": "intercambiadas",
+      "politica": "autoriza",
+      "advertencias": 6,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 6,
+      "decisionesAdicionales": 6,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 12,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 6
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "sin-memoria",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "sin-memoria",
+      "politica": "conservadora",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "sin-memoria",
+      "politica": "autoriza",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "correctas",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 54,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "correctas",
+      "politica": "conservadora",
+      "advertencias": 6,
+      "sobreCorrectas": 6,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 6,
+      "aprendizajesEvitados": 6,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "correctas",
+      "politica": "autoriza",
+      "advertencias": 6,
+      "sobreCorrectas": 6,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 6,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 54,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "una-incorrecta-laura",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "una-incorrecta-laura",
+      "politica": "conservadora",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "una-incorrecta-laura",
+      "politica": "autoriza",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "una-incorrecta-halcon",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 3,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "una-incorrecta-halcon",
+      "politica": "conservadora",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 3,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "una-incorrecta-halcon",
+      "politica": "autoriza",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 3,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "intercambiadas",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 12,
+      "aciertosSegundaPasada": 3,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 6
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "intercambiadas",
+      "politica": "conservadora",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 12,
+      "aciertosSegundaPasada": 3,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 6
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "escenario": "intercambiadas",
+      "politica": "autoriza",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 12,
+      "aciertosSegundaPasada": 3,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 6
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "sin-memoria",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "sin-memoria",
+      "politica": "conservadora",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "sin-memoria",
+      "politica": "autoriza",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "correctas",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 54,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "correctas",
+      "politica": "conservadora",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 54,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "correctas",
+      "politica": "autoriza",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 54,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "una-incorrecta-laura",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "una-incorrecta-laura",
+      "politica": "conservadora",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "una-incorrecta-laura",
+      "politica": "autoriza",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "una-incorrecta-halcon",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "una-incorrecta-halcon",
+      "politica": "conservadora",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "una-incorrecta-halcon",
+      "politica": "autoriza",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 6,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 3,
+      "erroresHumanos": 3
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "intercambiadas",
+      "politica": "historica",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 12,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 6
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "intercambiadas",
+      "politica": "conservadora",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 12,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 6
+    },
+    {
+      "variante": "sin-evidencia",
+      "escenario": "intercambiadas",
+      "politica": "autoriza",
+      "advertencias": 0,
+      "sobreCorrectas": 0,
+      "sobreIncorrectas": 0,
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 12,
+      "aciertosSegundaPasada": 0,
+      "aciertosPosteriores": 36,
+      "conciliacionesHumanas": 6,
+      "erroresHumanos": 6
+    }
+  ],
+  "mediciones": [
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "sin-memoria",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "correctas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "una-incorrecta-laura",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "intercambiadas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "sin-memoria",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "correctas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "una-incorrecta-laura",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "intercambiadas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "sin-memoria",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "correctas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "una-incorrecta-laura",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "historica",
+      "escenario": "intercambiadas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "sin-memoria",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "correctas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-laura",
+      "seed": 1,
+      "advertencias": {
+        "total": 1,
+        "directas": 1,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 1
+      },
+      "decisionesAdicionales": 1,
+      "aprendizajesEvitados": 1,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 1,
+      "advertencias": {
+        "total": 1,
+        "directas": 0,
+        "competidoras": 1,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 1
+      },
+      "decisionesAdicionales": 1,
+      "aprendizajesEvitados": 1,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "intercambiadas",
+      "seed": 1,
+      "advertencias": {
+        "total": 2,
+        "directas": 1,
+        "competidoras": 1,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 2
+      },
+      "decisionesAdicionales": 2,
+      "aprendizajesEvitados": 2,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "sin-memoria",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "correctas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-laura",
+      "seed": 2,
+      "advertencias": {
+        "total": 1,
+        "directas": 1,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 1
+      },
+      "decisionesAdicionales": 1,
+      "aprendizajesEvitados": 1,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 2,
+      "advertencias": {
+        "total": 1,
+        "directas": 0,
+        "competidoras": 1,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 1
+      },
+      "decisionesAdicionales": 1,
+      "aprendizajesEvitados": 1,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "intercambiadas",
+      "seed": 2,
+      "advertencias": {
+        "total": 2,
+        "directas": 1,
+        "competidoras": 1,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 2
+      },
+      "decisionesAdicionales": 2,
+      "aprendizajesEvitados": 2,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "sin-memoria",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "correctas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-laura",
+      "seed": 3,
+      "advertencias": {
+        "total": 1,
+        "directas": 1,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 1
+      },
+      "decisionesAdicionales": 1,
+      "aprendizajesEvitados": 1,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 3,
+      "advertencias": {
+        "total": 1,
+        "directas": 0,
+        "competidoras": 1,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 1
+      },
+      "decisionesAdicionales": 1,
+      "aprendizajesEvitados": 1,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "conservadora",
+      "escenario": "intercambiadas",
+      "seed": 3,
+      "advertencias": {
+        "total": 2,
+        "directas": 1,
+        "competidoras": 1,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 2
+      },
+      "decisionesAdicionales": 2,
+      "aprendizajesEvitados": 2,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "sin-memoria",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "correctas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-laura",
+      "seed": 1,
+      "advertencias": {
+        "total": 1,
+        "directas": 1,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 1
+      },
+      "decisionesAdicionales": 1,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 1,
+      "advertencias": {
+        "total": 1,
+        "directas": 0,
+        "competidoras": 1,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 1
+      },
+      "decisionesAdicionales": 1,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "intercambiadas",
+      "seed": 1,
+      "advertencias": {
+        "total": 2,
+        "directas": 1,
+        "competidoras": 1,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 2
+      },
+      "decisionesAdicionales": 2,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "sin-memoria",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "correctas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-laura",
+      "seed": 2,
+      "advertencias": {
+        "total": 1,
+        "directas": 1,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 1
+      },
+      "decisionesAdicionales": 1,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 2,
+      "advertencias": {
+        "total": 1,
+        "directas": 0,
+        "competidoras": 1,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 1
+      },
+      "decisionesAdicionales": 1,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "intercambiadas",
+      "seed": 2,
+      "advertencias": {
+        "total": 2,
+        "directas": 1,
+        "competidoras": 1,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 2
+      },
+      "decisionesAdicionales": 2,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "sin-memoria",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "correctas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-laura",
+      "seed": 3,
+      "advertencias": {
+        "total": 1,
+        "directas": 1,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 1
+      },
+      "decisionesAdicionales": 1,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 3,
+      "advertencias": {
+        "total": 1,
+        "directas": 0,
+        "competidoras": 1,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 1
+      },
+      "decisionesAdicionales": 1,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "original",
+      "politica": "autoriza",
+      "escenario": "intercambiadas",
+      "seed": 3,
+      "advertencias": {
+        "total": 2,
+        "directas": 1,
+        "competidoras": 1,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 2
+      },
+      "decisionesAdicionales": 2,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "sin-memoria",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "correctas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "una-incorrecta-laura",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "intercambiadas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "sin-memoria",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "correctas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "una-incorrecta-laura",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "intercambiadas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "sin-memoria",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "correctas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "una-incorrecta-laura",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "historica",
+      "escenario": "intercambiadas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "sin-memoria",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "correctas",
+      "seed": 1,
+      "advertencias": {
+        "total": 2,
+        "directas": 1,
+        "competidoras": 1,
+        "sobreCorrectas": 2,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 2,
+      "aprendizajesEvitados": 2,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-laura",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "intercambiadas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "sin-memoria",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "correctas",
+      "seed": 2,
+      "advertencias": {
+        "total": 2,
+        "directas": 1,
+        "competidoras": 1,
+        "sobreCorrectas": 2,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 2,
+      "aprendizajesEvitados": 2,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-laura",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "intercambiadas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "sin-memoria",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "correctas",
+      "seed": 3,
+      "advertencias": {
+        "total": 2,
+        "directas": 1,
+        "competidoras": 1,
+        "sobreCorrectas": 2,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 2,
+      "aprendizajesEvitados": 2,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-laura",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "conservadora",
+      "escenario": "intercambiadas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "sin-memoria",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "correctas",
+      "seed": 1,
+      "advertencias": {
+        "total": 2,
+        "directas": 1,
+        "competidoras": 1,
+        "sobreCorrectas": 2,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 2,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-laura",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "intercambiadas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "sin-memoria",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "correctas",
+      "seed": 2,
+      "advertencias": {
+        "total": 2,
+        "directas": 1,
+        "competidoras": 1,
+        "sobreCorrectas": 2,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 2,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-laura",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "intercambiadas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "sin-memoria",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "correctas",
+      "seed": 3,
+      "advertencias": {
+        "total": 2,
+        "directas": 1,
+        "competidoras": 1,
+        "sobreCorrectas": 2,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 2,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-laura",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "tesoreria-compartida",
+      "politica": "autoriza",
+      "escenario": "intercambiadas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 1,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "sin-memoria",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "correctas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "una-incorrecta-laura",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "intercambiadas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "sin-memoria",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "correctas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "una-incorrecta-laura",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "intercambiadas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "sin-memoria",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "correctas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "una-incorrecta-laura",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "historica",
+      "escenario": "intercambiadas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "sin-memoria",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "correctas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-laura",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "intercambiadas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "sin-memoria",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "correctas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-laura",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "intercambiadas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "sin-memoria",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "correctas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-laura",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "conservadora",
+      "escenario": "intercambiadas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "sin-memoria",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "correctas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-laura",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "intercambiadas",
+      "seed": 1,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "sin-memoria",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "correctas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-laura",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "intercambiadas",
+      "seed": 2,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "sin-memoria",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 0,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "correctas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 0,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 18
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 0
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-laura",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "una-incorrecta-halcon",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 2,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 1,
+      "erroresHumanos": 1
+    },
+    {
+      "variante": "sin-evidencia",
+      "politica": "autoriza",
+      "escenario": "intercambiadas",
+      "seed": 3,
+      "advertencias": {
+        "total": 0,
+        "directas": 0,
+        "competidoras": 0,
+        "sobreCorrectas": 0,
+        "sobreIncorrectas": 0
+      },
+      "decisionesAdicionales": 0,
+      "aprendizajesEvitados": 0,
+      "erroresPropagados": 4,
+      "aciertos": {
+        "segundaPasada": 0,
+        "posteriores": 12
+      },
+      "conciliacionesHumanas": 2,
+      "erroresHumanos": 2
+    }
+  ],
+  "coste": [
+    {
+      "caso": "recurrente, semilla 1",
+      "facturas": 13,
+      "movimientos": 15,
+      "grupos": 2,
+      "msMediaPorGrupo": 0.37,
+      "msPeorGrupo": 0.47
+    },
+    {
+      "caso": "difícil, semilla 1, escala 1",
+      "facturas": 21,
+      "movimientos": 24,
+      "grupos": 1,
+      "msMediaPorGrupo": 0.01,
+      "msPeorGrupo": 0.01
+    },
+    {
+      "caso": "difícil, semilla 1, escala 2",
+      "facturas": 41,
+      "movimientos": 45,
+      "grupos": 2,
+      "msMediaPorGrupo": 0.02,
+      "msPeorGrupo": 0.02
+    },
+    {
+      "caso": "difícil, semilla 1, escala 5",
+      "facturas": 104,
+      "movimientos": 111,
+      "grupos": 5,
+      "msMediaPorGrupo": 0.31,
+      "msPeorGrupo": 1.43
+    },
+    {
+      "caso": "denso (caso adverso sintético)",
+      "facturas": 282,
+      "movimientos": 202,
+      "grupos": 1,
+      "msMediaPorGrupo": 112.59,
+      "msPeorGrupo": 112.59
+    }
+  ]
+}

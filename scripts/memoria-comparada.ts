@@ -14,6 +14,7 @@ import { coincide, MEMORIA_VACIA, type AliasAprendido, type MemoriaAlias } from 
 import { runPipeline } from "../src/lib/pipeline";
 import { buildRecurringMonths } from "../src/lib/recurrente";
 import { aplicarRevision, aplicarRevisionConMemoria, type DecisionHumana, type RevisionConMemoria } from "../src/lib/revision";
+import type { PoliticaAprendizaje } from "../src/lib/aprendizaje";
 import type { SampleDataset } from "../src/lib/sample";
 import type { Finding, Match, ReconciliationResult } from "../src/lib/types";
 
@@ -105,11 +106,12 @@ export async function confirmarConControl(
   decisiones: DecisionHumana[],
   memoria: MemoriaAlias,
   fecha: string,
+  aprendizaje?: PoliticaAprendizaje,
 ): Promise<{ control: ReconciliationResult; extendida: RevisionConMemoria }> {
   const entrada = json({ result, memoria, decisiones });
-  const control = aplicarRevision(result, itemId, decisiones, memoria, fecha);
+  const control = aplicarRevision(result, itemId, decisiones, memoria, fecha, aprendizaje);
   exigir(json({ result, memoria, decisiones }) === entrada, "la revisión de control modificó su entrada");
-  const extendida = await aplicarRevisionConMemoria(result, itemId, decisiones, memoria, fecha);
+  const extendida = await aplicarRevisionConMemoria(result, itemId, decisiones, memoria, fecha, aprendizaje);
   exigir(json({ result, memoria, decisiones }) === entrada, "la revisión con segunda pasada modificó su entrada");
 
   const { automaticasExtra, atribuciones, aprendidos, pasada } = extendida;
@@ -137,7 +139,7 @@ export async function confirmarConControl(
   return { control: control.result, extendida };
 }
 
-async function medirMes(brazo: Modalidad, ds: SampleDataset, previa: MemoriaAlias, sinMemoria: ReconciliationResult | undefined) {
+async function medirMes(brazo: Modalidad, ds: SampleDataset, previa: MemoriaAlias, sinMemoria: ReconciliationResult | undefined, aprendizaje?: PoliticaAprendizaje) {
   const inicial = await runPipeline(ds.cfdiFiles, { ...ds.bankCsv, kind: "csv" }, brazo === "sin-memoria" ? {} : { memoria: previa });
   comprobarIntegridad(inicial, "al iniciar");
 
@@ -160,7 +162,7 @@ async function medirMes(brazo: Modalidad, ds: SampleDataset, previa: MemoriaAlia
     let control: ReconciliationResult;
     let siguiente: ReconciliationResult;
     if (brazo === "inmediata") {
-      const paso = await confirmarConControl(result, item.id, decisiones, memoria, fecha);
+      const paso = await confirmarConControl(result, item.id, decisiones, memoria, fecha, aprendizaje);
       ({ control } = paso);
       ({ result: siguiente, memoria } = paso.extendida);
       extras.push(...paso.extendida.automaticasExtra);
@@ -172,7 +174,7 @@ async function medirMes(brazo: Modalidad, ds: SampleDataset, previa: MemoriaAlia
       const aportados = evaluate({ ...siguiente, matches: paso.extendida.automaticasExtra }, ds).conciliacion.tp;
       exigir(aciertosDe(siguiente) - aciertosDe(control) === aportados, "los aciertos adicionales no explican la diferencia con el control");
     } else {
-      ({ result: control, memoria } = aplicarRevision(result, item.id, decisiones, memoria, fecha));
+      ({ result: control, memoria } = aplicarRevision(result, item.id, decisiones, memoria, fecha, aprendizaje));
       comprobarIntegridad(control, "tras la revisión");
       siguiente = control;
     }
@@ -245,8 +247,13 @@ export function validarSemillas(semillas: number[]): number[] {
   return semillas;
 }
 
-/** Lanza un error con modalidad, semilla y mes si alguna ejecución no es íntegra: sus métricas no serían válidas. */
-export async function medirMemoria({ semillas = [1, 2, 3], meses = 3 }: { semillas?: number[]; meses?: number } = {}): Promise<RunComparado[]> {
+/**
+ * Lanza un error con modalidad, semilla y mes si alguna ejecución no es íntegra: sus métricas no serían válidas.
+ * Sin `aprendizaje` mide el comportamiento histórico, que aprende todo lo que se confirma.
+ */
+export async function medirMemoria(
+  { semillas = [1, 2, 3], meses = 3, aprendizaje }: { semillas?: number[]; meses?: number; aprendizaje?: PoliticaAprendizaje } = {},
+): Promise<RunComparado[]> {
   const runs: RunComparado[] = [];
   for (const seed of validarSemillas(semillas)) {
     const datasets = buildRecurringMonths({ seed, meses });
@@ -259,7 +266,7 @@ export async function medirMemoria({ semillas = [1, 2, 3], meses = 3 }: { semill
         const mes = i + 1;
         try {
           exigir(json(memoria) === guardada, "la memoria inicial no es la que dejó esta modalidad en el mes anterior");
-          const medido = await medirMes(brazo, ds, memoria, sinMemoria[i]);
+          const medido = await medirMes(brazo, ds, memoria, sinMemoria[i], aprendizaje);
           if (brazo === "sin-memoria") sinMemoria.push(medido.inicial);
           const estado = ({ matches, review, findings }: ReconciliationResult) => json({ matches, review, findings });
           exigir(mes > 1 || estado(medido.inicial) === estado(sinMemoria[0]), "el estado inicial del primer mes difiere del de sin-memoria");

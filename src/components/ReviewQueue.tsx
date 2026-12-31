@@ -1,23 +1,24 @@
 "use client";
 
 import { Button, Card, Checkbox, CheckboxGroup, Label } from "@heroui/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { translateMotivo } from "@/i18n/analysis";
 import { useI18n } from "@/i18n/language";
 import type { MessageKey } from "@/i18n/messages";
 import { candidatosDe, sugerenciasDe, validarRevision, type DecisionHumana } from "@/lib/revision";
 import type { BankTxn, PaymentEvent, ReconciliationResult, ReviewItem } from "@/lib/types";
+import { LearningChoices } from "./LearningChoices";
+import { anticipar, type VistaMemoria } from "./sesion-memoria";
 
 const NINGUNA = "__ninguna__";
 
 interface ReviewQueueProps {
   result: ReconciliationResult;
   evLabel: (eventId: string) => string;
-  /** La memoria se está actualizando: se conservan las selecciones, pero no se puede confirmar aún. */
-  ocupada: boolean;
-  /** El motivo de la espera es una confirmación que se está aplicando. */
-  confirmando: boolean;
-  onConfirm: (itemId: string, decisiones: DecisionHumana[]) => void;
+  /** Mientras la memoria está ocupada se conservan las selecciones, pero no se puede confirmar. */
+  vista: VistaMemoria;
+  /** `autorizaciones`: huellas de los alias con evidencia en contra que la persona pidió recordar. */
+  onConfirm: (itemId: string, decisiones: DecisionHumana[], autorizaciones: string[]) => void;
 }
 
 interface GrupoRevisionProps extends ReviewQueueProps {
@@ -26,24 +27,28 @@ interface GrupoRevisionProps extends ReviewQueueProps {
   evById: Map<string, PaymentEvent>;
 }
 
-function GrupoRevision({ result, item, movimientos, evById, evLabel, ocupada, confirmando, onConfirm }: GrupoRevisionProps) {
+function GrupoRevision({ result, item, movimientos, evById, evLabel, vista, onConfirm }: GrupoRevisionProps) {
   const { t, lang, locale } = useI18n();
+  const { contexto, memoria, ocupada, confirmando } = vista;
   const [seleccion, setSeleccion] = useState<Record<string, string[]>>({});
+  const [autorizaciones, setAutorizaciones] = useState<string[]>([]);
   const moneda = new Intl.NumberFormat(locale, { style: "currency", currency: "MXN", currencyDisplay: "narrowSymbol" });
   const candidatos = movimientos.map((tx) => candidatosDe(item, tx.id));
   // Una selección con facturas que ya no son candidatas se descarta completa: su suma dejó de valer.
   const obsoletas = movimientos.map((tx, i) => (seleccion[tx.id] ?? []).some((id) => id !== NINGUNA && !candidatos[i].includes(id)));
   const marcados = movimientos.map((tx, i) => (obsoletas[i] ? [] : seleccion[tx.id] ?? []));
-  const elegir = (txnId: string, valores: string[]) => setSeleccion((anterior) => ({ ...anterior, [txnId]: valores }));
+  const elegir = (txnId: string, valores: string[]) => {
+    setSeleccion((anterior) => ({ ...anterior, [txnId]: valores }));
+    // Una autorización vale para la selección con la que se dio, aunque después se vuelva a ella.
+    setAutorizaciones([]);
+  };
   const decisiones = movimientos.map((tx, i) => ({
     txnId: tx.id,
     eventIds: marcados[i].includes(NINGUNA) ? [] : marcados[i],
   }));
 
   let mensaje: MessageKey | null = null;
-  if (ocupada) {
-    mensaje = confirmando ? "review.confirming" : "review.busy";
-  } else if (obsoletas.some(Boolean)) {
+  if (obsoletas.some(Boolean)) {
     mensaje = "review.outdated";
   } else if (marcados.some((valores) => valores.length === 0)) {
     mensaje = "review.pending";
@@ -53,6 +58,15 @@ function GrupoRevision({ result, item, movimientos, evById, evLabel, ocupada, co
     const codigo = validarRevision(result, item.id, decisiones);
     if (codigo) mensaje = `review.error.${codigo}` as MessageKey;
   }
+  // El análisis recorre el reporte: solo se repite si cambian la selección, el reporte o la memoria.
+  const valida = mensaje === null ? JSON.stringify(decisiones) : null;
+  const propuestas = useMemo(
+    () => (valida ? anticipar({ contexto, memoria }, result, item.id, JSON.parse(valida) as DecisionHumana[], `${result.periodo}-01`) : []),
+    [valida, contexto, memoria, result, item.id],
+  );
+  const autorizar = (huella: string, recordar: boolean) =>
+    setAutorizaciones((anteriores) => [...anteriores.filter((otra) => otra !== huella), ...(recordar ? [huella] : [])]);
+  if (ocupada) mensaje = confirmando ? "review.confirming" : "review.busy";
 
   return (
     <Card variant="secondary">
@@ -110,8 +124,16 @@ function GrupoRevision({ result, item, movimientos, evById, evLabel, ocupada, co
         })}
       </Card.Content>
       <Card.Footer className="flex flex-col items-start gap-3">
+        <LearningChoices
+          result={result}
+          propuestas={propuestas}
+          autorizaciones={autorizaciones}
+          onAutorizar={autorizar}
+          temporal={!contexto}
+          isDisabled={ocupada}
+        />
         {mensaje && <p className="text-sm text-muted" role="status">{t(mensaje)}</p>}
-        <Button isDisabled={mensaje !== null} onPress={() => onConfirm(item.id, decisiones)}>
+        <Button isDisabled={mensaje !== null} onPress={() => onConfirm(item.id, decisiones, autorizaciones)}>
           {t("review.confirm")}
         </Button>
       </Card.Footer>
@@ -119,7 +141,7 @@ function GrupoRevision({ result, item, movimientos, evById, evLabel, ocupada, co
   );
 }
 
-export function ReviewQueue({ result, evLabel, ocupada, confirmando, onConfirm }: ReviewQueueProps) {
+export function ReviewQueue({ result, evLabel, vista, onConfirm }: ReviewQueueProps) {
   const { t } = useI18n();
   if (result.review.length === 0) return <p className="text-sm text-muted">{t("review.none")}</p>;
 
@@ -136,8 +158,7 @@ export function ReviewQueue({ result, evLabel, ocupada, confirmando, onConfirm }
           movimientos={item.txnIds.map((id) => txById.get(id)!)}
           evById={evById}
           evLabel={evLabel}
-          ocupada={ocupada}
-          confirmando={confirmando}
+          vista={vista}
           onConfirm={onConfirm}
         />
       ))}

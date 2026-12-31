@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { clean, nameScore, STOPWORDS } from "./texto";
-import type { BankTxn, PaymentEvent } from "./types";
+import type { BankTxn, Match, PaymentEvent } from "./types";
 
 export interface AliasAprendido {
   /** Palabras significativas de la descripción, sin repetir y en orden alfabético. */
@@ -47,6 +47,10 @@ export function coincide(alias: AliasAprendido, descripcion: string): boolean {
   const palabras = new Set(clean(descripcion).split(" "));
   return alias.tokens.every((token) => palabras.has(token));
 }
+
+/** Conciliación automática en la que un alias identificó a la contraparte. */
+export const respaldadaPorAlias = ({ method, razones }: Match) =>
+  method !== "humano" && razones.some((razon) => razon.startsWith("contraparte reconocida por un alias aprendido"));
 
 export function rfcPorAlias(memoria: MemoriaAlias, descripcion: string): { rfc: string; tokens: string[] } | null {
   let mejor: AliasAprendido | undefined;

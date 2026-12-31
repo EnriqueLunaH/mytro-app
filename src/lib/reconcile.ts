@@ -175,7 +175,7 @@ const IDENTIDAD = { NINGUNA: 0, PARCIAL: 1, ABREVIADA: 2, NOMBRE: 3, RFC: 4 } as
 
 export const MIN_FACTURAS_SUMA = 2;
 export const MAX_FACTURAS_SUMA = 4;
-const MAX_CANDIDATAS_SUMA = 14;
+export const MAX_CANDIDATAS_SUMA = 14;
 /** Ejemplos que se guardan de una búsqueda truncada. */
 const MAX_MUESTRA = 10;
 
@@ -260,7 +260,7 @@ function despegar(enBanco: string, nombre: string[]): string[] {
   return [enBanco.slice(0, corte), enBanco.slice(corte)];
 }
 
-function crearIdentidad(events: PaymentEvent[], memoria?: MemoriaAlias, contrapartes: Contraparte[] = []) {
+export function crearIdentidad(events: PaymentEvent[], memoria?: MemoriaAlias, contrapartes: Contraparte[] = []) {
   const conocidas = [...events.map((ev) => ({ rfc: ev.contraparteRfc, nombre: ev.contraparteNombre })), ...contrapartes];
   const contrapartesPorPalabra = new Map<string, Set<string>>();
   for (const c of conocidas)
@@ -462,7 +462,7 @@ export function elegibleParaSuma(ev: PaymentEvent, t: BankTxn): boolean {
 }
 
 /** Combinaciones de 2 a 4 facturas que suman el importe; se detiene al llegar a `max`. */
-function combinaciones(cands: PaymentEvent[], monto: number, max = Infinity): PaymentEvent[][] {
+export function combinaciones(cands: PaymentEvent[], monto: number, max = Infinity): PaymentEvent[][] {
   const found: PaymentEvent[][] = [];
   const walk = (start: number, chosen: PaymentEvent[], sum: number) => {
     if (chosen.length >= MIN_FACTURAS_SUMA && cuadraSuma(chosen, monto)) found.push([...chosen]);
@@ -520,7 +520,7 @@ export function participantes(cands: PaymentEvent[], monto: number): Set<string>
  * Con demasiadas candidatas no se enumeran las sumas: se busca una sola de 2 a 4 facturas, en centavos
  * y en O(n²). null demuestra que no existe ninguna.
  */
-function buscarSuma(evs: PaymentEvent[], monto: number): string[] | null {
+export function buscarSuma(evs: PaymentEvent[], monto: number): string[] | null {
   const c = evs.map((ev) => centavos(ev.monto));
   const objetivo = centavos(monto);
   const previas = new Map<number, number[]>([[0, []]]); // sumas de 0, 1 o 2 facturas anteriores a j
@@ -543,6 +543,13 @@ function buscarSuma(evs: PaymentEvent[], monto: number): string[] | null {
 // ---------------------------------------------------------------------------
 // Cola de revisión
 // ---------------------------------------------------------------------------
+
+/** Facturas que se pueden elegir para un movimiento. No todas las mezclas valen: decide `validarRevision`. */
+export function candidatosDe(item: ReviewItem, txnId: string): string[] {
+  if (!item.opcionesPorTxn && !item.busquedasTruncadas) return item.eventIds;
+  const truncadas = item.busquedasTruncadas?.filter((busqueda) => busqueda.txnId === txnId) ?? [];
+  return [...new Set([...(item.opcionesPorTxn?.[txnId] ?? []).flat(), ...truncadas.flatMap((busqueda) => busqueda.eventIds)])];
+}
 
 /** Motivos que describen cuántas opciones hay. Dejan de ser ciertos cuando se asigna una de ellas. */
 const MOTIVO_DE_CANTIDAD = /^(Empate|Varias combinaciones|Otro movimiento también|Hay demasiadas)/;
@@ -662,7 +669,7 @@ export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) =>
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return out;
 }
-const MIN_SCORE = 0.6;
+export const MIN_SCORE = 0.6;
 
 /**
  * `contrapartes` amplía los nombres conocidos (ver buildContrapartes); sin ella se usan los de `events`.
