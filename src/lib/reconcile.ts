@@ -2,10 +2,12 @@
 // a un "resolutor" (Claude) o a la cola de revisión humana. Nunca se adivina.
 
 import { esTraspasoPropio } from "./audit";
+import { citaFolio, confianzaValida, contradiccionesDe, contrastarPar, verificarDecisiones, type Contradiccion } from "./evidencia";
 import { rfcPorAlias, RUIDO_BANCARIO, type MemoriaAlias } from "./memoria";
-import { clean, nameScore, STOPWORDS } from "./texto";
+import { nameScore, palabras, PALABRAS_GENERICAS, PALABRAS_SERVICIO, palabrasNombre, STOPWORDS } from "./texto";
 import type { BankTxn, BusquedaTruncada, Cfdi, Match, PaymentEvent, ReviewItem, SugerenciaIa, SumasDesplazadas } from "./types";
 
+export { RESOLVER_MIN_CONFIDENCE } from "./evidencia";
 export { nameScore } from "./texto";
 
 // ---------------------------------------------------------------------------
@@ -16,6 +18,7 @@ export function buildPaymentEvents(cfdis: Cfdi[], rfc: string): PaymentEvent[] {
   const coveredByComplemento = new Set<string>();
   for (const c of cfdis) if (c.tipo === "P") for (const p of c.pagos) for (const d of p.documentos) coveredByComplemento.add(d.uuid);
 
+  const porUuid = new Map(cfdis.map((c) => [c.uuid, c]));
   const events: PaymentEvent[] = [];
   for (const c of cfdis) {
     const esIngreso = c.emisor.rfc === rfc;
@@ -42,7 +45,8 @@ export function buildPaymentEvents(cfdis: Cfdi[], rfc: string): PaymentEvent[] {
         concepto: c.conceptos.join("; "),
       });
     } else if (c.tipo === "P") {
-      c.pagos.forEach((p, i) =>
+      c.pagos.forEach((p, i) => {
+        const pagadas = p.documentos.flatMap((d) => porUuid.get(d.uuid) ?? []);
         events.push({
           ...base,
           id: `ev-${c.uuid.slice(0, 8)}-${i + 1}`,
@@ -51,9 +55,10 @@ export function buildPaymentEvents(cfdis: Cfdi[], rfc: string): PaymentEvent[] {
           fecha: p.fechaPago,
           cfdiUuids: p.documentos.map((d) => d.uuid),
           folio: c.folio,
+          ...(pagadas.length === p.documentos.length ? { foliosPagados: pagadas.map(({ serie, folio }) => ({ serie, folio })) } : {}),
           concepto: `Complemento de pago de ${p.documentos.length} factura(s)`,
-        }),
-      );
+        });
+      });
     }
   }
   return events;
@@ -126,7 +131,7 @@ export function scorePair(ev: PaymentEvent, t: BankTxn, memoria?: MemoriaAlias):
       alias = a.tokens.join(" ");
     }
   }
-  const folioHit = folioExplicito(ev, t);
+  const folioHit = citaFolio(ev, t) !== null;
   if (folioHit) name = Math.min(1, name + 0.5);
 
   const score = 0.5 * amount + 0.25 * date + 0.25 * name;
@@ -157,8 +162,6 @@ export interface ResolverDecision {
 }
 
 export type Resolver = (group: AmbiguousGroup) => Promise<ResolverDecision[]>;
-
-export const RESOLVER_MIN_CONFIDENCE = 0.75;
 
 // ---------------------------------------------------------------------------
 // Alternativas de un movimiento: un par o una suma de facturas de un solo RFC
@@ -191,6 +194,12 @@ const MOTIVO_OBJECION: Record<Objecion, string> = {
   "sin-pista": "Solo coinciden el monto y la fecha; confirma quién hizo el pago",
 };
 
+const MOTIVO_CONTRADICCION: Record<Contradiccion["tipo"], string> = {
+  folio: "La descripción cita un folio que no es el de la factura candidata; confirma a qué factura corresponde el pago",
+  periodo: "La descripción indica un periodo distinto al de la factura candidata; confirma a qué factura corresponde el pago",
+};
+const motivoContradiccion = (cs: Contradiccion[]) => MOTIVO_CONTRADICCION[cs.some((c) => c.tipo === "folio") ? "folio" : "periodo"];
+
 interface Alternativa {
   txnId: string;
   /** Vacío en una búsqueda truncada. */
@@ -202,6 +211,8 @@ interface Alternativa {
   folio: boolean;
   /** Impide confirmarla sin una persona, aunque sea la única o la proponga el resolutor. */
   objecion?: Objecion;
+  /** También impiden confirmarla, pero sigue compitiendo: que una se contradiga no respalda a las demás. */
+  contradicciones: Contradiccion[];
   par?: PairScore;
   /**
    * Hay al menos una suma, pero son demasiadas candidatas para enumerarlas. Compite con la mejor
@@ -211,57 +222,12 @@ interface Alternativa {
   truncada?: { participan: Set<string>; opciones: string[][] };
 }
 
-const palabras = (s: string) => clean(s).split(/\s+/).filter(Boolean);
-const palabrasNombre = (nombre: string) => palabras(nombre).filter((p) => !STOPWORDS.has(p));
-
 const clavePorRfc = ({ rfc, nombre }: Contraparte) => (RFC_GENERICOS.has(rfc) ? `${rfc}|${palabrasNombre(nombre).join(" ")}` : rfc);
 /** Identifica a la contraparte: su RFC o, si es genérico, el RFC y el nombre. */
 export const claveContraparte = (ev: PaymentEvent) => clavePorRfc({ rfc: ev.contraparteRfc, nombre: ev.contraparteNombre });
 
-const PALABRAS_FOLIO = new Set(["FACT", "FACTS", "FACTURA", "FACTURAS", "FAC", "FOLIO", "FOLIOS", "FOL", "CFDI"]);
-/** Lo que puede ir entre "FACTURA" y su número. */
-const ENLACES_FOLIO = new Set(["NO", "NUM", "NUMERO", "Y", "E", "DE"]);
-
-/**
- * El folio aparece como palabra completa, no dentro de una referencia más larga. Con letras ("A100",
- * "TV 88231") basta con que esté. Un número solo ("100") necesita un vínculo documental antes: "FACT 100",
- * "FOLIO 100" o "FACTURAS 099 Y 100"; en "REF 100" es una referencia del banco y no acredita nada.
- */
-function folioExplicito(ev: PaymentEvent, t: BankTxn): boolean {
-  const numeros = ev.folio?.match(/\d+/g) ?? [];
-  if (!numeros.some((n) => n.length >= 3)) return false;
-  const desc = palabras(t.descripcion);
-  const documentado = (i: number) => {
-    let j = i - 1;
-    while (j >= 0 && (ENLACES_FOLIO.has(desc[j]) || /^[A-Z]{0,3}\d+$/.test(desc[j]))) j--;
-    return j >= 0 && PALABRAS_FOLIO.has(desc[j]);
-  };
-  const partes = palabras(ev.folio!);
-  const formas = [partes, [partes.join("")], [palabras((ev.serie ?? "") + ev.folio).join("")]];
-  // En "2026-0015" ningún número suelto es el folio.
-  if (numeros.length === 1) formas.push([numeros[0]]);
-  return formas.some((forma) => {
-    const soloNumero = forma.every((p) => /^\d+$/.test(p));
-    return desc.some((_, i) => {
-      if (forma.length === 1 && desc[i].replace(/^(FACTURAS?|FACT|FAC|FOLIO|CFDI)(?=.)/, "") === forma[0] && desc[i] !== forma[0]) return true;
-      return forma.every((p, k) => desc[i + k] === p) && (!soloNumero || documentado(i));
-    });
-  });
-}
-
-/** Giros y formas de nombrar un negocio: los comparten muchas empresas y no distinguen a ninguna. */
-const PALABRAS_GENERICAS = new Set(`
-AGENCIA ALIMENTOS ARRENDADORA ASESORES ASESORIA ASOCIADOS CAFETERIA CENTRO COMERCIAL COMERCIALIZADORA COMERCIO
-COMPANIA COMPUTO CONSTRUCCIONES CONSTRUCTORA CONSULTORES CONSULTORIA CONTABLE CORPORATIVO DESARROLLO DESARROLLOS
-DESPACHO DIGITAL DIGITALES DISENO DISTRIBUCIONES DISTRIBUIDORA EDITORIAL EMPRESA EMPRESAS FERRETERIA GRUPO HERMANOS
-IMPORTADORA INDUSTRIA INDUSTRIAL INDUSTRIAS INGENIERIA INMOBILIARIA INTEGRALES INTERNACIONAL LABORATORIO LABORATORIOS
-LOGISTICA MANUFACTURAS MATERIALES MENSAJERIA MEXICANA MEXICANO MEXICO NACIONAL OPERADORA PAPELERIA PRODUCTOS
-PROMOTORA PROVEEDORA PUBLICIDAD REPRESENTACIONES RESTAURANTE SERVICIO SERVICIOS SISTEMAS SOLUCIONES TECNOLOGIA
-TECNOLOGIAS TELECOMUNICACIONES TIENDAS TRANSPORTES VENTAS
-`.trim().split(/\s+/));
-
 /** Lo que suele seguir al nombre sin aviso, un concepto o el país de la terminal ("*MX"): no es parte de él. */
-const PALABRAS_CONCEPTO = new Set("ANTICIPO COBRO FINIQUITO HONORARIOS IGUALA LICENCIA LICENCIAS LIQUIDACION MENSUAL MENSUALIDAD MEX MX NOMINA RENTA SALDO SOPORTE".split(" "));
+const PALABRAS_CONCEPTO = new Set([...PALABRAS_SERVICIO, ..."ANTICIPO COBRO FINIQUITO LIQUIDACION MEX MX SALDO".split(" ")]);
 
 const normalizarRfc = (rfc: string) => rfc.toUpperCase().normalize("NFD").replace(/[^A-Z0-9&]/g, "");
 
@@ -407,26 +373,35 @@ function crearIdentidad(events: PaymentEvent[], memoria?: MemoriaAlias, contrapa
     });
   };
 
-  const objecion = (ev: PaymentEvent, t: BankTxn): Objecion | undefined => {
-    if (acreditada(ev, t)) return undefined;
+  /** El nombre de la descripción choca con el de la factura: es de otra contraparte conocida o de alguien distinto. */
+  const contradiceNombre = (ev: PaymentEvent, t: BankTxn): "otra" | "ajeno" | undefined => {
     if (nombraAOtra(ev, t)) return "otra";
-    if (identidad(ev, t) >= IDENTIDAD.ABREVIADA || porAlias(ev, t)) return undefined;
-    if (!hayPista(ev, t)) return "sin-pista";
-    return nombreAjeno(ev, t) ? "ajeno" : undefined;
+    if (porNombre(ev, t) >= IDENTIDAD.ABREVIADA || porAlias(ev, t)) return undefined;
+    return hayPista(ev, t) && nombreAjeno(ev, t) ? "ajeno" : undefined;
   };
 
-  /** Evidencia que no depende del nombre: RFC, alias confirmado o folio. */
+  const objecion = (ev: PaymentEvent, t: BankTxn): Objecion | undefined => {
+    if (acreditada(ev, t)) return undefined;
+    return contradiceNombre(ev, t) ?? (porNombre(ev, t) >= IDENTIDAD.ABREVIADA || porAlias(ev, t) || hayPista(ev, t) ? undefined : "sin-pista");
+  };
+
+  /**
+   * Evidencia que no depende del nombre: RFC, alias confirmado o folio. Un folio sin vínculo documental ("REF
+   * A100") puede ser una clave del banco, así que solo acredita si el nombre no lo contradice.
+   */
   const acreditada = (ev: PaymentEvent, t: BankTxn): number | null => {
     if (!RFC_GENERICOS.has(ev.contraparteRfc)) {
       if (rfcExplicitos(t.descripcion).includes(normalizarRfc(ev.contraparteRfc))) return IDENTIDAD.RFC;
       if (porAlias(ev, t)) return IDENTIDAD.RFC;
     }
-    return folioExplicito(ev, t) ? IDENTIDAD.NOMBRE : null;
+    const cita = citaFolio(ev, t);
+    return cita === "documental" || (cita && !contradiceNombre(ev, t)) ? IDENTIDAD.NOMBRE : null;
   };
 
-  const identidad = (ev: PaymentEvent, t: BankTxn): number => {
-    const sinNombre = acreditada(ev, t);
-    if (sinNombre !== null) return sinNombre;
+  const identidad = (ev: PaymentEvent, t: BankTxn): number => acreditada(ev, t) ?? porNombre(ev, t);
+
+  /** Identidad que demuestra solo el nombre. */
+  const porNombre = (ev: PaymentEvent, t: BankTxn): number => {
     const desc = palabras(t.descripcion);
     const parecido = nameScore(ev.contraparteNombre, ev.contraparteRfc, t.descripcion) >= 0.5 ? IDENTIDAD.PARCIAL : IDENTIDAD.NINGUNA;
     if (nombraAOtra(ev, t)) return parecido;
@@ -442,10 +417,12 @@ function crearIdentidad(events: PaymentEvent[], memoria?: MemoriaAlias, contrapa
 /**
  * Por qué la evidencia de `a` supera a la de `b`, o null si no la supera (empate o es más débil).
  * Primero cuenta la identidad; con la misma identidad, el importe exacto y, entre facturas de la
- * misma contraparte, el folio. Sin identidad acreditada ninguna alternativa gana.
+ * misma contraparte, el folio. Sin identidad acreditada ninguna alternativa gana, y un nombre no le gana a una
+ * alternativa que cita su folio aunque ese nombre la contradiga ("REF A100"): apuntan a facturas distintas.
  */
 function ventaja(a: Alternativa, b: Alternativa): string | null {
   if (a.identidad < IDENTIDAD.NOMBRE) return null;
+  if (a.identidad === IDENTIDAD.NOMBRE && !a.folio && b.folio && b.identidad < IDENTIDAD.NOMBRE) return null;
   if (a.identidad > b.identidad) {
     // Una identidad mejor con diferencia de importe no basta contra otra acreditada y exacta.
     if (!a.exacta && b.exacta && b.identidad >= IDENTIDAD.NOMBRE) return null;
@@ -651,7 +628,7 @@ export function actualizarRevision(
 export interface ReconcileOutput {
   matches: Match[];
   review: ReviewItem[];
-  stats: { exactos: number; sumas: number; grupos: number; resueltosIa: number; aRevision: number; porAlias: number };
+  stats: { exactos: number; sumas: number; grupos: number; resueltosIa: number; rechazadasIa: number; aRevision: number; porAlias: number };
 }
 
 const TIE_MARGIN = 0.08;
@@ -680,7 +657,7 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
   const usedTx = new Set<string>();
   const matches: Match[] = [];
   const review: ReviewItem[] = [];
-  const stats = { exactos: 0, sumas: 0, grupos: 0, resueltosIa: 0, aRevision: 0, porAlias: 0 };
+  const stats = { exactos: 0, sumas: 0, grupos: 0, resueltosIa: 0, rechazadasIa: 0, aRevision: 0, porAlias: 0 };
 
   // Paso 1: todas las alternativas, antes de reservar movimientos o facturas.
   // Un traspaso propio no paga facturas, así que no entra a pares, sumas ni resolutor.
@@ -695,7 +672,7 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
       if (contradice(ev, t)) continue;
       const p = scorePair(ev, t, memoria);
       if (p && p.score >= MIN_SCORE)
-        pares.push({ txnId: t.id, eventIds: [ev.id], contraparte: claveContraparte(ev), identidad: identidad(ev, t), exacta: Math.abs(p.diferencia) <= 0.01, folio: folioExplicito(ev, t), objecion: objecion(ev, t), par: p });
+        pares.push({ txnId: t.id, eventIds: [ev.id], contraparte: claveContraparte(ev), identidad: identidad(ev, t), exacta: Math.abs(p.diferencia) <= 0.01, folio: citaFolio(ev, t) !== null, objecion: objecion(ev, t), contradicciones: contradiccionesDe([ev], t), par: p });
 
       if (!elegibleParaSuma(ev, t)) continue;
       if (nameScore(ev.contraparteNombre, ev.contraparteRfc, t.descripcion) < 0.5 && ev.contraparteRfc !== alias?.rfc) continue;
@@ -726,10 +703,10 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
         for (const nivel of [...new Set(niveles.values())].sort((a, b) => b - a)) {
           const muestra = buscarSuma(fijas.filter((ev) => niveles.get(ev.id)! >= nivel), g.txn.monto);
           if (!muestra) continue;
-          const conFolio = fijas.filter((ev) => folioExplicito(ev, g.txn));
+          const conFolio = fijas.filter((ev) => citaFolio(ev, g.txn));
           const muestraFolio = buscarSuma(conFolio, g.txn.monto);
           const opciones = !muestraFolio ? [muestra] : conFolio.length > MAX_CANDIDATAS_SUMA ? [muestraFolio] : combinaciones(conFolio, g.txn.monto, MAX_MUESTRA).map((combo) => combo.map((ev) => ev.id));
-          sumas = [{ ...base, eventIds: [], identidad: nivel, folio: muestraFolio !== null, truncada: { participan: participantes(fijas, g.txn.monto), opciones } }];
+          sumas = [{ ...base, eventIds: [], identidad: nivel, folio: muestraFolio !== null, contradicciones: [], truncada: { participan: participantes(fijas, g.txn.monto), opciones } }];
           break;
         }
       } else
@@ -737,7 +714,8 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
           ...base,
           eventIds: combo.map((ev) => ev.id),
           identidad: Math.min(...combo.map((ev) => niveles.get(ev.id)!)),
-          folio: combo.every((ev) => folioExplicito(ev, g.txn)),
+          folio: combo.every((ev) => citaFolio(ev, g.txn) !== null),
+          contradicciones: contradiccionesDe(combo, g.txn),
         }));
       calculadas.set(g, { n: cands.length, sumas });
       return sumas;
@@ -781,7 +759,7 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
     const lideres = new Set(sumas.filter(lidera));
 
     const paresClaros = ps.filter((p) => {
-      if (p.objecion) return false;
+      if (p.objecion || p.contradicciones.length) return false;
       // Un par que la descripción atribuye a otro nombre no le quita margen al que sí identifica.
       const rival = (q: Alternativa) => q !== p && comparten(p, q) && !((q.objecion === "otra" || q.objecion === "ajeno") && ventaja(p, q));
       if (ps.some((q) => rival(q) && q.par!.score > p.par!.score - TIE_MARGIN)) return false;
@@ -791,7 +769,7 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
         return (ventaja(s, p) || (lideres.has(s) && !ventaja(p, s))) && comparten(p, s);
       });
     });
-    const sumasClaras = [...lideres].filter((s) => !s.truncada && s.identidad >= IDENTIDAD.ABREVIADA && [...ps, ...sumas].every((r) => r === s || ventaja(s, r) || !comparten(s, r)));
+    const sumasClaras = [...lideres].filter((s) => !s.truncada && !s.contradicciones.length && s.identidad >= IDENTIDAD.ABREVIADA && [...ps, ...sumas].every((r) => r === s || ventaja(s, r) || !comparten(s, r)));
 
     for (const a of paresClaros) {
       const p = a.par!;
@@ -862,7 +840,8 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
     const sumas = finales.sumas.filter((s) => s.txnId === t.id);
     const individuales = finales.pares.filter((p) => p.txnId === t.id);
     if (!sumas.length) continue;
-    const opciones = [...individuales, ...sumas].flatMap((a) => a.truncada?.opciones ?? [a.eventIds]);
+    const alternativas = [...individuales, ...sumas];
+    const opciones = alternativas.flatMap((a) => a.truncada?.opciones ?? [a.eventIds]);
     const busquedasTruncadas = sumas.flatMap((s): BusquedaTruncada[] => (s.truncada ? [{ txnId: t.id, contraparte: s.contraparte, eventIds: [...s.truncada.participan] }] : []));
     const eventIds = [...new Set([...opciones.flat(), ...busquedasTruncadas.flatMap((b) => b.eventIds)])];
     eventIds.forEach((id) => enDisputa.add(id));
@@ -871,15 +850,17 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
       id: `rev-${t.id}`,
       motivo: sumas.some((s) => s.truncada)
         ? "Hay demasiadas facturas candidatas para asegurar que la opción sea única"
-        : individuales.length
-          ? "Empate entre una factura individual y una suma de facturas"
-          : sumas.length > 1
-            ? "Varias combinaciones de facturas suman el mismo monto"
-            : sumas[0].objecion
-              ? MOTIVO_OBJECION[sumas[0].objecion]
-              : sumas[0].identidad < IDENTIDAD.ABREVIADA
-                ? "El nombre en la descripción no basta para confirmar la suma"
-                : "Otro movimiento también puede pagar estas facturas",
+        : alternativas.every((a) => a.contradicciones.length)
+          ? motivoContradiccion(alternativas.flatMap((a) => a.contradicciones))
+          : individuales.length
+            ? "Empate entre una factura individual y una suma de facturas"
+            : sumas.length > 1
+              ? "Varias combinaciones de facturas suman el mismo monto"
+              : sumas[0].objecion
+                ? MOTIVO_OBJECION[sumas[0].objecion]
+                : sumas[0].identidad < IDENTIDAD.ABREVIADA
+                  ? "El nombre en la descripción no basta para confirmar la suma"
+                  : "Otro movimiento también puede pagar estas facturas",
       txnIds: [t.id],
       eventIds,
       opcionesPorTxn: { [t.id]: opciones },
@@ -923,7 +904,9 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
     if (o !== "sin-pista") return o;
     return g.pairs.some((q) => q !== p && q.txnId === p.txnId && [undefined, "sin-pista"].includes(objeciones.get(q))) ? undefined : o;
   };
-  const soloHumano = (g: AmbiguousGroup) => disputado(g) || g.pairs.every((p) => objecionFirme(g, p));
+  const contradicciones = new Map(pares.map((a) => [a.par!, a.contradicciones]));
+  const contradicho = (p: PairScore) => contradicciones.get(p)!.length > 0;
+  const soloHumano = (g: AmbiguousGroup) => disputado(g) || g.pairs.every((p) => contradicho(p) || objecionFirme(g, p));
   const outcomes = await mapLimit(groups, RESOLVER_CONCURRENCY, async (g) => {
     if (!resolver || soloHumano(g)) return { decisions: [] as ResolverDecision[] };
     try {
@@ -937,12 +920,14 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
     const conSuma = disputado(g);
     if (!soloHumano(g)) stats.grupos++;
     const { decisions, error } = outcomes[gi];
-    const allowed = new Set(g.pairs.map((p) => `${p.txnId}|${p.eventId}`));
-    for (const d of decisions.sort((a, b) => b.confidence - a.confidence)) {
-      if (d.confidence < RESOLVER_MIN_CONFIDENCE || !allowed.has(`${d.txnId}|${d.eventId}`)) continue;
-      if (usedTx.has(d.txnId) || usedEv.has(d.eventId)) continue;
-      const p = g.pairs.find((x) => x.txnId === d.txnId && x.eventId === d.eventId)!;
-      if (objecionFirme(g, p)) continue;
+    const parDe = (d: ResolverDecision) => g.pairs.find((x) => x.txnId === d.txnId && x.eventId === d.eventId)!;
+    const { aceptadas, rechazadas } = verificarDecisiones(g, decisions, {
+      disponible: (d) => !usedTx.has(d.txnId) && !usedEv.has(d.eventId),
+      objetado: (d) => !!objecionFirme(g, parDe(d)),
+    });
+    stats.rechazadasIa += rechazadas.length;
+    for (const d of aceptadas) {
+      const p = parDe(d);
       usedTx.add(d.txnId);
       usedEv.add(d.eventId);
       matches.push({ txnId: d.txnId, eventIds: [d.eventId], method: "llm", confidence: d.confidence, diferencia: p.diferencia, razones: [...p.razones, `IA: ${d.razon}`] });
@@ -967,20 +952,30 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
           : resolver
             ? error
               ? `Empate entre candidatos; el resolutor IA falló (${error})`
-              : "Empate entre candidatos; la IA no alcanzó la confianza mínima"
+              : rechazadas.some((r) => ["sin-evidencia", "contradiccion"].includes(r.motivo) && leftTx.some((t) => t.id === r.decision.txnId))
+                ? "Empate entre candidatos; la descripción no trae evidencia que distinga la propuesta de la IA"
+                : "Empate entre candidatos; la IA no alcanzó la confianza mínima"
             : "Empate entre candidatos con el mismo monto (IA no disponible)";
+      /** Todas las opciones del movimiento se contradicen, o la que propuso la IA y ninguna otra tiene respaldo. */
+      const contradiccionesDelTxn = (txnId: string): Contradiccion[] => {
+        const suyas = pendientes.filter((p) => p.txnId === txnId);
+        const cs = suyas.flatMap((p) => contradicciones.get(p)!);
+        const propuesta = rechazadas.some((r) => r.motivo === "contradiccion" && r.decision.txnId === txnId);
+        return suyas.every(contradicho) || (propuesta && !suyas.some((p) => contrastarPar(g, txnId, p.eventId)!.respaldado)) ? cs : [];
+      };
       // Con sumas desplazadas, cada movimiento va en su grupo: al confirmar uno se sabe qué recupera el otro.
       for (const txnsGrupo of desplazadas.length ? leftTx.map((t) => [t]) : [leftTx]) {
         const suyo = ({ txnId }: { txnId: string }) => txnsGrupo.some((t) => t.id === txnId);
         const pares = pendientes.filter(suyo);
-        const vigentes = decisions.filter((d) => pares.some((p) => p.txnId === d.txnId && p.eventId === d.eventId));
+        const enContra = txnsGrupo.flatMap((t) => contradiccionesDelTxn(t.id));
+        const vigentes = rechazadas.filter(({ decision: d }) => confianzaValida(d.confidence) && pares.some((p) => p.txnId === d.txnId && p.eventId === d.eventId));
         review.push({
           id: `rev-${txnsGrupo[0].id}`,
-          motivo,
+          motivo: enContra.length ? motivoContradiccion(enContra) : motivo,
           txnIds: txnsGrupo.map((t) => t.id),
           eventIds: leftEv.filter((e) => pares.some((p) => p.eventId === e.id)).map((e) => e.id),
           opcionesPorTxn: Object.fromEntries(txnsGrupo.map((t) => [t.id, pares.filter((p) => p.txnId === t.id).map((p) => [p.eventId])])),
-          ...camposOpcionales([], desplazadas.filter(suyo), vigentes.map((d) => ({ txnId: d.txnId, eventId: d.eventId, confianza: d.confidence, razon: d.razon }))),
+          ...camposOpcionales([], desplazadas.filter(suyo), vigentes.map(({ decision: d, motivo: rechazo }) => ({ txnId: d.txnId, eventId: d.eventId, confianza: d.confidence, razon: d.razon, ...(rechazo === "sin-evidencia" || rechazo === "contradiccion" ? { sinEvidencia: true as const } : {}) }))),
         });
       }
     }

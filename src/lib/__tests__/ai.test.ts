@@ -46,11 +46,11 @@ describe("Agentes sobre cualquier proveedor", () => {
     expect(p.calls[0].turns[0].parts[0]).toEqual({ type: "pdf", base64: "JVBERi0=" });
   });
 
-  it("el resolutor acota la confianza a [0, 1]", async () => {
-    const p = fakeProvider([{ decisiones: [{ txnId: "t1", eventId: "e1", confianza: 1.7, razon: "folio" }] }]);
-    const { resolver } = createResolver(p);
+  it("el resolutor descarta una confianza fuera de [0, 1] en vez de recortarla", async () => {
+    const decisiones = [1.7, 1.0001, -0.1, 1, 0].map((confianza, i) => ({ txnId: `t${i}`, eventId: `e${i}`, confianza, razon: "folio" }));
+    const { resolver } = createResolver(fakeProvider([{ decisiones }]));
     const d = await resolver({ events: [], txns: [], pairs: [] });
-    expect(d[0].confidence).toBe(1);
+    expect(d.map((x) => [x.txnId, x.confidence])).toEqual([["t3", 1], ["t4", 0]]);
   });
 });
 

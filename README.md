@@ -31,7 +31,7 @@ Design principle: **use the LLM only where it adds value, and verify everything 
 | CFDI parser | Reads stamped XML (CFDI 4.0 / 3.3, Pagos 2.0 complement) | No | Rejects unstamped or invalid XML, de-duplicates UUIDs |
 | Bank extractor | Turns PDF/text statements into transactions | Yes (structured output) | Zod schema; running-balance check row by row; one self-correction round with the exact failing rows |
 | Reconciler | Scores every (invoice, movement) pair by amount, date and counterparty name; mutual-best matching with a margin; subset-sum for one payment covering several invoices | No | Ties are never broken by rules |
-| Tie resolver | Reads invoice concepts and bank descriptions to break real ties | Yes (structured output) | Can only pick candidate pairs; each id used once; confidence ≥ 0.75 or it goes to human review; on API failure everything goes to review |
+| Tie resolver | Reads invoice concepts and bank descriptions to break real ties | Yes (structured output) | Can only pick candidate pairs; each id used once; confidence ≥ 0.75 **and** distinctive evidence in the source data (`evidencia.ts`), or it goes to human review; on API failure everything goes to review |
 | Auditor | Mexican tax rules (PUE/PPD, payment complements, cash > $2,000, UsoCFDI S01, wrong receiver RFC, unmatched income/expenses) | No | Every finding points to a specific CFDI or bank movement |
 
 The app works **without an API key**: CSV statements are read deterministically and ties go to the review queue. With a key, PDF statements and tie-breaking are enabled.
@@ -60,7 +60,7 @@ Swapping models is a configuration change, and `npm run eval` measures whichever
 | The model declines or is cut off | Clear error (Claude also retries on its server-side fallback model) | `ai/*.ts` |
 | Output is not valid JSON or does not match the schema | Discarded, never partially used | `ai/*.ts` |
 | Wrong model id for the key | Clear error naming `MYTRO_GEMINI_MODEL` | `ai/gemini.ts` |
-| The model invents an id or is unsure | Only candidate pairs and confidence ≥ 0.75 are accepted; the rest goes to review | `reconcile.ts` |
+| The model invents an id or is unsure | Only candidate pairs with confidence ≥ 0.75 are accepted, and only if the invoice number, concept or name in the bank description sets them apart from every rival; the rest goes to review | `evidencia.ts`, `reconcile.ts` |
 | The extractor misreads a row | The running-balance chain catches it; one self-correction round with the exact failing rows | `bank-csv.ts`, `llm.ts` |
 | Abuse of the public endpoint (it spends the server's key) | AI quota per IP and per day; a CSV degrades to rules only, a PDF gets a 429; PDFs capped at 30 pages | `limits.ts`, `route.ts` |
 | Many ties at once | Resolved in parallel (at most 4 at a time) and applied in a fixed order | `reconcile.ts` (`mapLimit`) |

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { addUsage, type LlmProvider, type Turn, type Usage } from "./ai";
 import { checkBalanceChain } from "./bank-csv";
 import { noDeadline, type Deadline } from "./deadline";
+import { confianzaValida } from "./evidencia";
 import { pick, type Idioma } from "./idioma";
 import type { BankExtraction, BankExtractor, BankInput } from "./pipeline";
 import type { AmbiguousGroup, Resolver, ResolverDecision } from "./reconcile";
@@ -142,7 +143,8 @@ export function createResolver(
       idioma,
     });
     usage = addUsage(usage, res.usage);
-    return res.data.decisiones.map((d) => ({ txnId: d.txnId, eventId: d.eventId, confidence: Math.max(0, Math.min(1, d.confianza)), razon: d.razon }));
+    // Una confianza fuera de [0, 1] no significa nada: se descarta la propuesta en vez de recortarla.
+    return res.data.decisiones.filter((d) => confianzaValida(d.confianza)).map((d) => ({ txnId: d.txnId, eventId: d.eventId, confidence: d.confianza, razon: d.razon }));
   };
   return { resolver, usage: () => usage };
 }

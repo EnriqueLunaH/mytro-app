@@ -65,6 +65,8 @@ export interface PaymentEvent {
   folio?: string;
   /** Serie del CFDI: el banco puede escribir "A100" para la serie A, folio 100. */
   serie?: string;
+  /** Folios de las facturas que paga un complemento. Ausente si no se conocen todas. */
+  foliosPagados?: { serie?: string; folio?: string }[];
   /** Descripción de lo facturado (ayuda a desempatar). */
   concepto: string;
 }
@@ -116,6 +118,8 @@ export interface SugerenciaIa {
   eventId: string;
   confianza: number;
   razon: string;
+  /** Tenía confianza suficiente, pero los datos la contradicen o no la distinguen de las demás opciones. */
+  sinEvidencia?: true;
 }
 
 export interface ReviewItem {

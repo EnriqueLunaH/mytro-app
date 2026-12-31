@@ -149,7 +149,7 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
       tr.note("Conciliador", "Usar memoria de alias", `${rec.stats.porAlias} conciliación(es) usaron un alias aprendido; ${memoria.alias.length} alias en memoria, ${conflictos} en conflicto`);
     }
     if (rec.stats.grupos) {
-      tr.note("Resolutor IA", "Desempatar candidatos", opts.resolver ? `${rec.stats.resueltosIa} decisión(es) aceptada(s) con confianza ≥ 75 %` : "IA no configurada: los empates se enviaron a revisión humana", opts.resolver ? "ok" : "omitido");
+      tr.note("Resolutor IA", "Desempatar candidatos", opts.resolver ? `${rec.stats.resueltosIa} decisión(es) aceptada(s) con confianza ≥ 75 % y evidencia en los datos, ${rec.stats.rechazadasIa} rechazada(s)` : "IA no configurada: los empates se enviaron a revisión humana", opts.resolver ? "ok" : "omitido");
       const u = opts.resolverUsage?.();
       if (u) tr.events[tr.events.length - 1].llm = u;
     }

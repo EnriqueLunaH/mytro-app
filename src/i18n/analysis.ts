@@ -104,6 +104,8 @@ const MOTIVOS: Record<string, string> = {
   "Otro movimiento también puede pagar estas facturas": "Another movement could also pay these invoices",
   "La descripción nombra a otra contraparte; confirma a quién corresponde el pago": "The description names another counterparty; confirm who this payment belongs to",
   "El nombre en la descripción no coincide con el de la factura; confirma quién hizo el pago": "The name in the description does not match the invoice; confirm who made the payment",
+  "La descripción cita un folio que no es el de la factura candidata; confirma a qué factura corresponde el pago": "The description cites an invoice number that is not the candidate invoice's; confirm which invoice this payment belongs to",
+  "La descripción indica un periodo distinto al de la factura candidata; confirma a qué factura corresponde el pago": "The description states a different period from the candidate invoice's; confirm which invoice this payment belongs to",
   "Solo coinciden el monto y la fecha; confirma quién hizo el pago": "Only the amount and the date match; confirm who made the payment",
   "El nombre en la descripción no basta para confirmar la suma": "The name in the description is not enough to confirm the sum",
   "Hay demasiadas facturas candidatas para asegurar que la opción sea única": "Too many candidate invoices to be sure that the option is the only one",
@@ -111,6 +113,7 @@ const MOTIVOS: Record<string, string> = {
   "El folio mencionado en la descripción ya se asignó a otro movimiento; confirma la combinación que queda o elige ninguna": "The invoice number in the description was already assigned to another movement; confirm the remaining combination or choose none",
   "La factura con mejor evidencia ya se asignó a otro movimiento; confirma la combinación que queda o elige ninguna": "The invoice with the best evidence was already assigned to another movement; confirm the remaining combination or choose none",
   "Empate entre candidatos; la IA no alcanzó la confianza mínima": "Tie between candidates; the AI did not reach the minimum confidence",
+  "Empate entre candidatos; la descripción no trae evidencia que distinga la propuesta de la IA": "Tie between candidates; the description has no evidence that sets the AI's proposal apart",
   "Empate entre candidatos con el mismo monto (IA no disponible)": "Tie between candidates with the same amount (AI unavailable)",
 };
 
@@ -236,6 +239,10 @@ const DETAIL_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
     (m) => `${m[1]} match(es) used a learned alias; ${m[2]} alias(es) in memory, ${m[3]} in conflict`,
   ],
   [/^(\d+) decisión\(es\) aceptada\(s\) con confianza ≥ 75 %$/, (m) => `${m[1]} decision(s) accepted with confidence ≥ 75%`],
+  [
+    /^(\d+) decisión\(es\) aceptada\(s\) con confianza ≥ 75 % y evidencia en los datos, (\d+) rechazada\(s\)$/,
+    (m) => `${m[1]} decision(s) accepted with confidence ≥ 75% and evidence in the data, ${m[2]} rejected`,
+  ],
   [/^IA no configurada: los empates se enviaron a revisión humana$/, () => "AI not configured: ties were sent to human review"],
   [/^(\d+) hallazgo\(s\), (\d+) de severidad alta$/, (m) => `${m[1]} finding(s), ${m[2]} high severity`],
   [

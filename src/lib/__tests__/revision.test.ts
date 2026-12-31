@@ -486,7 +486,7 @@ describe("004: cada movimiento y cada factura se confirman una sola vez", () => 
   });
 
   const FOLIO_ASIGNADO = "El folio mencionado en la descripción ya se asignó a otro movimiento; confirma la combinación que queda o elige ninguna";
-  type Factura = [folio: string, total: number];
+  type Factura = [folio: string, total: number, concepto?: string];
   type Abono = [key: string, monto: number, extra: string];
   const SOLO_FOLIO: Factura[] = [["A100", 400], ["A101", 600], ["A102", 1000]];
   const RELLENO = Array.from({ length: 12 }, (_, i): Factura => [`B${200 + i}`, 800 + i]);
@@ -495,7 +495,7 @@ describe("004: cada movimiento y cada factura se confirman una sola vez", () => 
   async function mesSolar(facturas: Factura[], abonos: Abono[], { invertir = false, resolver }: { invertir?: boolean; resolver?: Resolver } = {}) {
     const orden = <T,>(xs: T[]) => (invertir ? [...xs].reverse() : xs);
     const ds = assembleDataset({
-      invoices: orden(facturas).map(([folio, total]) => ({ key: folio, folio, fecha: FECHA, direccion: "ingreso", contraparte: SOLAR, concepto: "Servicio", total, metodoPago: "PUE", formaPago: "03" })),
+      invoices: orden(facturas).map(([folio, total, concepto = "Servicio"]) => ({ key: folio, folio, fecha: FECHA, direccion: "ingreso", contraparte: SOLAR, concepto, total, metodoPago: "PUE", formaPago: "03" })),
       pagos: [],
       txns: orden(abonos).map(([key, monto, extra]) => ({ key, fecha: FECHA, descripcion: `SPEI RECIBIDO GRUPO SOLAR${extra}`, tipo: "abono", monto })),
       truth: { matches: {}, findings: [] },
@@ -569,15 +569,17 @@ describe("004: cada movimiento y cada factura se confirman una sola vez", () => 
         expect(dos.review).toEqual([]);
       });
 
+      // Ambos citan A102, pero solo uno trae el concepto de esa factura.
       it("la recupera también si la IA asigna la factura citada por ambos", async () => {
+        const facturas: Factura[] = [["A100", 400], ["A101", 600], ["A102", 1000, "Licencias"], ...relleno];
         for (const invertir of [false, true]) {
           let consultas = 0;
           const resolver: Resolver = async (g) => {
             consultas++;
-            const p = g.pairs.find((x) => g.txns.find((tx) => tx.id === x.txnId)!.descripcion.endsWith("URGENTE"))!;
+            const p = g.pairs.find((x) => g.txns.find((tx) => tx.id === x.txnId)!.descripcion.endsWith("LICENCIAS"))!;
             return [{ txnId: p.txnId, eventId: p.eventId, confidence: 1, razon: "x" }];
           };
-          const { result, t, ids, sinPago } = await mesSolar([...SOLO_FOLIO, ...relleno], [["T1", 1000, " FACT A102"], ["T2", 1000, " FACT A102 URGENTE"]], { invertir, resolver });
+          const { result, t, ids, sinPago } = await mesSolar(facturas, [["T1", 1000, " FACT A102"], ["T2", 1000, " FACT A102 LICENCIAS"]], { invertir, resolver });
           integro(result);
           expect(consultas).toBe(1);
           expect(result.matches.map((m) => [m.txnId, m.eventIds, m.method])).toEqual([[t.T2, ids("A102"), "llm"]]);
@@ -586,6 +588,27 @@ describe("004: cada movimiento y cada factura se confirman una sola vez", () => 
           expect(result.review[0].sugerencia).toBeUndefined();
           expect(sinPago()).toEqual(serieB);
         }
+      });
+
+      it("«URGENTE» no decide cuál de los dos paga la factura citada, y la suma se recupera al confirmar", async () => {
+        for (const invertir of [false, true])
+          for (const elegido of ["T1", "T2"] as const) {
+            const resolver: Resolver = async (g) => g.pairs.filter((p) => g.txns.find((x) => x.id === p.txnId)!.descripcion.endsWith("URGENTE") === (elegido === "T2")).map((p) => ({ txnId: p.txnId, eventId: p.eventId, confidence: 1, razon: "URGENTE" }));
+            const { result, t, ids } = await mesSolar([...SOLO_FOLIO, ...relleno], [["T1", 1000, " FACT A102"], ["T2", 1000, " FACT A102 URGENTE"]], { invertir, resolver });
+            integro(result);
+            expect(result.matches).toEqual([]);
+            expect(result.review.flatMap((r) => r.txnIds).sort()).toEqual([t.T1, t.T2].sort());
+            for (const r of result.review) expect(r.opcionesPorTxn).toEqual({ [r.txnIds[0]]: [ids("A102")] });
+            expect(result.review.flatMap((r) => r.sugerencias ?? [])).toMatchObject([{ txnId: t[elegido], sinEvidencia: true }]);
+
+            const otro = elegido === "T1" ? "T2" : "T1";
+            const uno = confirmar(result, grupoDe(result, t[elegido]).id, [{ txnId: t[elegido], eventIds: ids("A102") }]);
+            integro(uno);
+            expect(grupoDe(uno, t[otro]).motivo).toBe(FOLIO_ASIGNADO);
+            const dos = confirmar(uno, grupoDe(uno, t[otro]).id, [{ txnId: t[otro], eventIds: ids("A100", "A101") }]);
+            integro(dos);
+            expect(dos.resumen).toMatchObject({ conciliados: 2, porRevisar: 0 });
+          }
       });
 
       it("si ambos citan el folio, la persona puede dar a uno la factura y al otro la suma", async () => {
@@ -625,8 +648,9 @@ describe("004: cada movimiento y cada factura se confirman una sola vez", () => 
   });
 
   describe("A8: sugerencias vigentes de la IA", () => {
-    const FACTURAS: Factura[] = [["A101", 1000], ["A102", 1020]];
-    const ABONOS: Abono[] = [["T1", 1003, ""], ["T2", 1010, ""], ["T3", 1017, ""]];
+    // Solo T2 → A101 tiene evidencia: comparten el concepto.
+    const FACTURAS: Factura[] = [["A101", 1000, "Licencias"], ["A102", 1020]];
+    const ABONOS: Abono[] = [["T1", 1003, ""], ["T2", 1010, " LICENCIAS"], ["T3", 1017, ""]];
     /** Propone pares por importe del abono y folio, con la confianza dada. */
     const propone = (...pares: [monto: number, folio: string, confidence: number][]): Resolver => async (g) =>
       pares.map(([monto, folio, confidence]) => ({ txnId: g.txns.find((x) => x.monto === monto)!.id, eventId: g.events.find((e) => e.folio === folio)?.id ?? "inventado", confidence, razon: `razón · ${folio}` }));

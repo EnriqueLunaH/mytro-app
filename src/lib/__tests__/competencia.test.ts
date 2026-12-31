@@ -517,8 +517,12 @@ describe("003-A: identidad antes de conciliar pares y sumas", () => {
   });
 
   describe("complemento R2: referencias y folios", () => {
-    it.each(["REF 100", "REFERENCIA 100", "100", "SUCURSAL 100", "FACT A999 REF 100", "PAGO FACTURAS REF 100"])("«%s» no acredita el folio A100", async (texto) => {
+    it.each(["REF 100", "REFERENCIA 100", "100", "SUCURSAL 100", "PAGO FACTURAS REF 100"])("«%s» no acredita el folio A100", async (texto) => {
       expect(await correrMes([["A100", SOLAR, 1000]], `SPEI RECIBIDO ${texto}`)).toMatchObject({ conciliadas: [], opciones: ["A100"], motivos: [SOLO_MONTO] });
+    });
+
+    it("«FACT A999 REF 100» tampoco, y además cita otro folio", async () => {
+      expect(await correrMes([["A100", SOLAR, 1000]], "SPEI RECIBIDO FACT A999 REF 100")).toMatchObject({ conciliadas: [], opciones: ["A100"], motivos: [expect.stringContaining("cita un folio que no es")] });
     });
 
     it.each(["FACT 100", "FACT A100", "FACTA100", "FACT100", "FAC-A100", "FAC 100", "FOLIO 100", "FACTURA NO 100", "FACTURAS 099 Y 100", "A100"])("«%s» sí lo acredita", async (texto) => {
@@ -671,9 +675,9 @@ describe("003-B: todas las facturas que participan en una suma", () => {
   });
 
   it("tras una decisión de la IA, la revisión no retiene facturas sin alternativa", async () => {
-    // t1 puede pagar e1 o e2; t2, e2 o e3 (por la diferencia de importe). La IA asigna e2 a t2.
-    const events = [factura("e1", 1000), factura("e2", 1010), factura("e3", 1020)];
-    const txns = [abono("t1", 1003), abono("t2", 1016)];
+    // t1 puede pagar e1 o e2; t2, e2 o e3 (por la diferencia de importe). La IA asigna e2 a t2 por el concepto.
+    const events = [factura("e1", 1000), factura("e2", 1010, { concepto: "Licencias" }), factura("e3", 1020)];
+    const txns = [abono("t1", 1003), abono("t2", 1016, "SPEI RECIBIDO CONSULTORIA HALCON LICENCIAS")];
     const { matches, review } = await reconcile(events, txns, async () => [{ txnId: "t2", eventId: "e2", confidence: 1, razon: "x" }]);
     expect(matches.map((m) => [m.txnId, m.eventIds])).toEqual([["t2", ["e2"]]]);
     for (const item of review) expect([...item.eventIds].sort()).toEqual([...new Set(Object.values(item.opcionesPorTxn!).flat(2))].sort());
