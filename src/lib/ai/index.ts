@@ -5,6 +5,7 @@
 // Respaldo: con GROQ_API_KEY (o MYTRO_FALLBACK_BASE_URL para Ollama u otra API compatible con
 // OpenAI), si el principal falla la petición va a Qwen. MYTRO_FALLBACK=0 lo desactiva.
 
+import { perfilConfigurado } from "./azure";
 import { createClaudeProvider } from "./claude";
 import { createCompatProvider, esGroq, GROQ_BASE_URL, type CompatOptions } from "./compat";
 import { withFallback } from "./fallback";
@@ -34,7 +35,7 @@ export function compatConfig(): ConfigCompat | null {
   if (!baseURL) return null;
   // La clave de Groq solo se manda a Groq, no a un servidor local.
   const apiKey = process.env.MYTRO_FALLBACK_API_KEY || (esGroq(baseURL) ? groqKey() : undefined);
-  return { explicito: !!explicita, baseURL, apiKey, model: process.env.MYTRO_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL };
+  return { explicito: !!explicita, baseURL, apiKey, model: process.env.MYTRO_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL, perfil: perfilConfigurado().perfil };
 }
 
 let cached: { key: string; provider: LlmProvider | null } | null = null;

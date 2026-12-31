@@ -4,6 +4,7 @@
 // en el prompt y la garantía, como en los demás adaptadores, es la validación con Zod.
 
 import { pick, type Idioma } from "../idioma";
+import { ajustesChat, esAzure, type PerfilAzure } from "./azure";
 import { ensureTime, errorSeguro, LlmError, toJsonSchema, type LlmProvider, type StructuredRequest, type StructuredResponse, type Turn } from "./types";
 
 export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
@@ -15,6 +16,12 @@ export interface CompatOptions {
   apiKey?: string;
   /** Tope de tokens de salida que acepta el modelo; se recorta lo que pidan los agentes. */
   maxOutputTokens?: number;
+  /** Qué acepta el modelo de un despliegue de Azure con nombre propio. No se aplica a otros destinos. */
+  perfil?: PerfilAzure;
+  /** Un solo intento: ni 429 ni 5xx se repiten. */
+  sinReintentos?: true;
+  /** Sustituye a la red (prueba de Azure). */
+  fetch?: (url: string | URL | Request, init?: RequestInit) => Promise<Response>;
 }
 
 const leerUrl = (baseURL: string) => (URL.canParse(baseURL) ? new URL(baseURL) : null);
@@ -34,6 +41,8 @@ export function destinoValido(baseURL: string): boolean {
 /** Nombre legible del servicio para los mensajes de error. */
 export function serviceLabel(baseURL: string): string {
   if (esGroq(baseURL)) return "Groq";
+  // Su host lleva el nombre del recurso, que es privado.
+  if (esAzure(baseURL)) return "Azure";
   const url = leerUrl(baseURL);
   if (url?.port === "11434") return "Ollama";
   return url?.host || "la API compatible";
@@ -105,6 +114,7 @@ export function createCompatProvider(opts: CompatOptions): LlmProvider {
   const label = serviceLabel(baseURL);
   const isGroq = label === "Groq";
   const maxOutput = opts.maxOutputTokens ?? 32_768;
+  const { tope = "max_tokens", sinTemperatura } = ajustesChat({ baseURL, model, perfil: opts.perfil });
 
   return {
     name: "compat",
@@ -122,17 +132,19 @@ export function createCompatProvider(opts: CompatOptions): LlmProvider {
         const timeout = ensureTime(req.deadline, idioma);
         let res: Response;
         try {
-          res = await fetch(`${baseURL}/chat/completions`, {
+          res = await (opts.fetch ?? fetch)(`${baseURL}/chat/completions`, {
             method: "POST",
             headers: { "content-type": "application/json", ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },
             body: JSON.stringify({
               model,
               messages,
               response_format: { type: "json_object" },
-              max_tokens: Math.min(req.maxTokens, maxOutput),
-              temperature: 0,
+              [tope]: Math.min(req.maxTokens, maxOutput),
+              ...(sinTemperatura ? {} : { temperature: 0 }),
               ...reasoning,
             }),
+            // La clave y los datos no salen del recurso configurado.
+            ...(esAzure(baseURL) ? { redirect: "error" as const } : {}),
             signal: AbortSignal.any([req.deadline.signal, AbortSignal.timeout(timeout)]),
           });
         } catch (e) {
@@ -149,7 +161,7 @@ export function createCompatProvider(opts: CompatOptions): LlmProvider {
           }
           const retryable = res.status === 429 || res.status >= 500;
           const wait = Math.min(Number(res.headers.get("retry-after")) * 1000 || 1_000, RETRY_CAP_MS);
-          if (retryable && intento < 2 && req.deadline.remaining() > wait + 5_000) {
+          if (retryable && !opts.sinReintentos && intento < 2 && req.deadline.remaining() > wait + 5_000) {
             await sleep(wait, req.deadline.signal);
             continue;
           }

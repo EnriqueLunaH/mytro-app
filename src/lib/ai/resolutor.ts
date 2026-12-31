@@ -28,8 +28,8 @@ export function transporteStrands(provider: LlmProvider): TransporteResuelto {
   if (!config) return { ok: false, razon: "proveedor-incompatible" };
   if (!config.explicito) return { ok: false, razon: "destino-no-explicito" };
   if (!destinoValido(config.baseURL)) return { ok: false, razon: "destino-invalido" };
-  const { baseURL, apiKey, maxOutputTokens } = config;
-  return { ok: true, modelo: provider.model, transporte: { baseURL, apiKey, maxOutputTokens } };
+  const { baseURL, apiKey, maxOutputTokens, perfil } = config;
+  return { ok: true, modelo: provider.model, transporte: { baseURL, apiKey, maxOutputTokens, perfil } };
 }
 
 /** Motor solicitado y si se puede ejecutar. `impedimento`: algo propio de la petición que apaga la IA. */

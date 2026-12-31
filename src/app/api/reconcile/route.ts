@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { perfilConfigurado } from "@/lib/ai/azure";
 import { createStrandsDiferido, elegirMotor, motorSolicitado, transporteStrands, type RazonTransporte } from "@/lib/ai/resolutor";
 import { claveContexto, contextoCarga, contextoMuestra, type ContextoMemoria } from "@/lib/contexto-memoria";
 import { createDeadline } from "@/lib/deadline";
@@ -90,6 +91,8 @@ function aiOptions(req: Request, kind: BankInput["kind"], wantAi: boolean, notes
   const provider = getProvider();
   if (!motorSolicitado().reconocido)
     avisarConfiguracion(notes, idioma, "MYTRO_RESOLVER tiene un valor desconocido; se usa el resolutor clásico.", "MYTRO_RESOLVER has an unknown value; the classic resolver is used.");
+  if (!perfilConfigurado().reconocido)
+    avisarConfiguracion(notes, idioma, "MYTRO_FALLBACK_PERFIL tiene un valor desconocido; no se aplica.", "MYTRO_FALLBACK_PERFIL has an unknown value; it is not applied.");
   const base = { notes, idioma, memoria };
   if (!wantAi || !provider) return { ...base, llmModel: null, motor: elegirMotor(provider, wantAi ? undefined : "ia-omitida") };
   const quota = checkAiQuota(clientIp(req));

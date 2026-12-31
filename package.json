@@ -19,7 +19,8 @@
     "eval:robustez": "tsx scripts/eval-robustez-memoria.ts",
     "eval:robustez:check": "tsx scripts/eval-robustez-memoria.ts --check",
     "eval:mitigacion": "tsx scripts/eval-mitigacion-memoria.ts",
-    "eval:mitigacion:check": "tsx scripts/eval-mitigacion-memoria.ts --check"
+    "eval:mitigacion:check": "tsx scripts/eval-mitigacion-memoria.ts --check",
+    "prueba:azure": "tsx scripts/probar-azure.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

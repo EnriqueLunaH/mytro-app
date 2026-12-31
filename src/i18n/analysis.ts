@@ -283,6 +283,7 @@ const DETAIL_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^(.+): los empates se enviaron a revisión humana$/, (m) => `${NOT_RUN[m[1]] ?? m[1]}: ties were sent to human review`],
   [/^No hubo empates por investigar(?:; (\d+) solo los puede decidir una persona)?$/, (m) => `There were no ties to investigate${m[1] ? `; ${m[1]} can only be decided by a person` : ""}`],
   [/^MYTRO_RESOLVER tiene un valor desconocido; se usa el resolutor clásico\.$/, () => "MYTRO_RESOLVER has an unknown value; the classic resolver is used."],
+  [/^MYTRO_FALLBACK_PERFIL tiene un valor desconocido; no se aplica\.$/, () => "MYTRO_FALLBACK_PERFIL has an unknown value; it is not applied."],
   [
     /^Se pidió el agente de Strands, pero (.+)\. No se cambió de proveedor ni de resolutor: los empates van a revisión humana\.$/,
     (m) => `The Strands agent was requested, but ${TRANSPORT[m[1]] ?? m[1]}. Neither the provider nor the resolver was switched: ties go to human review.`,

@@ -17,6 +17,7 @@ import { pick, type Idioma } from "../idioma";
 import { MEMORIA_VACIA, type MemoriaAlias } from "../memoria";
 import type { AmbiguousGroup, Resolver, ResolverDecision } from "../reconcile";
 import type { MotivoFallo } from "../types";
+import { ajustesChat } from "./azure";
 import { compatError, serviceLabel, type CompatOptions } from "./compat";
 import { crearHerramientas, crearSaneador, type CatalogoHerramientas } from "./herramientas";
 import { addUsage, ensureTime, LlmError, toJsonSchema, type Usage } from "./types";
@@ -31,7 +32,7 @@ export const MAX_CONSULTAS = 6;
 export const MAX_TOKENS_SALIDA = 1024;
 
 /** API compatible con OpenAI, siempre con destino explícito. El modelo se indica aparte. */
-export type TransporteStrands = Omit<CompatOptions, "model">;
+export type TransporteStrands = Omit<CompatOptions, "model" | "sinReintentos">;
 
 export type OpcionesStrands = {
   deadline?: Deadline;
@@ -186,13 +187,16 @@ function crearTraductor(grupo: AmbiguousGroup) {
 // Modelo y transporte
 // ---------------------------------------------------------------------------
 
-function crearModelo(modelo: string, { baseURL, apiKey, maxOutputTokens }: TransporteStrands): Model<BaseModelConfig> {
+function crearModelo(modelo: string, { baseURL, apiKey, maxOutputTokens, perfil, fetch: enviar }: TransporteStrands): Model<BaseModelConfig> {
   const maxTokens = Math.min(MAX_TOKENS_SALIDA, maxOutputTokens ?? MAX_TOKENS_SALIDA);
+  // El agente siempre envía herramientas, también en el turno de la salida estructurada.
+  const { esfuerzoConHerramientas } = ajustesChat({ baseURL, model: modelo, perfil });
   return new OpenAIModel({
     api: "chat", // el SDK usa la API Responses por defecto
     modelId: modelo,
     // El SDK envía `max_completion_tokens`; Ollama solo documenta `max_tokens`.
     ...(serviceLabel(baseURL) === "Ollama" ? { params: { max_tokens: maxTokens } } : { maxTokens }),
+    ...(esfuerzoConHerramientas ? { params: { reasoning_effort: esfuerzoConHerramientas } } : {}),
     // El cliente exige una clave. Si no hay, no se envía ninguna (ver `fetch`).
     apiKey: apiKey || "sin-clave",
     clientConfig: {
@@ -205,7 +209,7 @@ function crearModelo(modelo: string, { baseURL, apiKey, maxOutputTokens }: Trans
       webhookSecret: null,
       // Cabeceras propias: el cliente agrega las de OPENAI_CUSTOM_HEADERS. Sin redirecciones a otro destino.
       fetch: (url, init) =>
-        fetch(url, {
+        (enviar ?? fetch)(url, {
           ...init,
           redirect: "error",
           headers: { "content-type": "application/json", accept: "text/event-stream", ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },

@@ -196,6 +196,19 @@ MYTRO_FALLBACK_API_KEY=...
 
 If something is missing, ties go to human review and the trace says why: Mytro does not switch provider or engine on its own. Both engines go through the same verifier and report the same counters per tie (proposals, rejections, abstentions, failures, calls, tokens and time). So far the Strands engine has only been tested against a simulated model.
 
+**Azure deployments.** Point `MYTRO_FALLBACK_BASE_URL` to `https://<resource>.services.ai.azure.com/openai/v1` (or `<resource>.openai.azure.com`) and set `MYTRO_FALLBACK_MODEL` to the deployment name. What a model accepts depends on its profile ([`ai/azure.ts`](src/lib/ai/azure.ts)): GPT-5 Nano and GPT-6 Luna get `max_completion_tokens` and no `temperature`, and Luna also gets `reasoning_effort: "none"` with tools. The profile is inferred only when the deployment has the exact catalog name; for a custom name set `MYTRO_FALLBACK_PERFIL=nano|luna|deepseek` on the server.
+
+`npm run prueba:azure` checks whether one deployment completes the whole exchange on a single synthetic tie, and says whether a failure is a configuration problem, an incompatibility between the deployment and the request, a rejection without an identified cause, an abstention or a wrong decision. From an Azure error it only shows recognized codes, types and parameter paths, plus the request id:
+
+| Command | What it does |
+|---|---|
+| `npm run prueba:azure` | Simulated run, no network or keys |
+| `npm run prueba:azure -- --check` | Simulates every diagnosis for one profile (`--perfil=nano\|luna\|deepseek`, `--motor=strands\|clasico`) |
+| `npm run prueba:azure -- --diagnostico` | Prints the technical structure of the requests (parameters, roles, tool schemas) without their content, the host or keys. No network |
+| `npm run prueba:azure -- --real --perfil=nano` | **Paid.** At most 3 requests (1 with `--motor=clasico`) of up to 1,024 output tokens. Reads `AZURE_AI_ENDPOINT`, `AZURE_AI_API_KEY` and `MODEL_GPT_NANO`, `MODEL_GPT_LUNA` or `MODEL_DEEPSEEK` from the environment or `.env.local` |
+
+Exit code: 0 correct decision accepted, 2 invalid configuration (nothing was sent), 1 anything else.
+
 Stack: Next.js 15, TypeScript, Tailwind, Google Gen AI SDK (Gemini), Anthropic TypeScript SDK (Claude), plain `fetch` for OpenAI-compatible APIs (Groq, Ollama), Strands Agents SDK (optional tie resolver), Zod, fast-xml-parser, Vitest.
 
 ## Scope
