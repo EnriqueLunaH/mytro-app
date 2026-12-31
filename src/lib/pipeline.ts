@@ -7,7 +7,8 @@ import { pick, type Idioma } from "./idioma";
 import { enConflicto, type MemoriaAlias } from "./memoria";
 import { buildContrapartes, buildPaymentEvents, reconcile, type Resolver } from "./reconcile";
 import { calcularResumen } from "./resumen";
-import type { AgentName, BankTxn, Cfdi, ReconciliationResult, TraceEvent } from "./types";
+import { etapaResolutor } from "./traza-resolutor";
+import type { AgentName, BankTxn, Cfdi, EstadisticasResolutor, ReconciliationResult, SeleccionMotor, TraceEvent } from "./types";
 
 export interface BankInput {
   name: string;
@@ -36,6 +37,12 @@ export interface PipelineOptions {
   memoria?: MemoriaAlias;
   /** Tokens que gastó el resolutor (para la traza). */
   resolverUsage?: () => TraceEvent["llm"];
+  /** Lo que observó el resolutor en cada grupo, en el orden en que se le pidieron. */
+  resolverStats?: () => EstadisticasResolutor[];
+  /** Qué motor se pidió y si `resolver` lo es. Con ella la traza explica también por qué no se ejecutó. */
+  motor?: SeleccionMotor;
+  /** Reloj monotónico en milisegundos con el que se miden las etapas. */
+  reloj?: () => number;
   /** Para mostrar en la UI qué modelo se usó (o null si no hay IA). */
   llmModel?: string | null;
   /** Avisos del orquestador (límites de uso, archivos omitidos) que van al inicio de la traza. */
@@ -44,14 +51,16 @@ export interface PipelineOptions {
 
 class Tracer {
   events: TraceEvent[] = [];
-  async run<T>(agent: AgentName, step: string, fn: () => Promise<{ value: T; detail: string; status?: TraceEvent["status"]; llm?: TraceEvent["llm"] }>): Promise<T> {
-    const t0 = performance.now();
+  constructor(private readonly reloj: () => number) {}
+  /** `msAparte`: tiempo que se atribuye a otra etapa, para que la suma de la traza no lo cuente dos veces. */
+  async run<T>(agent: AgentName, step: string, fn: () => Promise<{ value: T; detail: string; status?: TraceEvent["status"]; llm?: TraceEvent["llm"]; msAparte?: number }>): Promise<T> {
+    const t0 = this.reloj();
     try {
       const r = await fn();
-      this.events.push({ agent, step, detail: r.detail, status: r.status ?? "ok", ms: Math.round(performance.now() - t0), llm: r.llm });
+      this.events.push({ agent, step, detail: r.detail, status: r.status ?? "ok", ms: Math.max(0, Math.round(this.reloj() - t0 - (r.msAparte ?? 0))), llm: r.llm });
       return r.value;
     } catch (e) {
-      this.events.push({ agent, step, detail: (e as Error).message, status: "error", ms: Math.round(performance.now() - t0) });
+      this.events.push({ agent, step, detail: (e as Error).message, status: "error", ms: Math.round(this.reloj() - t0) });
       throw e;
     }
   }
@@ -70,7 +79,8 @@ export class PipelineError extends Error {
 }
 
 export async function runPipeline(cfdiFiles: { name: string; content: string }[], bank: BankInput, opts: PipelineOptions = {}): Promise<ReconciliationResult> {
-  const tr = new Tracer();
+  const reloj = opts.reloj ?? (() => performance.now());
+  const tr = new Tracer(reloj);
   const idioma = opts.idioma ?? "es";
   for (const n of opts.notes ?? []) tr.note("Orquestador", n.step, n.detail, n.status ?? "aviso");
   try {
@@ -137,9 +147,10 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
     tr.note("Conciliador", "Construir pagos esperados", `${events.length} pagos esperados en el banco (${events.filter((e) => e.kind === "PUE").length} PUE, ${events.filter((e) => e.kind === "PAGO").length} de complementos, ${events.filter((e) => e.kind === "PPD").length} PPD sin complemento)`);
 
     const rec = await tr.run("Conciliador", "Emparejar facturas ↔ movimientos", async () => {
-      const r = await reconcile(events, txns, opts.resolver, opts.memoria, buildContrapartes(cfdis, rfc));
+      const r = await reconcile(events, txns, opts.resolver, opts.memoria, buildContrapartes(cfdis, rfc), { resolverStats: opts.resolverStats, reloj });
       return {
         value: r,
+        msAparte: r.resolucionMs,
         detail: `${r.stats.exactos} por reglas, ${r.stats.sumas} por suma de facturas, ${r.stats.grupos} grupo(s) empatado(s) → ${r.stats.resueltosIa} resuelto(s) por IA, ${r.stats.aRevision} a revisión humana`,
       };
     });
@@ -148,11 +159,7 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
       const conflictos = memoria.alias.filter((alias) => enConflicto(memoria, alias)).length;
       tr.note("Conciliador", "Usar memoria de alias", `${rec.stats.porAlias} conciliación(es) usaron un alias aprendido; ${memoria.alias.length} alias en memoria, ${conflictos} en conflicto`);
     }
-    if (rec.stats.grupos) {
-      tr.note("Resolutor IA", "Desempatar candidatos", opts.resolver ? `${rec.stats.resueltosIa} decisión(es) aceptada(s) con confianza ≥ 75 % y evidencia en los datos, ${rec.stats.rechazadasIa} rechazada(s)` : "IA no configurada: los empates se enviaron a revisión humana", opts.resolver ? "ok" : "omitido");
-      const u = opts.resolverUsage?.();
-      if (u) tr.events[tr.events.length - 1].llm = u;
-    }
+    if (rec.stats.grupos || opts.motor) tr.events.push(etapaResolutor(rec, { motor: opts.motor, usage: opts.resolverUsage?.(), conStats: !!opts.resolverStats, modelo: opts.llmModel }));
 
     // 4. Auditor
     const findings = await tr.run("Auditor", "Aplicar reglas fiscales", async () => {

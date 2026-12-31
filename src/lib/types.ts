@@ -1,5 +1,7 @@
 // Tipos compartidos por todos los agentes del pipeline.
 
+import type { MotivoRechazo } from "./evidencia";
+
 /** Dirección del dinero desde el punto de vista del contribuyente. */
 export type Direccion = "ingreso" | "egreso";
 
@@ -174,6 +176,108 @@ export type AgentName =
   | "Revisión humana"
   | "Auditor";
 
+// ---------------------------------------------------------------------------
+// Resolutor de empates: qué motor intervino y qué pasó en cada grupo
+// ---------------------------------------------------------------------------
+
+export type MotorResolutor = "clasico" | "strands";
+
+/** Por qué un resolutor no pudo terminar un grupo. */
+export type MotivoFallo = "plazo" | "cancelacion" | "limite-llamadas" | "limite-herramientas" | "proveedor" | "esquema" | "interno";
+
+/** Por qué no se ejecutó el motor solicitado. */
+export type RazonSinMotor =
+  | "ia-omitida"
+  | "ia-desactivada"
+  | "sin-proveedor"
+  | "cuota"
+  | "proveedor-incompatible"
+  | "destino-no-explicito"
+  | "destino-invalido"
+  | "inicializacion"
+  | "sin-empates";
+
+/** Lo que eligió el servidor antes de saber si hay empates. `disponible` es null si no se puede ejecutar. */
+export interface SeleccionMotor {
+  solicitado: MotorResolutor;
+  disponible: MotorResolutor | null;
+  razon?: RazonSinMotor;
+}
+
+/**
+ * `parcial`: se conoce una parte. `desconocido`: hubo consultas y ninguna informó su consumo. Cero tokens informados
+ * es `completo`.
+ */
+export type EstadoConsumo = "sin-llamadas" | "completo" | "parcial" | "desconocido";
+
+/** Lo que un resolutor observó en un grupo. Un campo ausente es un dato que ese resolutor no conoce. */
+export interface EstadisticasResolutor {
+  llamadas?: number;
+  /** Consultas por nombre de herramienta. */
+  herramientas?: Record<string, number>;
+  consultasRechazadas?: number;
+  propuestas: { emitidas: number; sinPar?: number; sinContraste?: number; confianzaInvalida?: number; entregadas: number };
+  duracionMs?: number;
+  /** `null` si ninguna llamada informó su consumo. */
+  tokens: { entrada: number; salida: number } | null;
+  /** Si no es 0, `tokens` es solo una parte. */
+  llamadasSinConsumo?: number;
+  /** Modelo que contestó. */
+  modelo?: string;
+  /** Contestó el modelo de respaldo porque el principal falló. */
+  respaldo?: true;
+}
+
+/**
+ * `no-elegible`: solo lo puede decidir una persona. `sin-ia`: era investigable, pero no había resolutor. `completada`:
+ * propuso algo, aunque nada se aceptara. `abstencion`: respondió sin proponer. Los demás son fallos.
+ */
+export type EstadoInvestigacion = "no-elegible" | "sin-ia" | "completada" | "abstencion" | MotivoFallo;
+
+/** Lo que pasó con un empate. Solo contadores e identificadores internos: esto llega al navegador. */
+export interface InvestigacionGrupo {
+  /** "E1", "E2"… en el orden de los empates de entrada. */
+  grupo: string;
+  txnIds: string[];
+  estado: EstadoInvestigacion;
+  /** Ausente si no se consultó al resolutor. `emitidas = suma de descartadas + entregadas`; `entregadas = aceptadas + suma de rechazadas`. */
+  propuestas?: {
+    /** Ausentes si el resolutor no informa lo que filtró. */
+    emitidas?: number;
+    descartadas?: { sinPar: number; sinContraste: number; confianzaInvalida: number };
+    /** Llegaron al verificador del motor. */
+    entregadas: number;
+    aceptadas: number;
+    rechazadas: Partial<Record<MotivoRechazo, number>>;
+  };
+  duracionMs?: number;
+  llamadas?: number;
+  herramientas?: Record<string, number>;
+  consultasRechazadas?: number;
+  tokens?: { entrada: number; salida: number };
+  consumo?: EstadoConsumo;
+  modelo?: string;
+  respaldo?: true;
+}
+
+/** Resultado de la etapa de desempate de un reporte. */
+export interface TrazaResolutor {
+  /** Ausente si quien ejecutó el pipeline no indicó qué motor usaba. `efectivo` es null si no se ejecutó ninguno. */
+  motor?: SeleccionMotor & { efectivo: MotorResolutor | null };
+  modelo?: string;
+  /** `investigados`: los que llegaron a consultarse. */
+  empates: { investigables: number; investigados: number; soloPersona: number };
+  abstenciones: number;
+  fallos: number;
+  propuestas: { emitidas?: number; descartadas: number; entregadas: number; aceptadas: number; rechazadas: number };
+  /** Ausentes si algún grupo no las informa. */
+  llamadas?: number;
+  herramientas?: Record<string, number>;
+  /** Qué tan completo es `llm`. Los tokens de `grupos` son su desglose: no se suman a él. */
+  consumo?: EstadoConsumo;
+  grupos: InvestigacionGrupo[];
+}
+
 export interface TraceEvent {
   agent: AgentName;
   step: string;
@@ -182,6 +286,10 @@ export interface TraceEvent {
   status: "ok" | "aviso" | "error" | "omitido";
   /** `fallback`: respondió el modelo de respaldo porque el principal falló. */
   llm?: { model: string; inputTokens: number; outputTokens: number; fallback?: boolean };
+  /** `llm` no es el total: hubo una llamada cuyo consumo se desconoce. */
+  consumoParcial?: true;
+  /** Solo en la etapa de desempate. Las trazas anteriores no lo traen. */
+  resolutor?: TrazaResolutor;
 }
 
 export interface ReconciliationResult {

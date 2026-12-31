@@ -19,6 +19,7 @@ import {
   translateTraceDetail,
 } from "@/i18n/analysis";
 import { useI18n } from "@/i18n/language";
+import { describirGrupos, resumirResolutor } from "@/i18n/resolutor";
 import type { Lang, MessageKey } from "@/i18n/messages";
 import { MemoryPanel } from "./MemoryPanel";
 import { ReviewQueue } from "./ReviewQueue";
@@ -733,39 +734,67 @@ function Results({ solicitud, sesion, result, evalReport, confirmacion, onConfir
 
 function Trace({ trace }: { trace: TraceEvent[] }) {
   const { t, lang } = useI18n();
+  const etapas = trace.flatMap((row) => (row.resolutor?.grupos.length ? [row.resolutor] : []));
   return (
-    <Table>
-      <Table.ScrollContainer>
-        <Table.Content aria-label={t("trace.label")} className="min-w-[640px]">
-          <Table.Header>
-            <Table.Column isRowHeader>{t("trace.agent")}</Table.Column>
-            <Table.Column>{t("trace.step")}</Table.Column>
-            <Table.Column>{t("trace.status")}</Table.Column>
-            <Table.Column className="text-right">{t("trace.cost")}</Table.Column>
-          </Table.Header>
-          <Table.Body>
-            {trace.map((row, i) => (
-              <Table.Row key={i} id={i}>
-                <Table.Cell className="whitespace-nowrap font-medium">{translateAgent(row.agent, lang)}</Table.Cell>
-                <Table.Cell>
-                  <span className="text-muted">{translateStep(row.step, lang)}:</span> {translateTraceDetail(row.detail, lang)}
-                </Table.Cell>
-                <Table.Cell>
-                  <Chip size="sm" variant="soft" color={TRACE_COLOR[row.status]}>
-                    {t(TRACE_KEY[row.status])}
-                  </Chip>
-                </Table.Cell>
-                <Table.Cell className="num whitespace-nowrap text-right text-xs text-muted">
-                  {row.ms ? `${row.ms} ${t("unit.ms")}` : "—"}
-                  {row.llm ? ` · ${row.llm.inputTokens + row.llm.outputTokens} ${t("unit.tokens")}` : ""}
-                  {row.llm?.fallback ? ` · ${t("trace.fallback", { model: row.llm.model })}` : ""}
-                </Table.Cell>
-              </Table.Row>
+    <div className="flex flex-col gap-3">
+      <Table>
+        <Table.ScrollContainer>
+          <Table.Content aria-label={t("trace.label")} className="min-w-[640px]">
+            <Table.Header>
+              <Table.Column isRowHeader>{t("trace.agent")}</Table.Column>
+              <Table.Column>{t("trace.step")}</Table.Column>
+              <Table.Column>{t("trace.status")}</Table.Column>
+              <Table.Column className="text-right">{t("trace.cost")}</Table.Column>
+            </Table.Header>
+            <Table.Body>
+              {trace.map((row, i) => (
+                <Table.Row key={i} id={i}>
+                  <Table.Cell className="whitespace-nowrap font-medium">{translateAgent(row.agent, lang)}</Table.Cell>
+                  <Table.Cell>
+                    <span className="text-muted">{translateStep(row.step, lang)}:</span> {translateTraceDetail(row.detail, lang)}
+                    {row.resolutor && (
+                      <span className="mt-1 block text-xs text-muted">
+                        {resumirResolutor(row.resolutor, row.llm, t).map((linea) => (
+                          <span key={linea} className="block">
+                            {linea}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Chip size="sm" variant="soft" color={TRACE_COLOR[row.status]}>
+                      {t(TRACE_KEY[row.status])}
+                    </Chip>
+                  </Table.Cell>
+                  <Table.Cell className="num whitespace-nowrap text-right text-xs text-muted">
+                    {row.ms ? `${row.ms} ${t("unit.ms")}` : "—"}
+                    {row.llm ? ` · ${row.llm.inputTokens + row.llm.outputTokens} ${t("unit.tokens")}` : ""}
+                    {row.consumoParcial ? ` ${t("resolver.partial")}` : ""}
+                    {row.resolutor?.consumo === "desconocido" ? ` · ${t("resolver.unknown")}` : ""}
+                    {row.llm?.fallback ? ` · ${t("trace.fallback", { model: row.llm.model })}` : ""}
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
+      </Table>
+      {etapas.map((etapa, i) => (
+        <details key={i} className="rounded-xl border border-border/70 bg-background/50 px-4 py-3 text-sm">
+          <summary className="cursor-pointer font-medium">{t("resolver.details")}</summary>
+          <ul className="mt-3 flex flex-col gap-3">
+            {describirGrupos(etapa, t).map(({ grupo, movimientos, estado, detalles }) => (
+              <li key={grupo}>
+                <span className="num font-medium">{grupo}</span> <span className="num text-xs text-muted">{movimientos}</span>
+                <span className="block">{estado}</span>
+                {detalles && <span className="num block text-xs text-muted">{detalles}</span>}
+              </li>
             ))}
-          </Table.Body>
-        </Table.Content>
-      </Table.ScrollContainer>
-    </Table>
+          </ul>
+        </details>
+      ))}
+    </div>
   );
 }
 

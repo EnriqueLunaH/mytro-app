@@ -7,6 +7,7 @@
 import { z } from "zod";
 import type { Deadline } from "../deadline";
 import { pick, type Idioma } from "../idioma";
+import type { MotivoFallo } from "../types";
 
 export type Part = { type: "text"; text: string } | { type: "pdf"; base64: string };
 
@@ -33,6 +34,8 @@ export interface Usage {
   outputTokens: number;
   /** true si respondió el modelo de respaldo porque el principal falló. */
   fallback?: boolean;
+  /** El proveedor no informó el consumo: los ceros no son un dato. */
+  sinInformar?: true;
 }
 
 export interface StructuredResponse<T> {
@@ -51,8 +54,26 @@ export interface LlmProvider {
   generate<T>(req: StructuredRequest<T>): Promise<StructuredResponse<T>>;
 }
 
-/** Error de IA con un mensaje para el usuario; el pipeline decide cómo degradar. */
-export class LlmError extends Error {}
+/**
+ * Error de IA con un mensaje para el usuario; el pipeline decide cómo degradar. El mensaje no puede traer la respuesta
+ * del proveedor ni la URL del servicio.
+ */
+export class LlmError extends Error {
+  constructor(
+    message: string,
+    readonly motivo: MotivoFallo = "proveedor",
+  ) {
+    super(message);
+  }
+}
+
+/** Convierte cualquier excepción en un error apto para la interfaz: el mensaje de una ajena puede repetir la petición. */
+export function errorSeguro(e: unknown, idioma: Idioma = "es"): LlmError {
+  if (e instanceof LlmError) return e;
+  if (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError"))
+    return new LlmError(pick(idioma, "se agotó el tiempo de la IA para esta petición", "the AI ran out of time for this request"), "plazo");
+  return new LlmError(pick(idioma, "falló el proveedor de IA", "the AI provider failed"));
+}
 
 /** Por debajo de esto no vale la pena empezar una llamada: no alcanzaría a terminar. */
 export const MIN_CALL_MS = 5_000;
@@ -60,7 +81,7 @@ export const MIN_CALL_MS = 5_000;
 /** Tiempo disponible para la siguiente llamada, o error si ya no alcanza. */
 export function ensureTime(deadline: Deadline, idioma: Idioma = "es"): number {
   const ms = deadline.remaining();
-  if (ms < MIN_CALL_MS) throw new LlmError(pick(idioma, "no queda tiempo para consultar a la IA en esta petición", "there is not enough time left to query the AI in this request"));
+  if (ms < MIN_CALL_MS) throw new LlmError(pick(idioma, "no queda tiempo para consultar a la IA en esta petición", "there is not enough time left to query the AI in this request"), "plazo");
   return ms;
 }
 

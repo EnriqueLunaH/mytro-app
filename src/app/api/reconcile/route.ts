@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createStrandsDiferido, elegirMotor, motorSolicitado, transporteStrands, type RazonTransporte } from "@/lib/ai/resolutor";
 import { claveContexto, contextoCarga, contextoMuestra, type ContextoMemoria } from "@/lib/contexto-memoria";
 import { createDeadline } from "@/lib/deadline";
 import { evaluate } from "@/lib/evaluate";
@@ -69,14 +70,28 @@ function bankKind(name: string): BankInput["kind"] | null {
   return null;
 }
 
+const CAUSA_TRANSPORTE: Record<RazonTransporte, [es: string, en: string]> = {
+  "proveedor-incompatible": ["el proveedor de IA activo no es compatible con él", "the active AI provider is not compatible with it"],
+  "destino-no-explicito": ["falta indicar su destino en MYTRO_FALLBACK_BASE_URL", "its endpoint is missing from MYTRO_FALLBACK_BASE_URL"],
+  "destino-invalido": ["el destino de MYTRO_FALLBACK_BASE_URL no es una URL válida", "the endpoint in MYTRO_FALLBACK_BASE_URL is not a valid URL"],
+};
+
+function avisarConfiguracion(notes: Note[], idioma: Idioma, es: string, en: string) {
+  notes.push({ step: pick(idioma, "Configuración del resolutor", "Resolver configuration"), detail: pick(idioma, es, en), status: "aviso" });
+}
+
 /**
  * Decide si esta petición usa IA. Sin clave, o si se pidió sin IA, corre solo con reglas.
  * Si se agotó la cuota: un CSV degrada a solo reglas (con aviso en la traza); un PDF o
  * texto no se puede leer sin IA, así que se responde 429.
+ * El resolutor lo elige solo el servidor (ver ai/resolutor.ts). `memoria` es la que ya validó `leerMemoria`.
  */
-function aiOptions(req: Request, kind: BankInput["kind"], wantAi: boolean, notes: Note[], idioma: Idioma): PipelineOptions | { limited: number } {
+function aiOptions(req: Request, kind: BankInput["kind"], wantAi: boolean, notes: Note[], idioma: Idioma, memoria: MemoriaAlias | undefined): PipelineOptions | { limited: number } {
   const provider = getProvider();
-  if (!wantAi || !provider) return { llmModel: null, notes, idioma };
+  if (!motorSolicitado().reconocido)
+    avisarConfiguracion(notes, idioma, "MYTRO_RESOLVER tiene un valor desconocido; se usa el resolutor clásico.", "MYTRO_RESOLVER has an unknown value; the classic resolver is used.");
+  const base = { notes, idioma, memoria };
+  if (!wantAi || !provider) return { ...base, llmModel: null, motor: elegirMotor(provider, wantAi ? undefined : "ia-omitida") };
   const quota = checkAiQuota(clientIp(req));
   if (!quota.ok) {
     if (kind !== "csv") return { limited: quota.retryAfterS };
@@ -89,11 +104,28 @@ function aiOptions(req: Request, kind: BankInput["kind"], wantAi: boolean, notes
         `The AI reconciliation limit has been reached; this one runs on rules only (retry in ${min} min). Ties go to human review.`,
       ),
     });
-    return { llmModel: null, notes, idioma };
+    return { ...base, llmModel: null, motor: elegirMotor(provider, "cuota") };
   }
   const deadline = createDeadline(DEADLINE_MS);
+  const motor = elegirMotor(provider);
+  const opts: PipelineOptions = { ...base, extractor: createExtractor(provider, deadline, idioma), llmModel: provider.model, motor };
+  if (motor.solicitado === "strands") {
+    const t = transporteStrands(provider);
+    if (!t.ok) {
+      const [es, en] = CAUSA_TRANSPORTE[t.razon];
+      avisarConfiguracion(
+        notes,
+        idioma,
+        `Se pidió el agente de Strands, pero ${es}. No se cambió de proveedor ni de resolutor: los empates van a revisión humana.`,
+        `The Strands agent was requested, but ${en}. Neither the provider nor the resolver was switched: ties go to human review.`,
+      );
+      return opts;
+    }
+    const r = createStrandsDiferido({ modelo: t.modelo, transporte: t.transporte, deadline, idioma, memoria });
+    return { ...opts, resolver: r.resolver, resolverUsage: r.usage, resolverStats: r.stats };
+  }
   const r = createResolver(provider, deadline, idioma);
-  return { extractor: createExtractor(provider, deadline, idioma), resolver: r.resolver, resolverUsage: r.usage, llmModel: provider.model, notes, idioma };
+  return { ...opts, resolver: r.resolver, resolverUsage: r.usage, resolverStats: r.stats };
 }
 
 const tooMany = (retryAfterS: number, idioma: Idioma) => {
@@ -127,9 +159,9 @@ export async function POST(req: Request) {
       const ds = ejemplo === "nov" ? buildSampleDataset() : buildRecurringMonths({ seed: 1, meses: 3 })[Number(ejemplo.slice(-1)) - 1];
       const bank: BankInput = ejemplo === "nov" && body.banco === "text" ? { name: ds.bankText.name, content: ds.bankText.content, kind: "text" } : { name: ds.bankCsv.name, content: ds.bankCsv.content, kind: "csv" };
       const memoria = leerMemoria(body.memoria, body.contextoMemoria, contextoMuestra(body.ejemplo), notes, idioma);
-      const opts = aiOptions(req, bank.kind, body.ia !== false, notes, idioma);
+      const opts = aiOptions(req, bank.kind, body.ia !== false, notes, idioma, memoria);
       if ("limited" in opts) return tooMany(opts.limited, idioma);
-      const result = await runPipeline(ds.cfdiFiles, bank, { ...opts, memoria });
+      const result = await runPipeline(ds.cfdiFiles, bank, opts);
       return NextResponse.json({ result, eval: evaluate(result, ds), demo: true });
     }
 
@@ -184,9 +216,9 @@ export async function POST(req: Request) {
     const bank: BankInput = { name: bankFile.name, kind, content };
 
     const memoria = leerMemoria(form.get("memoria"), form.get("contextoMemoria"), contextoCarga(rfc), notes, idioma);
-    const opts = aiOptions(req, kind, true, notes, idioma);
+    const opts = aiOptions(req, kind, true, notes, idioma, memoria);
     if ("limited" in opts) return tooMany(opts.limited, idioma);
-    const result = await runPipeline(cfdiFiles, bank, { ...opts, rfc, memoria });
+    const result = await runPipeline(cfdiFiles, bank, { ...opts, rfc });
     return NextResponse.json({ result, demo: false });
   } catch (e) {
     if (e instanceof PipelineError) return NextResponse.json({ error: e.message, trace: e.trace }, { status: 422 });
@@ -197,5 +229,6 @@ export async function POST(req: Request) {
 
 export async function GET() {
   const p = getProvider();
-  return NextResponse.json({ llm: !!p, model: p?.model ?? null, provider: p?.name ?? null, fallback: p?.fallback?.model ?? null });
+  // `resolver` es la configuración actual, no lo que ocurrió en un reporte: eso lo dice su traza.
+  return NextResponse.json({ llm: !!p, model: p?.model ?? null, provider: p?.name ?? null, fallback: p?.fallback?.model ?? null, resolver: elegirMotor(p) });
 }

@@ -4,7 +4,7 @@
 // en el prompt y la garantía, como en los demás adaptadores, es la validación con Zod.
 
 import { pick, type Idioma } from "../idioma";
-import { ensureTime, LlmError, toJsonSchema, type LlmProvider, type StructuredRequest, type StructuredResponse, type Turn } from "./types";
+import { ensureTime, errorSeguro, LlmError, toJsonSchema, type LlmProvider, type StructuredRequest, type StructuredResponse, type Turn } from "./types";
 
 export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
 
@@ -17,15 +17,26 @@ export interface CompatOptions {
   maxOutputTokens?: number;
 }
 
+const leerUrl = (baseURL: string) => (URL.canParse(baseURL) ? new URL(baseURL) : null);
+
+/** Groq por su nombre de host exacto: es lo que decide si se le envía GROQ_API_KEY. */
+export function esGroq(baseURL: string): boolean {
+  const url = leerUrl(baseURL);
+  return url?.protocol === "https:" && url.hostname === new URL(GROQ_BASE_URL).hostname;
+}
+
+/** Destino al que se puede llamar agregando la ruta. Sin credenciales, consulta ni fragmento en la URL. */
+export function destinoValido(baseURL: string): boolean {
+  const url = leerUrl(baseURL);
+  return !!url && /^https?:$/.test(url.protocol) && !url.username && !url.password && !/[?#]/.test(baseURL);
+}
+
 /** Nombre legible del servicio para los mensajes de error. */
 export function serviceLabel(baseURL: string): string {
-  if (baseURL.includes("groq.com")) return "Groq";
-  if (baseURL.includes(":11434")) return "Ollama";
-  try {
-    return new URL(baseURL).host;
-  } catch {
-    return baseURL;
-  }
+  if (esGroq(baseURL)) return "Groq";
+  const url = leerUrl(baseURL);
+  if (url?.port === "11434") return "Ollama";
+  return url?.host || "la API compatible";
 }
 
 function jsonInstruction(req: StructuredRequest<unknown>, idioma: Idioma): string {
@@ -67,15 +78,17 @@ export function extractJson(content: string): unknown {
   }
 }
 
-/** Traduce el estado HTTP a un mensaje claro; incluye el código para que las evaluaciones reconozcan 429/503. */
-export function compatError(status: number, body: string, label: string, model: string, idioma: Idioma = "es"): LlmError {
+/**
+ * Traduce el estado HTTP a un mensaje claro; incluye el código para que las evaluaciones reconozcan 429/503. No incluye
+ * la respuesta del servicio, que puede repetir la petición.
+ */
+export function compatError(status: number, label: string, model: string, idioma: Idioma = "es"): LlmError {
   if (status === 401 || status === 403)
     return new LlmError(pick(idioma, `la clave de la API de ${label} no es válida o no tiene acceso a este modelo`, `the ${label} API key is not valid or does not have access to this model`));
   if (status === 404)
     return new LlmError(pick(idioma, `el modelo ${model} no existe en ${label}; revisa MYTRO_FALLBACK_MODEL`, `model ${model} does not exist on ${label}; check MYTRO_FALLBACK_MODEL`));
   if (status === 429) return new LlmError(pick(idioma, `${label} está limitando peticiones (429); intenta más tarde`, `${label} is rate-limiting requests (429); try again later`));
-  const detail = status === 400 || status === 413 ? `: ${body.slice(0, 200)}` : "";
-  return new LlmError(pick(idioma, `la API de ${label} respondió con un error (${status})${detail}`, `the ${label} API responded with an error (${status})${detail}`));
+  return new LlmError(pick(idioma, `la API de ${label} respondió con un error (${status})`, `the ${label} API responded with an error (${status})`));
 }
 
 /** Espera antes de reintentar un 429/5xx: lo que pida el servidor, con tope. */
@@ -124,8 +137,8 @@ export function createCompatProvider(opts: CompatOptions): LlmProvider {
           });
         } catch (e) {
           if (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError"))
-            throw new LlmError(pick(idioma, "se agotó el tiempo de la IA para esta petición", "the AI ran out of time for this request"));
-          throw new LlmError(pick(idioma, `no se pudo conectar con ${label} (${baseURL})`, `could not connect to ${label} (${baseURL})`));
+            throw new LlmError(pick(idioma, "se agotó el tiempo de la IA para esta petición", "the AI ran out of time for this request"), "plazo");
+          throw new LlmError(pick(idioma, `no se pudo conectar con ${label}`, `could not connect to ${label}`));
         }
 
         if (!res.ok) {
@@ -140,29 +153,35 @@ export function createCompatProvider(opts: CompatOptions): LlmProvider {
             await sleep(wait, req.deadline.signal);
             continue;
           }
-          throw compatError(res.status, body, label, model, idioma);
+          throw compatError(res.status, label, model, idioma);
         }
 
-        const data = (await res.json()) as {
+        let data: {
           model?: string;
           choices?: { message?: { content?: string | null }; finish_reason?: string }[];
           usage?: { prompt_tokens?: number; completion_tokens?: number };
         };
+        try {
+          data = await res.json();
+        } catch (e) {
+          if (e instanceof SyntaxError) throw new LlmError(pick(idioma, `la respuesta de ${label} no es JSON válido`, `the ${label} response is not valid JSON`), "esquema");
+          throw errorSeguro(e, idioma);
+        }
         const choice = data.choices?.[0];
-        if (choice?.finish_reason === "length") throw new LlmError(pick(idioma, "la respuesta se cortó por longitud", "the response was cut off for length"));
+        if (choice?.finish_reason === "length") throw new LlmError(pick(idioma, "la respuesta se cortó por longitud", "the response was cut off for length"), "esquema");
 
         let json: unknown;
         try {
           json = extractJson(choice?.message?.content ?? "");
         } catch {
-          throw new LlmError(pick(idioma, "la salida del modelo no es JSON válido", "the model output is not valid JSON"));
+          throw new LlmError(pick(idioma, "la salida del modelo no es JSON válido", "the model output is not valid JSON"), "esquema");
         }
         const parsed = req.schema.safeParse(json);
-        if (!parsed.success) throw new LlmError(pick(idioma, "la salida del modelo no cumplió el esquema", "the model output did not match the schema"));
+        if (!parsed.success) throw new LlmError(pick(idioma, "la salida del modelo no cumplió el esquema", "the model output did not match the schema"), "esquema");
 
         return {
           data: parsed.data,
-          usage: { model: data.model ?? model, inputTokens: data.usage?.prompt_tokens ?? 0, outputTokens: data.usage?.completion_tokens ?? 0 },
+          usage: { model: data.model ?? model, inputTokens: data.usage?.prompt_tokens ?? 0, outputTokens: data.usage?.completion_tokens ?? 0, ...(data.usage ? {} : { sinInformar: true as const }) },
         };
       }
     },

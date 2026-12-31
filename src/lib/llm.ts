@@ -4,14 +4,14 @@
 // (cadena de saldos, ids válidos, umbral de confianza) antes de usarse.
 
 import { z } from "zod";
-import { addUsage, type LlmProvider, type Turn, type Usage } from "./ai";
+import { addUsage, ensureTime, errorSeguro, type LlmProvider, type Turn, type Usage } from "./ai";
 import { checkBalanceChain } from "./bank-csv";
 import { noDeadline, type Deadline } from "./deadline";
 import { confianzaValida } from "./evidencia";
 import { pick, type Idioma } from "./idioma";
 import type { BankExtraction, BankExtractor, BankInput } from "./pipeline";
 import type { AmbiguousGroup, Resolver, ResolverDecision } from "./reconcile";
-import type { BankTxn } from "./types";
+import type { BankTxn, EstadisticasResolutor } from "./types";
 
 export { getProvider, llmAvailable, LlmError } from "./ai";
 
@@ -118,13 +118,17 @@ Decide qué movimiento corresponde a qué factura usando la evidencia del texto:
 - Cada movimiento y cada factura se usa a lo más una vez.
 - Si la evidencia no distingue los casos, da una confianza baja (< 0.6): un humano lo revisará. Es mejor no decidir que adivinar.`;
 
-/** Crea un resolutor con su propio contador de tokens y plazo (uno por ejecución del pipeline). */
+/**
+ * Crea un resolutor con su propio contador de tokens y plazo (uno por ejecución del pipeline). `stats()` sigue el
+ * orden en que se pidieron los grupos y solo trae lo observado: el proveedor no dice cuántas veces reintentó.
+ */
 export function createResolver(
   provider: LlmProvider,
   deadline: Deadline = noDeadline(),
   idioma: Idioma = "es",
-): { resolver: Resolver; usage: () => Usage | undefined } {
+): { resolver: Resolver; usage: () => Usage | undefined; stats: () => EstadisticasResolutor[] } {
   let usage: Usage | undefined;
+  const grupos: EstadisticasResolutor[] = [];
   const schema = decisionsSchema(idioma);
   const system = idioma === "en" ? `${RESOLVE_SYSTEM}\nWrite the "razon" field in English.` : RESOLVE_SYSTEM;
   const resolver: Resolver = async (g: AmbiguousGroup): Promise<ResolverDecision[]> => {
@@ -133,18 +137,40 @@ export function createResolver(
       facturas: g.events.map((e) => ({ eventId: e.id, tipo: e.kind, folio: e.folio, fecha: e.fecha, monto: e.monto, contraparte: e.contraparteNombre, concepto: e.concepto })),
       candidatos: g.pairs.map((p) => ({ txnId: p.txnId, eventId: p.eventId, puntajeReglas: p.score, razones: p.razones })),
     };
-    const res = await provider.generate({
-      system,
-      turns: [{ role: "user", parts: [{ type: "text", text: JSON.stringify(payload, null, 2) }] }],
-      schema,
-      effort: "medium",
-      maxTokens: 8000,
-      deadline,
-      idioma,
-    });
-    usage = addUsage(usage, res.usage);
+    const datos: EstadisticasResolutor = { propuestas: { emitidas: 0, confianzaInvalida: 0, entregadas: 0 }, tokens: null };
+    grupos.push(datos);
+    try {
+      ensureTime(deadline, idioma);
+    } catch (e) {
+      // No llegó a consultarse: el consumo se conoce y es cero.
+      Object.assign(datos, { llamadas: 0, tokens: { entrada: 0, salida: 0 } });
+      throw e;
+    }
+    const res = await provider
+      .generate({
+        system,
+        turns: [{ role: "user", parts: [{ type: "text", text: JSON.stringify(payload, null, 2) }] }],
+        schema,
+        effort: "medium",
+        maxTokens: 8000,
+        deadline,
+        idioma,
+      })
+      .catch((e: unknown) => {
+        throw errorSeguro(e, idioma);
+      });
+    const { model, inputTokens, outputTokens, fallback, sinInformar } = res.usage;
+    datos.modelo = model;
+    // Si contestó el respaldo, el principal falló antes y no se sabe cuánto consumió.
+    if (fallback) Object.assign(datos, { respaldo: true, llamadasSinConsumo: 1 });
+    if (!sinInformar) {
+      datos.tokens = { entrada: inputTokens, salida: outputTokens };
+      usage = addUsage(usage, res.usage);
+    }
     // Una confianza fuera de [0, 1] no significa nada: se descarta la propuesta en vez de recortarla.
-    return res.data.decisiones.filter((d) => confianzaValida(d.confianza)).map((d) => ({ txnId: d.txnId, eventId: d.eventId, confidence: d.confianza, razon: d.razon }));
+    const validas = res.data.decisiones.filter((d) => confianzaValida(d.confianza));
+    datos.propuestas = { emitidas: res.data.decisiones.length, confianzaInvalida: res.data.decisiones.length - validas.length, entregadas: validas.length };
+    return validas.map((d) => ({ txnId: d.txnId, eventId: d.eventId, confidence: d.confianza, razon: d.razon }));
   };
-  return { resolver, usage: () => usage };
+  return { resolver, usage: () => usage, stats: () => structuredClone(grupos) };
 }

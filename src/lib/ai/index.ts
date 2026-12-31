@@ -6,7 +6,7 @@
 // OpenAI), si el principal falla la petición va a Qwen. MYTRO_FALLBACK=0 lo desactiva.
 
 import { createClaudeProvider } from "./claude";
-import { createCompatProvider, GROQ_BASE_URL } from "./compat";
+import { createCompatProvider, esGroq, GROQ_BASE_URL, type CompatOptions } from "./compat";
 import { withFallback } from "./fallback";
 import { createGeminiProvider } from "./gemini";
 import type { LlmProvider } from "./types";
@@ -22,13 +22,19 @@ const geminiKey = () => process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY
 const claudeKey = () => process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN;
 const groqKey = () => process.env.GROQ_API_KEY;
 
+export interface ConfigCompat extends CompatOptions {
+  /** El destino viene de MYTRO_FALLBACK_BASE_URL; si no, se eligió Groq porque hay GROQ_API_KEY. */
+  explicito: boolean;
+}
+
 /** Groq si hay clave; MYTRO_FALLBACK_BASE_URL apunta a otra API compatible (p. ej. Ollama local). */
-function compatConfig() {
-  const baseURL = process.env.MYTRO_FALLBACK_BASE_URL || (groqKey() ? GROQ_BASE_URL : "");
+export function compatConfig(): ConfigCompat | null {
+  const explicita = process.env.MYTRO_FALLBACK_BASE_URL;
+  const baseURL = explicita || (groqKey() ? GROQ_BASE_URL : "");
   if (!baseURL) return null;
   // La clave de Groq solo se manda a Groq, no a un servidor local.
-  const apiKey = process.env.MYTRO_FALLBACK_API_KEY || (baseURL.includes("groq.com") ? groqKey() : undefined);
-  return { baseURL, apiKey, model: process.env.MYTRO_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL };
+  const apiKey = process.env.MYTRO_FALLBACK_API_KEY || (esGroq(baseURL) ? groqKey() : undefined);
+  return { explicito: !!explicita, baseURL, apiKey, model: process.env.MYTRO_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL };
 }
 
 let cached: { key: string; provider: LlmProvider | null } | null = null;

@@ -23,7 +23,7 @@ function toMessages(turns: Turn[]): Anthropic.Beta.BetaMessageParam[] {
 /** Traduce los errores del SDK a mensajes claros, en el idioma pedido. */
 export function claudeError(e: unknown, idioma: Idioma = "es"): unknown {
   if (e instanceof Anthropic.APIUserAbortError || e instanceof Anthropic.APIConnectionTimeoutError)
-    return new LlmError(pick(idioma, "se agotó el tiempo de la IA para esta petición", "the AI ran out of time for this request"));
+    return new LlmError(pick(idioma, "se agotó el tiempo de la IA para esta petición", "the AI ran out of time for this request"), "plazo");
   if (e instanceof Anthropic.RateLimitError)
     return new LlmError(pick(idioma, "la API de Claude está limitando peticiones (429); intenta en unos minutos", "the Claude API is rate-limiting requests (429); try again in a few minutes"));
   if (e instanceof Anthropic.AuthenticationError) return new LlmError(pick(idioma, "la clave de la API de Claude no es válida", "the Claude API key is not valid"));
@@ -60,10 +60,10 @@ export function createClaudeProvider(model: string, maxRetries = 2): LlmProvider
         throw claudeError(e, idioma);
       }
       if (res.stop_reason === "refusal") throw new LlmError(pick(idioma, "el modelo rechazó la petición", "the model refused the request"));
-      if (res.stop_reason === "max_tokens") throw new LlmError(pick(idioma, "la respuesta se cortó por longitud", "the response was cut off for length"));
+      if (res.stop_reason === "max_tokens") throw new LlmError(pick(idioma, "la respuesta se cortó por longitud", "the response was cut off for length"), "esquema");
       // parse() ya validó contra el esquema; se vuelve a validar para no depender del helper.
       const parsed = req.schema.safeParse(res.parsed_output);
-      if (!parsed.success) throw new LlmError(pick(idioma, "la salida del modelo no cumplió el esquema", "the model output did not match the schema"));
+      if (!parsed.success) throw new LlmError(pick(idioma, "la salida del modelo no cumplió el esquema", "the model output did not match the schema"), "esquema");
       return { data: parsed.data, usage: { model: res.model ?? model, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens } };
     },
   };

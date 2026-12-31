@@ -38,7 +38,7 @@ The app works **without an API key**: CSV statements are read deterministically 
 
 ### Model-agnostic by design
 
-The agents never import a model SDK. They ask an `LlmProvider` for "JSON that matches this Zod schema" ([`src/lib/ai/types.ts`](src/lib/ai/types.ts)), and every answer is validated against that schema before an agent sees it. Three adapters ship today:
+The agents never import a model SDK (the optional [Strands tie resolver](src/lib/ai/strands.ts) is the exception; see [below](#run-it)). They ask an `LlmProvider` for "JSON that matches this Zod schema" ([`src/lib/ai/types.ts`](src/lib/ai/types.ts)), and every answer is validated against that schema before an agent sees it. Three adapters ship today:
 
 | Provider | Adapter | Notes |
 |---|---|---|
@@ -184,7 +184,19 @@ Optional environment variables: `GROQ_API_KEY` (enables the Qwen fallback throug
 
 **Privacy:** on Gemini's free tier, Google may use submitted content to improve its products, so the live demo asks users to upload test or anonymized data only. With real taxpayer data, use a paid tier or Claude.
 
-Stack: Next.js 15, TypeScript, Tailwind, Google Gen AI SDK (Gemini), Anthropic TypeScript SDK (Claude), plain `fetch` for OpenAI-compatible APIs (Groq, Ollama), Zod, fast-xml-parser, Vitest.
+**Choosing the engine that investigates ties.** `MYTRO_RESOLVER` is read only on the server: `clasico` (default) or `strands`. The Strands agent queries the evidence with read-only tools, at most 3 model calls, 6 tool calls and 1,024 output tokens per call for each tie. It only runs when the active provider is an OpenAI-compatible API with an explicit destination:
+
+```
+MYTRO_RESOLVER=strands
+MYTRO_PROVIDER=compat
+MYTRO_FALLBACK_BASE_URL=https://your-service.example/v1
+MYTRO_FALLBACK_MODEL=a-model-with-tool-calling
+MYTRO_FALLBACK_API_KEY=...
+```
+
+If something is missing, ties go to human review and the trace says why: Mytro does not switch provider or engine on its own. Both engines go through the same verifier and report the same counters per tie (proposals, rejections, abstentions, failures, calls, tokens and time). So far the Strands engine has only been tested against a simulated model.
+
+Stack: Next.js 15, TypeScript, Tailwind, Google Gen AI SDK (Gemini), Anthropic TypeScript SDK (Claude), plain `fetch` for OpenAI-compatible APIs (Groq, Ollama), Strands Agents SDK (optional tie resolver), Zod, fast-xml-parser, Vitest.
 
 ## Scope
 

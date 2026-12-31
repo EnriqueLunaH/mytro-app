@@ -16,6 +16,7 @@ import { noDeadline, type Deadline } from "../deadline";
 import { pick, type Idioma } from "../idioma";
 import { MEMORIA_VACIA, type MemoriaAlias } from "../memoria";
 import type { AmbiguousGroup, Resolver, ResolverDecision } from "../reconcile";
+import type { MotivoFallo } from "../types";
 import { compatError, serviceLabel, type CompatOptions } from "./compat";
 import { crearHerramientas, crearSaneador, type CatalogoHerramientas } from "./herramientas";
 import { addUsage, ensureTime, LlmError, toJsonSchema, type Usage } from "./types";
@@ -37,23 +38,22 @@ export type OpcionesStrands = {
   idioma?: Idioma;
   /** La del contexto de este reporte. */
   memoria?: MemoriaAlias;
+  /** Reloj monotónico en milisegundos, para `duracionMs`. */
+  reloj?: () => number;
 } & (
   | { modelo: string; transporte: TransporteStrands }
   /** Modelo de prueba. Debe respetar por sí mismo el tope de tokens de salida. */
   | { modelo: Model<BaseModelConfig>; transporte?: undefined }
 );
 
-export type MotivoFallo = "plazo" | "cancelacion" | "limite-llamadas" | "limite-herramientas" | "proveedor" | "esquema" | "interno";
+export type { MotivoFallo };
 /** `respuesta`: el agente propuso algo, aunque ninguna propuesta haya avanzado. `abstencion`: respondió sin proponer. */
 export type MotivoParada = "en-curso" | "respuesta" | "abstencion" | MotivoFallo;
 
 /** El mensaje es apto para la interfaz: no incluye datos del grupo ni la respuesta del proveedor. */
 export class ErrorInvestigacion extends LlmError {
-  constructor(
-    readonly motivo: MotivoFallo,
-    mensaje: string,
-  ) {
-    super(mensaje);
+  constructor(motivo: MotivoFallo, mensaje: string) {
+    super(mensaje, motivo);
   }
 }
 
@@ -310,7 +310,7 @@ function crearErrores(idioma: Idioma, modelo: string, deadline: Deadline, servic
         if (typeof status === "number") estado ??= status;
         if (e instanceof APIConnectionError) sinConexion = true;
       }
-      if (estado !== undefined) return new ErrorInvestigacion("proveedor", compatError(estado, "", servicio ?? "IA", modelo, idioma).message);
+      if (estado !== undefined) return new ErrorInvestigacion("proveedor", compatError(estado, servicio ?? "IA", modelo, idioma).message);
       if (sinConexion && servicio) return error("proveedor", `no se pudo conectar con ${servicio}`, `could not connect to ${servicio}`);
       return error("proveedor", "falló el proveedor de IA", "the AI provider failed");
     },
@@ -332,7 +332,7 @@ const SIN_REGISTRO = { debug: callar, info: callar, warn: callar, error: callar 
  * comparten los totales de `usage()` y `stats()`. Lanza `ErrorInvestigacion` si un grupo no se pudo investigar; una
  * lista vacía significa que el agente se abstuvo o que ninguna propuesta podía avanzar (lo distingue `stats()`).
  */
-export function createStrandsResolver({ modelo, transporte, deadline = noDeadline(), idioma = "es", memoria = MEMORIA_VACIA }: OpcionesStrands): {
+export function createStrandsResolver({ modelo, transporte, deadline = noDeadline(), idioma = "es", memoria = MEMORIA_VACIA, reloj = () => performance.now() }: OpcionesStrands): {
   resolver: Resolver;
   usage: () => Usage | undefined;
   stats: () => EstadisticasGrupo[];
@@ -491,7 +491,7 @@ export function createStrandsResolver({ modelo, transporte, deadline = noDeadlin
       llamadasSinConsumo: 0,
     };
     grupos.push(datos);
-    const inicio = Date.now();
+    const inicio = reloj();
     try {
       // Copia: el grupo pertenece al motor y la investigación dura varios turnos.
       const decisiones = await investigar(structuredClone(grupo), datos);
@@ -502,7 +502,7 @@ export function createStrandsResolver({ modelo, transporte, deadline = noDeadlin
       datos.parada = error.motivo;
       throw error;
     } finally {
-      datos.duracionMs = Date.now() - inicio;
+      datos.duracionMs = Math.round(reloj() - inicio);
       // Sin llamadas, el consumo se conoce: es cero.
       if (!datos.llamadas) datos.tokens = { entrada: 0, salida: 0 };
     }

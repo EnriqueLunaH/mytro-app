@@ -2,10 +2,11 @@
 // a un "resolutor" (Claude) o a la cola de revisión humana. Nunca se adivina.
 
 import { esTraspasoPropio } from "./audit";
-import { citaFolio, confianzaValida, contradiccionesDe, contrastarPar, verificarDecisiones, type Contradiccion } from "./evidencia";
+import { citaFolio, confianzaValida, contradiccionesDe, contrastarPar, verificarDecisiones, type Contradiccion, type MotivoRechazo } from "./evidencia";
 import { rfcPorAlias, RUIDO_BANCARIO, type MemoriaAlias } from "./memoria";
 import { nameScore, palabras, PALABRAS_GENERICAS, PALABRAS_SERVICIO, palabrasNombre, STOPWORDS } from "./texto";
-import type { BankTxn, BusquedaTruncada, Cfdi, Match, PaymentEvent, ReviewItem, SugerenciaIa, SumasDesplazadas } from "./types";
+import { estadoConsumo, falloDe } from "./traza-resolutor";
+import type { BankTxn, BusquedaTruncada, Cfdi, EstadisticasResolutor, InvestigacionGrupo, Match, MotivoFallo, PaymentEvent, ReviewItem, SugerenciaIa, SumasDesplazadas } from "./types";
 
 export { RESOLVER_MIN_CONFIDENCE } from "./evidencia";
 export { nameScore } from "./texto";
@@ -161,6 +162,10 @@ export interface ResolverDecision {
   razon: string;
 }
 
+/**
+ * Una lista vacía significa que no propuso nada o que descartó todo. Si no puede terminar, lanza un error cuyo mensaje se
+ * muestra a la persona y, si lo conoce, su `motivo` (ver LlmError).
+ */
 export type Resolver = (group: AmbiguousGroup) => Promise<ResolverDecision[]>;
 
 // ---------------------------------------------------------------------------
@@ -651,6 +656,18 @@ export interface ReconcileOutput {
   matches: Match[];
   review: ReviewItem[];
   stats: { exactos: number; sumas: number; grupos: number; resueltosIa: number; rechazadasIa: number; aRevision: number; porAlias: number };
+  /** Una por empate entre pares, en el orden de entrada, también los que solo puede decidir una persona. */
+  investigaciones: InvestigacionGrupo[];
+  /** Tiempo transcurrido entre la primera consulta al resolutor y la última respuesta. */
+  resolucionMs: number;
+}
+
+export interface ReconcileOptions {
+  soloIndiscutibles?: boolean;
+  /** Lo que observó el resolutor, un elemento por grupo en el orden en que se le pidieron (no en el que terminaron). */
+  resolverStats?: () => EstadisticasResolutor[];
+  /** Reloj monotónico en milisegundos. */
+  reloj?: () => number;
 }
 
 const TIE_MARGIN = 0.08;
@@ -685,7 +702,7 @@ export async function reconcile(
   resolver?: Resolver,
   memoria?: MemoriaAlias,
   contrapartes?: Contraparte[],
-  { soloIndiscutibles = false }: { soloIndiscutibles?: boolean } = {},
+  { soloIndiscutibles = false, resolverStats, reloj = () => performance.now() }: ReconcileOptions = {},
 ): Promise<ReconcileOutput> {
   const evById = new Map(events.map((e) => [e.id, e]));
   const txById = new Map(txns.map((t) => [t.id, t]));
@@ -845,7 +862,7 @@ export async function reconcile(
       if (porAlias) stats.porAlias++;
       changed = true;
     }
-    if (soloIndiscutibles) return { matches, review, stats };
+    if (soloIndiscutibles) return { matches, review, stats, investigaciones: [], resolucionMs: 0 };
   }
 
   // Paso 3: los movimientos que todavía tienen una suma posible van a revisión con todas sus opciones.
@@ -949,25 +966,57 @@ export async function reconcile(
   const contradicciones = new Map(pares.map((a) => [a.par!, a.contradicciones]));
   const contradicho = (p: PairScore) => contradicciones.get(p)!.length > 0;
   const soloHumano = (g: AmbiguousGroup) => disputado(g) || g.pairs.every((p) => contradicho(p) || objecionFirme(g, p));
-  const outcomes = await mapLimit(groups, RESOLVER_CONCURRENCY, async (g) => {
-    if (!resolver || soloHumano(g)) return { decisions: [] as ResolverDecision[] };
+  interface Resultado {
+    decisions: ResolverDecision[];
+    /** Turno en que se consultó al resolutor. Ausente si no se le consultó. */
+    turno?: number;
+    ms?: number;
+    error?: string;
+    fallo?: MotivoFallo;
+  }
+  let turnos = 0;
+  const inicio = reloj();
+  const outcomes = await mapLimit(groups, RESOLVER_CONCURRENCY, async (g): Promise<Resultado> => {
+    if (!resolver || soloHumano(g)) return { decisions: [] };
+    const turno = turnos++;
+    const t0 = reloj();
     try {
-      return { decisions: await resolver(g) };
+      const decisions = await resolver(g);
+      return { decisions, turno, ms: reloj() - t0 };
     } catch (e) {
-      return { decisions: [] as ResolverDecision[], error: (e as Error).message };
+      return { decisions: [], turno, ms: reloj() - t0, error: (e as Error).message, fallo: falloDe(e) };
     }
   });
+  const resolucionMs = turnos ? reloj() - inicio : 0;
+  const observadas = turnos ? (resolverStats?.() ?? []) : [];
+  const investigaciones: InvestigacionGrupo[] = [];
 
   for (const [gi, g] of groups.entries()) {
     const conSuma = disputado(g);
-    if (!soloHumano(g)) stats.grupos++;
-    const { decisions, error } = outcomes[gi];
+    const humano = soloHumano(g);
+    if (!humano) stats.grupos++;
+    const { decisions, error, fallo, turno, ms } = outcomes[gi];
+    const observada: EstadisticasResolutor | undefined = turno === undefined ? undefined : observadas[turno];
     const parDe = (d: ResolverDecision) => g.pairs.find((x) => x.txnId === d.txnId && x.eventId === d.eventId)!;
     const { aceptadas, rechazadas } = verificarDecisiones(g, decisions, {
       disponible: (d) => !usedTx.has(d.txnId) && !usedEv.has(d.eventId),
       objetado: (d) => !!objecionFirme(g, parDe(d)),
     });
     stats.rechazadasIa += rechazadas.length;
+    const emitidas = observada?.propuestas.emitidas ?? decisions.length;
+    const { sinPar = 0, sinContraste = 0, confianzaInvalida = 0 } = observada?.propuestas ?? {};
+    const investigacion: InvestigacionGrupo = { grupo: `E${gi + 1}`, txnIds: g.txns.map((t) => t.id), estado: humano ? "no-elegible" : "sin-ia" };
+    if (turno !== undefined) {
+      investigacion.estado = fallo ?? (emitidas ? "completada" : "abstencion");
+      investigacion.propuestas = { ...(observada ? { emitidas, descartadas: { sinPar, sinContraste, confianzaInvalida } } : {}), entregadas: decisions.length, aceptadas: aceptadas.length, rechazadas: {} };
+      for (const { motivo } of rechazadas) investigacion.propuestas.rechazadas[motivo] = (investigacion.propuestas.rechazadas[motivo] ?? 0) + 1;
+      investigacion.duracionMs = observada?.duracionMs ?? Math.round(ms!);
+      if (observada) {
+        const { llamadas, herramientas, consultasRechazadas, tokens, modelo, respaldo } = observada;
+        Object.assign(investigacion, { llamadas, herramientas, consultasRechazadas, tokens: tokens ?? undefined, consumo: estadoConsumo(observada), modelo, respaldo });
+      }
+    }
+    investigaciones.push(investigacion);
     for (const d of aceptadas) {
       const p = parDe(d);
       usedTx.add(d.txnId);
@@ -986,17 +1035,24 @@ export async function reconcile(
       leftTx.forEach((t) => usedTx.add(t.id));
       leftEv.forEach((e) => usedEv.add(e.id));
       const firmes = pendientes.map((p) => objecionFirme(g, p));
+      /** Primero lo que se sabe de estos movimientos; lo que filtró el resolutor solo se conoce por grupo. */
+      const porQueNoSeResolvio = (): string => {
+        const rechazo = (...motivos: MotivoRechazo[]) => rechazadas.some((r) => motivos.includes(r.motivo) && leftTx.some((t) => t.id === r.decision.txnId));
+        if (rechazo("sin-evidencia", "contradiccion")) return "la descripción no trae evidencia que distinga la propuesta de la IA";
+        if (rechazo("confianza") || confianzaInvalida) return "la IA no alcanzó la confianza mínima";
+        if (rechazo("objetado")) return "la propuesta de la IA solo la puede confirmar una persona";
+        if (rechazo("no-disponible")) return "la IA propuso una factura que ya se asignó";
+        if (sinContraste) return "se descartó una propuesta de la IA que no se contrastó antes con los datos";
+        if (sinPar || rechazadas.some((r) => r.motivo === "par-ajeno")) return "la IA propuso una opción que no pertenece a este empate";
+        return emitidas ? "la IA no propuso una factura para estos movimientos" : "la IA respondió sin proponer ninguna factura";
+      };
       const objetada = firmes.length && firmes.every((o) => o) ? (firmes.find((o) => o === "otra") ?? firmes[0]) : undefined;
       const motivo = conSuma
         ? "Otro movimiento también puede pagar estas facturas"
         : objetada
           ? MOTIVO_OBJECION[objetada]
           : resolver
-            ? error
-              ? `Empate entre candidatos; el resolutor IA falló (${error})`
-              : rechazadas.some((r) => ["sin-evidencia", "contradiccion"].includes(r.motivo) && leftTx.some((t) => t.id === r.decision.txnId))
-                ? "Empate entre candidatos; la descripción no trae evidencia que distinga la propuesta de la IA"
-                : "Empate entre candidatos; la IA no alcanzó la confianza mínima"
+            ? `Empate entre candidatos; ${fallo ? `el resolutor IA falló (${error})` : porQueNoSeResolvio()}`
             : "Empate entre candidatos con el mismo monto (IA no disponible)";
       /** Todas las opciones del movimiento se contradicen, o la que propuso la IA y ninguna otra tiene respaldo. */
       const contradiccionesDelTxn = (txnId: string): Contradiccion[] => {
@@ -1026,5 +1082,5 @@ export async function reconcile(
   // La IA pudo asignar la factura preferida de una suma desplazada.
   const cola = actualizarRevision(review, { txns, events, matches, resueltos: [] }).review;
   stats.aRevision = cola.length;
-  return { matches, review: cola, stats };
+  return { matches, review: cola, stats, investigaciones, resolucionMs };
 }

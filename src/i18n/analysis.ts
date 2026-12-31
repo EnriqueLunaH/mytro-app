@@ -114,6 +114,12 @@ const MOTIVOS: Record<string, string> = {
   "La factura con mejor evidencia ya se asignó a otro movimiento; confirma la combinación que queda o elige ninguna": "The invoice with the best evidence was already assigned to another movement; confirm the remaining combination or choose none",
   "Empate entre candidatos; la IA no alcanzó la confianza mínima": "Tie between candidates; the AI did not reach the minimum confidence",
   "Empate entre candidatos; la descripción no trae evidencia que distinga la propuesta de la IA": "Tie between candidates; the description has no evidence that sets the AI's proposal apart",
+  "Empate entre candidatos; la IA respondió sin proponer ninguna factura": "Tie between candidates; the AI answered without proposing any invoice",
+  "Empate entre candidatos; la IA no propuso una factura para estos movimientos": "Tie between candidates; the AI did not propose an invoice for these movements",
+  "Empate entre candidatos; se descartó una propuesta de la IA que no se contrastó antes con los datos": "Tie between candidates; an AI proposal was discarded because it was not checked against the data first",
+  "Empate entre candidatos; la IA propuso una opción que no pertenece a este empate": "Tie between candidates; the AI proposed an option that does not belong to this tie",
+  "Empate entre candidatos; la IA propuso una factura que ya se asignó": "Tie between candidates; the AI proposed an invoice that was already assigned",
+  "Empate entre candidatos; la propuesta de la IA solo la puede confirmar una persona": "Tie between candidates; only a person can confirm the AI's proposal",
   "Empate entre candidatos con el mismo monto (IA no disponible)": "Tie between candidates with the same amount (AI unavailable)",
 };
 
@@ -203,6 +209,7 @@ const STEPS_EN: Record<string, string> = {
   "Usar memoria de alias": "Use the alias memory",
   "Memoria de alias": "Alias memory",
   "Desempatar candidatos": "Break ties between candidates",
+  "Configuración del resolutor": "Resolver configuration",
   "Aplicar reglas fiscales": "Apply tax rules",
   "Confirmar candidatos": "Confirm candidates",
   "Actualizar la cola": "Update the queue",
@@ -214,6 +221,23 @@ export function translateStep(step: string, lang: Lang): string {
   if (lang === "es") return step;
   return STEPS_EN[step] ?? step;
 }
+
+/** Por qué no se ejecutó el resolutor (src/lib/traza-resolutor.ts). */
+const NOT_RUN: Record<string, string> = {
+  "Se pidió conciliar sin IA": "The request asked for no AI",
+  "IA desactivada en el servidor": "AI is turned off on the server",
+  "IA no configurada": "AI not configured",
+  "Se alcanzó el límite de uso de IA": "The AI usage limit was reached",
+  "El agente de Strands no se ejecutó porque el proveedor de IA activo no es compatible": "The Strands agent did not run because the active AI provider is not compatible",
+  "El agente de Strands no se ejecutó porque falta indicar su destino": "The Strands agent did not run because its endpoint is missing",
+  "El agente de Strands no se ejecutó porque su destino no es válido": "The Strands agent did not run because its endpoint is not valid",
+};
+
+const TRANSPORT: Record<string, string> = {
+  "el proveedor de IA activo no es compatible con él": "the active AI provider is not compatible with it",
+  "falta indicar su destino en MYTRO_FALLBACK_BASE_URL": "its endpoint is missing from MYTRO_FALLBACK_BASE_URL",
+  "el destino de MYTRO_FALLBACK_BASE_URL no es una URL válida": "the endpoint in MYTRO_FALLBACK_BASE_URL is not a valid URL",
+};
 
 const DETAIL_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [
@@ -249,10 +273,20 @@ const DETAIL_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   ],
   [/^(\d+) decisión\(es\) aceptada\(s\) con confianza ≥ 75 %$/, (m) => `${m[1]} decision(s) accepted with confidence ≥ 75%`],
   [
-    /^(\d+) decisión\(es\) aceptada\(s\) con confianza ≥ 75 % y evidencia en los datos, (\d+) rechazada\(s\)$/,
-    (m) => `${m[1]} decision(s) accepted with confidence ≥ 75% and evidence in the data, ${m[2]} rejected`,
+    /^(\d+) decisión\(es\) aceptada\(s\) con confianza ≥ 75 % y evidencia en los datos, (\d+) rechazada\(s\)(?:; (\d+) propuesta\(s\) descartada\(s\) antes de llegar al verificador)?(?:; (\d+) abstención\(es\): la IA respondió sin proponer)?(?:; (\d+) empate\(s\) sin terminar por un fallo)?$/,
+    (m) =>
+      `${m[1]} decision(s) accepted with confidence ≥ 75% and evidence in the data, ${m[2]} rejected` +
+      (m[3] ? `; ${m[3]} proposal(s) discarded before reaching the verifier` : "") +
+      (m[4] ? `; ${m[4]} abstention(s): the AI answered without proposing` : "") +
+      (m[5] ? `; ${m[5]} tie(s) not finished because of a failure` : ""),
   ],
-  [/^IA no configurada: los empates se enviaron a revisión humana$/, () => "AI not configured: ties were sent to human review"],
+  [/^(.+): los empates se enviaron a revisión humana$/, (m) => `${NOT_RUN[m[1]] ?? m[1]}: ties were sent to human review`],
+  [/^No hubo empates por investigar(?:; (\d+) solo los puede decidir una persona)?$/, (m) => `There were no ties to investigate${m[1] ? `; ${m[1]} can only be decided by a person` : ""}`],
+  [/^MYTRO_RESOLVER tiene un valor desconocido; se usa el resolutor clásico\.$/, () => "MYTRO_RESOLVER has an unknown value; the classic resolver is used."],
+  [
+    /^Se pidió el agente de Strands, pero (.+)\. No se cambió de proveedor ni de resolutor: los empates van a revisión humana\.$/,
+    (m) => `The Strands agent was requested, but ${TRANSPORT[m[1]] ?? m[1]}. Neither the provider nor the resolver was switched: ties go to human review.`,
+  ],
   [/^(\d+) hallazgo\(s\), (\d+) de severidad alta$/, (m) => `${m[1]} finding(s), ${m[2]} high severity`],
   [
     /^(\d+) movimiento\(s\) conciliado\(s\) por una persona, (\d+) sin factura; (\d+) alias aprendido\(s\)$/,
