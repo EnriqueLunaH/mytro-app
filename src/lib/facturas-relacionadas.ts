@@ -195,6 +195,10 @@ export function contextoDeGrupo(contexto: ContextoFacturas, grupo: Pick<Ambiguou
   return structuredClone({ rfc: contexto.rfc, documentos: new Map([...contexto.documentos].filter(([uuid]) => propios.has(uuid))) });
 }
 
+/** Eventos del grupo que son complementos con un vínculo verificable. No dice nada de lo que hay en sus facturas. */
+export const complementosConsultables = ({ documentos }: ContextoFacturas, grupo: Pick<AmbiguousGroup, "events">): string[] =>
+  grupo.events.filter((ev) => ev.kind === "PAGO" && typeof (documentos.get(normalizarUuid(ev.sourceUuid)) ?? "") !== "string").map((ev) => ev.id);
+
 // ---------------------------------------------------------------------------
 // Lectura del servicio y el periodo
 // ---------------------------------------------------------------------------

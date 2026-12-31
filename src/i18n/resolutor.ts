@@ -9,6 +9,8 @@ const herramientas = (usadas: Record<string, number> | undefined, t: Translate):
   return list ? [t("resolver.tools", { list })] : [];
 };
 
+const deFactura = (f: TrazaResolutor["facturaRelacionada"], t: Translate): string[] => (f ? [t("resolver.related", { n: f.consultas, valid: f.conEvidencia, accepted: f.aceptadas })] : []);
+
 const tokens = (consumo: EstadoConsumo | undefined, n: number | undefined, t: Translate): string[] => {
   if (!consumo) return [];
   // Un consumo «parcial» del que no se conoce ningún token es, para quien lee, desconocido.
@@ -32,7 +34,7 @@ export function resumirResolutor(r: TrazaResolutor, llm: TraceEvent["llm"], t: T
   if (ejecutado)
     lineas.push(
       [t("resolver.proposals", { accepted: propuestas.aceptadas, rejected: propuestas.rechazadas, discarded: propuestas.descartadas }), t("resolver.abstentions", { n: r.abstenciones }), t("resolver.failures", { n: r.fallos })],
-      [...(r.llamadas === undefined ? [] : [t("resolver.calls", { n: r.llamadas })]), ...herramientas(r.herramientas, t), ...tokens(r.consumo, llm && llm.inputTokens + llm.outputTokens, t)],
+      [...(r.llamadas === undefined ? [] : [t("resolver.calls", { n: r.llamadas })]), ...herramientas(r.herramientas, t), ...deFactura(r.facturaRelacionada, t), ...tokens(r.consumo, llm && llm.inputTokens + llm.outputTokens, t)],
     );
   return lineas.filter((l) => l.length).map((l) => l.join(" · "));
 }
@@ -59,6 +61,7 @@ export function describirGrupos(r: TrazaResolutor, t: Translate) {
       ...destinoDePropuestas(g, t),
       ...(g.llamadas === undefined ? [] : [t("resolver.calls", { n: g.llamadas })]),
       ...herramientas(g.herramientas, t),
+      ...deFactura(g.facturaRelacionada, t),
       ...(g.consultasRechazadas ? [t("resolver.toolsRejected", { n: g.consultasRechazadas })] : []),
       ...tokens(g.consumo, g.tokens && g.tokens.entrada + g.tokens.salida, t),
       ...(g.respaldo && g.modelo ? [t("trace.fallback", { model: g.modelo })] : []),

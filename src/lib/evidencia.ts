@@ -5,6 +5,7 @@
 // La confianza y la razón del modelo, los ids, el orden de entrada, los saldos y las referencias bancarias sin
 // relación con un folio no son evidencia.
 
+import type { ResultadoFactura, SenalFactura } from "./facturas-relacionadas";
 import { RUIDO_BANCARIO } from "./memoria";
 import type { AmbiguousGroup, ResolverDecision } from "./reconcile";
 import { palabras, PALABRAS_GENERICAS, PALABRAS_SERVICIO, palabrasNombre, STOPWORDS } from "./texto";
@@ -398,6 +399,8 @@ export type MotivoRechazo = "par-ajeno" | "confianza" | "contradiccion" | "objet
 export interface Verificacion {
   aceptadas: ResolverDecision[];
   rechazadas: { decision: ResolverDecision; motivo: MotivoRechazo }[];
+  /** De las aceptadas, las que solo respalda la factura que liquida el complemento, con lo que se comprobó. */
+  porFactura: Map<ResolverDecision, SenalFactura[]>;
 }
 
 export const confianzaValida = (c: number) => Number.isFinite(c) && c >= 0 && c <= 1;
@@ -405,29 +408,43 @@ export const confianzaValida = (c: number) => Number.isFinite(c) && c >= 0 && c 
 /**
  * Separa las propuestas que se pueden aplicar de las que no. Cada una se contrasta con el grupo original, no con
  * lo que dejaron libre las anteriores, así que ninguna se acepta por descarte.
+ *
+ * `factura` vuelve a contrastar el par con la factura que liquida el complemento. Solo se usa si el resolutor la consultó
+ * (`facturaConsultada`) y solo suple la falta de evidencia distintiva: no levanta ningún otro rechazo.
  */
 export function verificarDecisiones(
   grupo: AmbiguousGroup,
   decisiones: ResolverDecision[],
-  { disponible = () => true, objetado = () => false }: { disponible?: (d: ResolverDecision) => boolean; objetado?: (d: ResolverDecision) => boolean } = {},
+  {
+    disponible = () => true,
+    objetado = () => false,
+    factura,
+  }: { disponible?: (d: ResolverDecision) => boolean; objetado?: (d: ResolverDecision) => boolean; factura?: (d: ResolverDecision) => ResultadoFactura } = {},
 ): Verificacion {
   const porPar = leerSenales(grupo);
   const aceptadas: ResolverDecision[] = [];
+  const porFactura: Verificacion["porFactura"] = new Map();
   const rechazar = (d: ResolverDecision): MotivoRechazo | null => {
     const contraste = contrastar(grupo, porPar, d.txnId, d.eventId);
     if (!contraste) return "par-ajeno";
     if (!confianzaValida(d.confidence) || d.confidence < RESOLVER_MIN_CONFIDENCE) return "confianza";
     if (contraste.contradicciones) return "contradiccion";
     if (objetado(d)) return "objetado";
-    if (!contraste.respaldado) return "sin-evidencia";
+    if (!contraste.respaldado) {
+      const relacionada = d.facturaConsultada === true ? factura?.(d) : undefined;
+      if (relacionada?.estado !== "evidencia-distintiva") return "sin-evidencia";
+      porFactura.set(d, relacionada.senales);
+    }
     return !disponible(d) || aceptadas.some((a) => a.txnId === d.txnId || a.eventId === d.eventId) ? "no-disponible" : null;
   };
   const rechazadas: Verificacion["rechazadas"] = [];
   const peso = (d: ResolverDecision) => (confianzaValida(d.confidence) ? d.confidence : -1);
   for (const decision of [...decisiones].sort((a, b) => peso(b) - peso(a))) {
     const motivo = rechazar(decision);
-    if (motivo) rechazadas.push({ decision, motivo });
-    else aceptadas.push(decision);
+    if (motivo) {
+      rechazadas.push({ decision, motivo });
+      porFactura.delete(decision);
+    } else aceptadas.push(decision);
   }
-  return { aceptadas, rechazadas };
+  return { aceptadas, rechazadas, porFactura };
 }

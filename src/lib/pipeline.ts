@@ -3,6 +3,7 @@
 import { audit } from "./audit";
 import { checkBalanceChain, parseBankCsv } from "./bank-csv";
 import { CfdiParseError, inferTaxpayerRfc, parseCfdi } from "./cfdi";
+import { crearIndiceFacturas } from "./facturas-relacionadas";
 import { pick, type Idioma } from "./idioma";
 import { enConflicto, type MemoriaAlias } from "./memoria";
 import { buildContrapartes, buildPaymentEvents, reconcile, type Resolver } from "./reconcile";
@@ -85,6 +86,8 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
   for (const n of opts.notes ?? []) tr.note("Orquestador", n.step, n.detail, n.status ?? "aviso");
   try {
     // 1. Parser CFDI
+    /** También los repetidos: un vínculo hacia un UUID duplicado no se puede verificar. */
+    const leidos: Cfdi[] = [];
     const cfdis = await tr.run("Parser CFDI", "Leer XML timbrados", async () => {
       const ok: Cfdi[] = [];
       const errores: string[] = [];
@@ -92,6 +95,7 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
       for (const f of cfdiFiles) {
         try {
           const c = parseCfdi(f.content, f.name, idioma);
+          leidos.push(c);
           if (vistos.has(c.uuid)) {
             errores.push(pick(idioma, `${f.name}: UUID duplicado, se ignora`, `${f.name}: duplicate UUID, ignored`));
             continue;
@@ -146,8 +150,10 @@ export async function runPipeline(cfdiFiles: { name: string; content: string }[]
     const events = buildPaymentEvents(cfdis, rfc);
     tr.note("Conciliador", "Construir pagos esperados", `${events.length} pagos esperados en el banco (${events.filter((e) => e.kind === "PUE").length} PUE, ${events.filter((e) => e.kind === "PAGO").length} de complementos, ${events.filter((e) => e.kind === "PPD").length} PPD sin complemento)`);
 
+    // Tiene datos privados: solo lo usa el motor, y el resolutor recibe la parte de su empate.
+    const facturas = opts.resolver && crearIndiceFacturas(leidos, rfc);
     const rec = await tr.run("Conciliador", "Emparejar facturas ↔ movimientos", async () => {
-      const r = await reconcile(events, txns, opts.resolver, opts.memoria, buildContrapartes(cfdis, rfc), { resolverStats: opts.resolverStats, reloj });
+      const r = await reconcile(events, txns, opts.resolver, opts.memoria, buildContrapartes(cfdis, rfc), { resolverStats: opts.resolverStats, reloj, facturas });
       return {
         value: r,
         msAparte: r.resolucionMs,

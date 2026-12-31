@@ -171,6 +171,10 @@ export function translateReason(razon: string, lang: Lang): string {
   const discarded = razon.match(/^se descartaron (\d+) alternativa\(s\) con evidencia más débil \((.+)\)$/);
   if (discarded) return `${discarded[1]} alternative(s) with weaker evidence discarded (${discarded[2].split(", ").map((c) => EVIDENCE[c] ?? c).join(", ")})`;
 
+  // Las señales son palabras del banco: se muestran como las escribió.
+  const factura = razon.match(/^la factura(?: (.+))? que liquida el complemento coincide en servicio y periodo \((.+)\)$/);
+  if (factura) return `the invoice${factura[1] ? ` ${factura[1]}` : ""} settled by the payment complement matches in service and period (${factura[2]})`;
+
   // El texto después de "IA:" lo escribió el modelo, ya en inglés si se pidió: se conserva tal cual.
   const ai = razon.match(/^IA: (.*)$/);
   if (ai) return `AI: ${ai[1]}`;

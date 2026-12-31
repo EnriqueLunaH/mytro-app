@@ -62,6 +62,7 @@ export function etapaResolutor(
         ? [...consumos][0]
         : "parcial";
   const herramientas = sumarHerramientas(iniciados);
+  const deFactura = iniciados.flatMap((g) => g.facturaRelacionada ?? []);
   const razon: RazonSinMotor | undefined = iniciados.length ? undefined : consultados.length ? "inicializacion" : (motor?.razon ?? (investigables ? undefined : "sin-empates"));
   const usado = iniciados.length ? (usage?.model ?? iniciados.find((g) => g.modelo)?.modelo ?? modelo ?? undefined) : undefined;
 
@@ -80,6 +81,9 @@ export function etapaResolutor(
     },
     llamadas: sumaSiConsta(iniciados.map((g) => g.llamadas)),
     ...(herramientas ? { herramientas } : {}),
+    ...(deFactura.length
+      ? { facturaRelacionada: { consultas: suma(deFactura.map((f) => f.consultas)), conEvidencia: suma(deFactura.map((f) => f.conEvidencia)), aceptadas: suma(deFactura.map((f) => f.aceptadas)) } }
+      : {}),
     ...(consumo ? { consumo } : {}),
     grupos,
   };

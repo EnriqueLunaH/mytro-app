@@ -3,6 +3,7 @@
 
 import { esTraspasoPropio } from "./audit";
 import { citaFolio, confianzaValida, contradiccionesDe, contrastarPar, verificarDecisiones, type Contradiccion, type MotivoRechazo } from "./evidencia";
+import { contextoDeGrupo, crearContrasteFacturas, type ContextoFacturas, type SenalFactura } from "./facturas-relacionadas";
 import { rfcPorAlias, RUIDO_BANCARIO, type MemoriaAlias } from "./memoria";
 import { nameScore, palabras, PALABRAS_GENERICAS, PALABRAS_SERVICIO, palabrasNombre, STOPWORDS } from "./texto";
 import { estadoConsumo, falloDe } from "./traza-resolutor";
@@ -160,13 +161,20 @@ export interface ResolverDecision {
   eventId: string;
   confidence: number;
   razon: string;
+  /**
+   * El resolutor recibió evidencia distintiva de la factura que liquida este complemento antes de proponerlo. Lo pone el
+   * código del resolutor, nunca el modelo, y no es una prueba: solo permite que el motor la vuelva a buscar.
+   */
+  facturaConsultada?: true;
 }
 
 /**
+ * `facturas` es la copia mínima de los documentos de este grupo. Es privada: no se envía a un modelo ni a la traza.
+ *
  * Una lista vacía significa que no propuso nada o que descartó todo. Si no puede terminar, lanza un error cuyo mensaje se
  * muestra a la persona y, si lo conoce, su `motivo` (ver LlmError).
  */
-export type Resolver = (group: AmbiguousGroup) => Promise<ResolverDecision[]>;
+export type Resolver = (group: AmbiguousGroup, facturas?: ContextoFacturas) => Promise<ResolverDecision[]>;
 
 // ---------------------------------------------------------------------------
 // Alternativas de un movimiento: un par o una suma de facturas de un solo RFC
@@ -668,6 +676,16 @@ export interface ReconcileOptions {
   resolverStats?: () => EstadisticasResolutor[];
   /** Reloj monotónico en milisegundos. */
   reloj?: () => number;
+  /** Índice de todos los CFDI leídos (ver crearIndiceFacturas). Sin él no hay evidencia de facturas relacionadas. */
+  facturas?: ContextoFacturas;
+}
+
+/** Qué comprobó el motor en la factura que liquida un complemento (traducido en src/i18n/analysis.ts). */
+function razonFactura({ foliosPagados }: PaymentEvent, senales?: SenalFactura[]): string[] {
+  if (!senales) return [];
+  const { serie = "", folio } = foliosPagados?.[0] ?? {};
+  const nombre = folio ? ` ${serie && !folio.startsWith(serie) ? serie + folio : folio}` : "";
+  return [`la factura${nombre} que liquida el complemento coincide en servicio y periodo (${senales.map((s) => s.valor).join(", ")})`];
 }
 
 const TIE_MARGIN = 0.08;
@@ -702,7 +720,7 @@ export async function reconcile(
   resolver?: Resolver,
   memoria?: MemoriaAlias,
   contrapartes?: Contraparte[],
-  { soloIndiscutibles = false, resolverStats, reloj = () => performance.now() }: ReconcileOptions = {},
+  { soloIndiscutibles = false, resolverStats, reloj = () => performance.now(), facturas }: ReconcileOptions = {},
 ): Promise<ReconcileOutput> {
   const evById = new Map(events.map((e) => [e.id, e]));
   const txById = new Map(txns.map((t) => [t.id, t]));
@@ -981,7 +999,8 @@ export async function reconcile(
     const turno = turnos++;
     const t0 = reloj();
     try {
-      const decisions = await resolver(g);
+      // Copias: lo que haga el resolutor con ellas no puede cambiar aquello con lo que se verifica su respuesta.
+      const decisions = await resolver(structuredClone(g), facturas && contextoDeGrupo(facturas, g));
       return { decisions, turno, ms: reloj() - t0 };
     } catch (e) {
       return { decisions: [], turno, ms: reloj() - t0, error: (e as Error).message, fallo: falloDe(e) };
@@ -998,9 +1017,11 @@ export async function reconcile(
     const { decisions, error, fallo, turno, ms } = outcomes[gi];
     const observada: EstadisticasResolutor | undefined = turno === undefined ? undefined : observadas[turno];
     const parDe = (d: ResolverDecision) => g.pairs.find((x) => x.txnId === d.txnId && x.eventId === d.eventId)!;
-    const { aceptadas, rechazadas } = verificarDecisiones(g, decisions, {
+    let contrastarFactura: ReturnType<typeof crearContrasteFacturas> | undefined;
+    const { aceptadas, rechazadas, porFactura } = verificarDecisiones(g, decisions, {
       disponible: (d) => !usedTx.has(d.txnId) && !usedEv.has(d.eventId),
       objetado: (d) => !!objecionFirme(g, parDe(d)),
+      ...(facturas ? { factura: (d) => (contrastarFactura ??= crearContrasteFacturas(facturas, g))(d.txnId, d.eventId) } : {}),
     });
     stats.rechazadasIa += rechazadas.length;
     const emitidas = observada?.propuestas.emitidas ?? decisions.length;
@@ -1012,8 +1033,9 @@ export async function reconcile(
       for (const { motivo } of rechazadas) investigacion.propuestas.rechazadas[motivo] = (investigacion.propuestas.rechazadas[motivo] ?? 0) + 1;
       investigacion.duracionMs = observada?.duracionMs ?? Math.round(ms!);
       if (observada) {
-        const { llamadas, herramientas, consultasRechazadas, tokens, modelo, respaldo } = observada;
+        const { llamadas, herramientas, consultasRechazadas, facturaRelacionada, tokens, modelo, respaldo } = observada;
         Object.assign(investigacion, { llamadas, herramientas, consultasRechazadas, tokens: tokens ?? undefined, consumo: estadoConsumo(observada), modelo, respaldo });
+        if (facturaRelacionada) investigacion.facturaRelacionada = { ...facturaRelacionada, aceptadas: porFactura.size };
       }
     }
     investigaciones.push(investigacion);
@@ -1021,7 +1043,7 @@ export async function reconcile(
       const p = parDe(d);
       usedTx.add(d.txnId);
       usedEv.add(d.eventId);
-      matches.push({ txnId: d.txnId, eventIds: [d.eventId], method: "llm", confidence: d.confidence, diferencia: p.diferencia, razones: [...p.razones, `IA: ${d.razon}`] });
+      matches.push({ txnId: d.txnId, eventIds: [d.eventId], method: "llm", confidence: d.confidence, diferencia: p.diferencia, razones: [...p.razones, ...razonFactura(evById.get(d.eventId)!, porFactura.get(d)), `IA: ${d.razon}`] });
       stats.resueltosIa++;
       if (p.alias !== undefined) stats.porAlias++;
     }

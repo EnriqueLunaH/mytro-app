@@ -219,7 +219,7 @@ function anotarCandidatos(resolver: Resolver): { resolver: Resolver; huella: () 
   const recibidos: string[] = [];
   const anotar = ({ txns, events, pairs }: AmbiguousGroup) =>
     recibidos.push(sha256([porId(txns), porId(events), pairs.map((p) => sha256(p)).sort()]));
-  return { resolver: (g) => (anotar(g), resolver(g)), huella: () => sha256([...recibidos].sort()) };
+  return { resolver: (g, facturas) => (anotar(g), resolver(g, facturas)), huella: () => sha256([...recibidos].sort()) };
 }
 
 // ---------------------------------------------------------------------------
@@ -446,6 +446,10 @@ function verificarResolutor(t: TrazaResolutor, falla: (ok: boolean, mensaje: str
   const ps = t.grupos.flatMap((g) => g.propuestas ?? []);
   const { descartadas, entregadas, aceptadas, rechazadas } = t.propuestas;
   falla(descartadas === sumar(ps.map((p) => conteos(p.descartadas))) && entregadas === sumar(ps.map((p) => p.entregadas)) && aceptadas === sumar(ps.map((p) => p.aceptadas)) && rechazadas === sumar(ps.map((p) => conteos(p.rechazadas))) && entregadas === aceptadas + rechazadas, "las propuestas no son la suma de sus empates");
+  const fs = t.grupos.flatMap((g) => g.facturaRelacionada ?? []);
+  const total = t.facturaRelacionada ?? { consultas: 0, conEvidencia: 0, aceptadas: 0 };
+  falla((["consultas", "conEvidencia", "aceptadas"] as const).every((k) => total[k] === sumar(fs.map((f) => f[k]))), "las consultas de facturas relacionadas no son la suma de sus empates");
+  falla(t.grupos.every(({ facturaRelacionada: f, herramientas, propuestas }) => !f || (f.aceptadas <= f.conEvidencia && f.conEvidencia <= f.consultas && f.consultas <= (herramientas?.contrastarPar ?? 0) && f.aceptadas <= (propuestas?.aceptadas ?? 0))), "las consultas de facturas relacionadas no caben en las del empate");
 }
 
 /**

@@ -64,10 +64,10 @@ export function createStrandsDiferido(opciones: OpcionesStrands): { resolver: Re
   const posiciones: number[] = [];
   let peticiones = 0;
   return {
-    resolver: async (grupo) => {
+    resolver: async (grupo, facturas) => {
       const peticion = peticiones++;
       const lista = await (carga ??= iniciar());
-      const respuesta = lista.resolver(grupo);
+      const respuesta = lista.resolver(grupo, facturas);
       posiciones[peticion] = lista.stats().length - 1;
       return respuesta;
     },

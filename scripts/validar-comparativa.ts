@@ -20,6 +20,7 @@ const rechazadas = z.partialRecord(z.enum(["par-ajeno", "confianza", "contradicc
 
 const metrica = z.object({ precision: z.number().min(0).max(1), recall: z.number().min(0).max(1), tp: n, fp: n, fn: n });
 const tasa = z.object({ numerador: n, denominador: n, valor: z.number().min(0).max(1).nullable() }).refine((t) => t.numerador <= t.denominador, "el numerador supera al denominador");
+const facturaRelacionada = z.object({ consultas: n, conEvidencia: n, aceptadas: n });
 const propuestas = z.object({
   emitidas: n.optional(),
   descartadas: z.object({ sinPar: n, sinContraste: n, confianzaInvalida: n }).optional(),
@@ -75,6 +76,7 @@ const resolutor = z.object({
   propuestas: z.object({ emitidas: n.optional(), descartadas: n, entregadas: n, aceptadas: n, rechazadas: n }),
   llamadas: n.optional(),
   herramientas: herramientas.optional(),
+  facturaRelacionada: facturaRelacionada.optional(),
   consumo: consumo.optional(),
   grupos: z.array(
     z.object({
@@ -86,6 +88,7 @@ const resolutor = z.object({
       llamadas: n.optional(),
       herramientas: herramientas.optional(),
       consultasRechazadas: n.optional(),
+      facturaRelacionada: facturaRelacionada.optional(),
       tokens: tokens.optional(),
       consumo: consumo.optional(),
       modelo: z.string().optional(),

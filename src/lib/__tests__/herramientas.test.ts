@@ -362,7 +362,7 @@ describe("A4 y A11: instrucciones incrustadas y ausencia de efectos", () => {
   it("el módulo solo importa Zod y funciones puras de consulta", () => {
     const fuente = readFileSync("src/lib/ai/herramientas.ts", "utf8");
     const importados = [...fuente.matchAll(/^import .*? from "(.+)";$/gm)].map((m) => m[1]).sort();
-    expect(importados).toEqual(["../evidencia", "../memoria", "../reconcile", "../texto", "../types", "zod"]);
+    expect(importados).toEqual(["../evidencia", "../facturas-relacionadas", "../memoria", "../reconcile", "../texto", "../types", "zod"]);
     expect(fuente).toContain('import { rfcPorAlias, RUIDO_BANCARIO, type MemoriaAlias } from "../memoria"');
     expect(fuente).not.toMatch(/aplicarRevision|aprenderAlias|olvidarAlias|localStorage|fetch\(|console\.|process\.|import\(/);
   });

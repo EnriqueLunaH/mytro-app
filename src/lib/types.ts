@@ -220,12 +220,21 @@ export interface SeleccionMotor {
  */
 export type EstadoConsumo = "sin-llamadas" | "completo" | "parcial" | "desconocido";
 
+/** Contrastes que además consultaron la factura que liquida un complemento. Ya están incluidos en los de `herramientas`. */
+export interface ConsultasFactura {
+  consultas: number;
+  /** De las anteriores, las que encontraron evidencia distintiva. */
+  conEvidencia: number;
+}
+
 /** Lo que un resolutor observó en un grupo. Un campo ausente es un dato que ese resolutor no conoce. */
 export interface EstadisticasResolutor {
   llamadas?: number;
   /** Consultas por nombre de herramienta. */
   herramientas?: Record<string, number>;
   consultasRechazadas?: number;
+  /** Ausente si no se hizo ninguna. */
+  facturaRelacionada?: ConsultasFactura;
   propuestas: { emitidas: number; sinPar?: number; sinContraste?: number; confianzaInvalida?: number; entregadas: number };
   duracionMs?: number;
   /** `null` si ninguna llamada informó su consumo. */
@@ -264,6 +273,8 @@ export interface InvestigacionGrupo {
   llamadas?: number;
   herramientas?: Record<string, number>;
   consultasRechazadas?: number;
+  /** `aceptadas`: las que se aceptaron solo por esa evidencia. También cuentan en `propuestas.aceptadas`. */
+  facturaRelacionada?: ConsultasFactura & { aceptadas: number };
   tokens?: { entrada: number; salida: number };
   consumo?: EstadoConsumo;
   modelo?: string;
@@ -283,6 +294,8 @@ export interface TrazaResolutor {
   /** Ausentes si algún grupo no las informa. */
   llamadas?: number;
   herramientas?: Record<string, number>;
+  /** Suma de los empates. Ausente si ninguno consultó una factura relacionada. */
+  facturaRelacionada?: ConsultasFactura & { aceptadas: number };
   /** Qué tan completo es `llm`. Los tokens de `grupos` son su desglose: no se suman a él. */
   consumo?: EstadoConsumo;
   grupos: InvestigacionGrupo[];
