@@ -1,27 +1,58 @@
 # Mytro — CFDI reconciliation with AI agents
 
 > **Automatic bookkeeping reconciliation for small businesses in a country with mandatory e-invoicing.**
-> Spanish write-up of the idea: [IDEA.md](IDEA.md).
+> **Live demo:** [mytro-app.vercel.app](https://mytro-app.vercel.app/) · Spanish write-up of the idea: [IDEA.md](IDEA.md).
 
 In Mexico every sale and every deductible expense must be backed by a **CFDI**, an XML e-invoice stamped by the tax authority (SAT). Each month, millions of freelancers and small businesses have to match their CFDIs against their bank statement and catch problems before filing taxes. Today they do it by hand in Excel or pay an accountant.
 
-Mytro takes the month's CFDI XML files and the bank statement (CSV, PDF or pasted text) and returns:
+Mytro takes the month's CFDI XML files and the bank statement (CSV, PDF, or a `.txt` file with the text copied from a PDF) and returns:
 
 - **Matches** between invoices and bank movements, each with its evidence and a confidence score.
 - **Findings** with concrete fixes: expenses without an invoice, income that was never invoiced, PPD invoices missing their payment complement, cash expenses over $2,000 (non-deductible), invoices issued to the wrong tax ID, and more.
 - A **human review queue** for genuine ties, so the system never guesses.
 - A **trace** of every step each agent took.
 
+## Live demo
+
+[mytro-app.vercel.app](https://mytro-app.vercel.app/) needs no account. Press **Reconcile sample data** to run a fictitious month. Its configuration on Dec 31, 2026:
+
+| Part | In the live demo |
+|---|---|
+| Model | `gpt-4.1-mini` on Azure, through the [OpenAI-compatible adapter](src/lib/ai/compat.ts) |
+| Tie resolver | The [Strands agent](src/lib/ai/strands.ts) |
+| Fallback model | None. If the model fails, ties go to human review |
+| Bank statement | CSV or TXT. **PDF files are rejected with an error**, because this adapter only sends text: copy the PDF's text into a `.txt` file. Reading PDF files directly needs Gemini or Claude |
+
+[`GET /api/reconcile`](https://mytro-app.vercel.app/api/reconcile) returns the active model and resolver.
+
+One recorded run of each sample there, on Dec 31, 2026:
+
+- **Sample month:** 13 of 13 matches and 8 of 8 findings. The agent resolved the only tie with 2 model calls and 4 tool calls, in 3.1 s and 3,456 tokens, and the verifier accepted its 2 proposals.
+- **Recurring clients, month 1:** the agent investigated 2 ties and abstained on both, so they went to human review.
+
+These runs show that the deployed system works. They are not a benchmark: see [Measured accuracy](#measured-accuracy).
+
 ## Architecture
 
 ```
- CFDI XML ─► [CFDI parser]  deterministic ──────────┐
-                                                    ├─► [Reconciler] ─► [Tie resolver (LLM)] ─► [Auditor] ─► report
- Bank CSV ─► [CSV reader]   deterministic ──┐       │    rules first     only real ties, ids and   tax rules
- Bank PDF ─► [Extractor (LLM)] ─────────────┴─► balance-chain check      confidence ≥ 0.75 enforced
-                 └── self-corrects once if the running balance doesn't add up
+ CFDI XML ──► [CFDI parser]    code ─────────────────────┐
+ Bank CSV ──► [CSV reader]     code ──┐                  ├──► [Reconciler]  code: rules first; their
+ PDF / TXT ─► [Bank extractor] LLM ───┴─► balance check ─┘         │        matches go to the auditor
+                    ▲                          │                   │ only real ties
+                    └─ one correction round ───┘                   ▼
+                                                            [Tie resolver]  LLM: Strands agent with
+                                                                   │        read-only tools, or classic
+                                                                   │ proposals
+                                                                   ▼
+                                                         [Evidence verifier]  code: confidence ≥ 0.75
+                                                             │         │      and distinctive evidence
+                                                    accepted │         │ everything else
+                                                             ▼         ▼
+                                     report ◄── [Auditor]  code      [Human review] ──► [Alias memory]
+                                                tax rules                               in the browser,
+                                                                                        for later months
 
- LLM = Gemini (Google AI Studio) or Claude, behind one provider interface (src/lib/ai/)
+ LLM = Gemini, Claude or any OpenAI-compatible API (Azure, Groq, Ollama), chosen by configuration (src/lib/ai/)
 ```
 
 Design principle: **use the LLM only where it adds value, and verify everything it says.**
@@ -31,22 +62,22 @@ Design principle: **use the LLM only where it adds value, and verify everything 
 | CFDI parser | Reads stamped XML (CFDI 4.0 / 3.3, Pagos 2.0 complement) | No | Rejects unstamped or invalid XML, de-duplicates UUIDs |
 | Bank extractor | Turns PDF/text statements into transactions | Yes (structured output) | Zod schema; running-balance check row by row, plus opening + net = closing; one self-correction round with the exact failures; no report if the mismatch persists |
 | Reconciler | Scores every (invoice, movement) pair by amount, date and counterparty name; mutual-best matching with a margin; subset-sum for one payment covering several invoices | No | Ties are never broken by rules |
-| Tie resolver | Reads invoice concepts and bank descriptions to break real ties | Yes (structured output) | Can only pick candidate pairs; each id used once; confidence ≥ 0.75 **and** distinctive evidence in the source data (`evidencia.ts`), or it goes to human review; on API failure everything goes to review |
+| Tie resolver | Reads invoice concepts and bank descriptions to break real ties. Two engines: the **Strands agent** decides which read-only tools to call, and the **classic** resolver makes one structured call per tie | Yes (tool calling or structured output) | Can only pick candidate pairs; the agent can only propose a pair it has already checked with `contrastarPar`; each id used once; confidence ≥ 0.75 **and** distinctive evidence in the source data (`evidencia.ts`), or it goes to human review; on API failure everything goes to review |
 | Auditor | Mexican tax rules (PUE/PPD, payment complements, cash > $2,000, UsoCFDI S01, wrong receiver RFC, unmatched income/expenses) | No | Every finding points to a specific CFDI or bank movement |
 
-The app works **without an API key**: CSV statements are read deterministically and ties go to the review queue. With a key, PDF statements and tie-breaking are enabled.
+The app works **without an API key**: CSV statements are read deterministically and ties go to the review queue. With a key, tie-breaking and statements in text are enabled. PDF files also need Gemini or Claude, because the OpenAI-compatible adapter only sends text.
 
 ### Model-agnostic by design
 
-The agents never import a model SDK (the optional [Strands tie resolver](src/lib/ai/strands.ts) is the exception; see [below](#run-it)). They ask an `LlmProvider` for "JSON that matches this Zod schema" ([`src/lib/ai/types.ts`](src/lib/ai/types.ts)), and every answer is validated against that schema before an agent sees it. Three adapters ship today:
+The agents never import a model SDK (the [Strands tie resolver](src/lib/ai/strands.ts) is the exception: it uses the Strands Agents SDK with its OpenAI model client; see [below](#run-it)). They ask an `LlmProvider` for "JSON that matches this Zod schema" ([`src/lib/ai/types.ts`](src/lib/ai/types.ts)), and every answer is validated against that schema before an agent sees it. Three adapters ship today:
 
 | Provider | Adapter | Notes |
 |---|---|---|
-| **Gemini** (Google AI Studio) | [`ai/gemini.ts`](src/lib/ai/gemini.ts) | Default when `GEMINI_API_KEY` is set (model `gemini-3.5-flash-lite`). JSON Schema output, PDFs as inline data, retries with backoff. Has a free tier, which the live demo uses |
+| **Gemini** (Google AI Studio) | [`ai/gemini.ts`](src/lib/ai/gemini.ts) | Default when `GEMINI_API_KEY` is set (model `gemini-3.5-flash-lite`). JSON Schema output, PDFs as inline data, retries with backoff. Has a free tier |
 | **Claude** (Anthropic) | [`ai/claude.ts`](src/lib/ai/claude.ts) | Used when only `ANTHROPIC_API_KEY` is set, or with `MYTRO_PROVIDER=claude`. Structured outputs, native PDF input, effort control, server-side fallback when a request is declined |
-| **Qwen** via any OpenAI-compatible API ([Groq](https://console.groq.com) or a local [Ollama](https://ollama.com)) | [`ai/compat.ts`](src/lib/ai/compat.ts) | The **fallback** when `GROQ_API_KEY` (or `MYTRO_FALLBACK_BASE_URL`) is set: if Gemini is saturated (503), out of quota (429), slow or returns invalid output, the same request goes to `qwen/qwen3.8-27b`. JSON mode with the schema in the prompt, Qwen's reasoning hidden. Text only, so a PDF stays with the primary model. Also usable alone with `MYTRO_PROVIDER=compat` |
+| **Any OpenAI-compatible API**: Azure, [Groq](https://console.groq.com) or a local [Ollama](https://ollama.com) | [`ai/compat.ts`](src/lib/ai/compat.ts) | Works alone with `MYTRO_PROVIDER=compat`, which is how the live demo runs `gpt-4.1-mini` on Azure. It is also the **fallback** when `GROQ_API_KEY` (or `MYTRO_FALLBACK_BASE_URL`) is set: if Gemini is saturated (503), out of quota (429), slow or returns invalid output, the same request goes to `qwen/qwen3.8-27b`. JSON mode with the schema in the prompt, Qwen's reasoning hidden. Text only: as a fallback it leaves PDF files to the primary model, and alone it rejects them |
 
-**Fallback** ([`ai/fallback.ts`](src/lib/ai/fallback.ts)): with a fallback configured, the primary model does not retry and gets at most 25 s per call, leaving time in the request budget for Qwen to answer. The trace marks every step answered by the fallback (`fallback: qwen/…`), and the evaluation scripts turn it off so each run measures a single model.
+**Fallback** ([`ai/fallback.ts`](src/lib/ai/fallback.ts)): with a fallback configured, the primary model does not retry and gets at most 25 s per call, leaving time in the request budget for Qwen to answer. The trace marks every step answered by the fallback (`fallback: qwen/…`), and the evaluation scripts turn it off so each run measures a single model. The live demo has no fallback configured.
 
 Swapping models is a configuration change, and `npm run eval` measures whichever provider is active against the same ground truth.
 
@@ -58,6 +89,7 @@ Swapping models is a configuration change, and `npm run eval` measures whichever
 | The primary model hangs (saturated free tier) | With a fallback, it gets at most 25 s per call, then Qwen answers within the same request budget | `ai/fallback.ts` |
 | A call would outlive the serverless limit (120 s) | One time budget per request: each call gets only the time left, and the extractor skips its self-correction round if there is no time | `deadline.ts`, `ai/types.ts` (`ensureTime`) |
 | The model declines or is cut off | Clear error (Claude also retries on its server-side fallback model) | `ai/*.ts` |
+| A PDF file reaches a provider that only reads text | The run stops with HTTP 422 and asks for the document's text. The model is not called | `ai/compat.ts` |
 | Output is not valid JSON or does not match the schema | Discarded, never partially used | `ai/*.ts` |
 | Wrong model id for the key | Clear error naming `MYTRO_GEMINI_MODEL` | `ai/gemini.ts` |
 | The model invents an id or is unsure | Only candidate pairs with confidence ≥ 0.75 are accepted, and only if the invoice number, concept or name in the bank description sets them apart from every rival; the rest goes to review | `evidencia.ts`, `reconcile.ts` |
@@ -71,7 +103,7 @@ Every failure path above is covered by a test in `src/lib/__tests__/`.
 
 ## Measured accuracy
 
-> **[Comparative report](docs/informe-comparativo.md)**: rules, model alone, classic resolver and Strands agent over the same 16 cases, next to a deterministic control with no model, plus the study of memory across months. It is generated from the stored measurements and checked in CI. The AI modes of that comparison are not measured yet. The tables below are earlier, dated measurements with other models and an earlier version of the scorer, so their numbers should not be mixed with the report's.
+> **[Comparative report](docs/informe-comparativo.md)**: rules, model alone, classic resolver and Strands agent over the same 16 cases, next to a deterministic control with no model, plus the study of memory across months. It is generated from the stored measurements and checked in CI. The AI modes of that comparison are not measured yet, including the Strands agent that the live demo runs. The tables below are earlier, dated measurements with the classic resolver, other models and an earlier version of the scorer, so their numbers do not describe the agent and should not be mixed with the report's.
 
 Because a CFDI is exact data, we can build a dataset with a **known correct answer** and measure the pipeline. `npm run eval` runs it and writes [`src/data/eval-results.json`](src/data/eval-results.json); the app shows that file as-is. Nothing is typed by hand.
 
@@ -169,6 +201,8 @@ cp .env.example .env.local   # paste GEMINI_API_KEY (free at aistudio.google.com
 npm run dev                  # http://localhost:3000
 ```
 
+With only `GEMINI_API_KEY`, ties go to the classic resolver. To run the Strands agent as the live demo does, use the [variables below](#choosing-the-engine-that-investigates-ties).
+
 | Command | What it does |
 |---|---|
 | `npm test` | Unit and end-to-end tests (parser, CSV reader, balance check, reconciler, resolver guardrails, auditor, full pipeline vs. ground truth) |
@@ -189,9 +223,11 @@ CI (GitHub Actions) runs typecheck, lint, tests, the accuracy gate, the alias me
 
 Optional environment variables: `GROQ_API_KEY` (enables the Qwen fallback through Groq), `MYTRO_FALLBACK_BASE_URL` (another OpenAI-compatible API for the fallback, e.g. `http://localhost:11434/v1` for Ollama), `MYTRO_FALLBACK_MODEL` (default `qwen/qwen3.8-27b`; with Ollama, the local tag such as `qwen3:8b`), `MYTRO_FALLBACK_API_KEY`, `MYTRO_FALLBACK=0` (turn the fallback off), `MYTRO_PROVIDER` (`gemini`, `claude` or `compat`), `MYTRO_GEMINI_MODEL` (default `gemini-3.5-flash-lite`; check which models your key can use in AI Studio), `MYTRO_MODEL` (Claude model), `MYTRO_DISABLE_LLM=1`, `MYTRO_AI_PER_IP` (AI reconciliations per IP every 10 minutes, default 8) and `MYTRO_AI_PER_DAY` (default 300). The quota is kept in memory per server instance; a shared store such as Redis would replace it in production.
 
-**Privacy:** on Gemini's free tier, Google may use submitted content to improve its products, so the live demo asks users to upload test or anonymized data only. With real taxpayer data, use a paid tier or Claude.
+**Privacy:** upload only test or anonymized data to the live demo. It sends the evidence of each tie, and the whole statement when it is a TXT file, to a model on Azure. On Gemini's free tier, Google may use submitted content to improve its products, and the app shows a warning when Gemini is the active provider. With real taxpayer data, use a paid tier or Claude.
 
-**Choosing the engine that investigates ties.** `MYTRO_RESOLVER` is read only on the server: `clasico` (default) or `strands`. The Strands agent queries the evidence with read-only tools, at most 3 model calls, 6 tool calls and 1,024 output tokens per call for each tie. It only runs when the active provider is an OpenAI-compatible API with an explicit destination:
+### Choosing the engine that investigates ties
+
+`MYTRO_RESOLVER` is read only on the server: `clasico` (default) or `strands`. The Strands agent queries the evidence with read-only tools, at most 3 model calls, 6 tool calls and 1,024 output tokens per call for each tie. It only runs when the active provider is an OpenAI-compatible API with an explicit destination:
 
 ```
 MYTRO_RESOLVER=strands
@@ -201,9 +237,9 @@ MYTRO_FALLBACK_MODEL=a-model-with-tool-calling
 MYTRO_FALLBACK_API_KEY=...
 ```
 
-If something is missing, ties go to human review and the trace says why: Mytro does not switch provider or engine on its own. Both engines go through the same verifier and report the same counters per tie (proposals, rejections, abstentions, failures, calls, tokens and time). So far the Strands engine has only been tested against a simulated model.
+If something is missing, ties go to human review and the trace says why: Mytro does not switch provider or engine on its own. Both engines go through the same verifier and report the same counters per tie (proposals, rejections, abstentions, failures, calls, tokens and time). The live demo runs the Strands engine with a real model, but its accuracy has not been benchmarked yet: the automated tests use a simulated model.
 
-**Azure deployments.** Point `MYTRO_FALLBACK_BASE_URL` to `https://<resource>.services.ai.azure.com/openai/v1` (or `<resource>.openai.azure.com`) and set `MYTRO_FALLBACK_MODEL` to the deployment name. What a model accepts depends on its profile ([`ai/azure.ts`](src/lib/ai/azure.ts)): GPT-5 Nano and GPT-6 Luna get `max_completion_tokens` and no `temperature`, and Luna also gets `reasoning_effort: "none"` with tools. The profile is inferred only when the deployment has the exact catalog name; for a custom name set `MYTRO_FALLBACK_PERFIL=nano|luna|deepseek` on the server.
+**Azure deployments.** Point `MYTRO_FALLBACK_BASE_URL` to `https://<resource>.services.ai.azure.com/openai/v1` (or `<resource>.openai.azure.com`) and set `MYTRO_FALLBACK_MODEL` to the deployment name. What a model accepts depends on its profile ([`ai/azure.ts`](src/lib/ai/azure.ts)): GPT-5 Nano and GPT-6 Luna get `max_completion_tokens` and no `temperature`, and Luna also gets `reasoning_effort: "none"` with tools. The profile is inferred only when the deployment has the exact catalog name; for a custom name set `MYTRO_FALLBACK_PERFIL=nano|luna|deepseek` on the server. Other models, such as the live demo's `gpt-4.1-mini`, use the general settings and need no profile.
 
 `npm run prueba:azure` checks whether one deployment completes the whole exchange on a single synthetic tie, and says whether a failure is a configuration problem, an incompatibility between the deployment and the request, a rejection without an identified cause, an abstention or a wrong decision. From an Azure error it only shows recognized codes, types and parameter paths, plus the request id:
 
@@ -216,7 +252,9 @@ If something is missing, ties go to human review and the trace says why: Mytro d
 
 Exit code: 0 correct decision accepted, 2 invalid configuration (nothing was sent), 1 anything else.
 
-Stack: Next.js 15, TypeScript, Tailwind, Google Gen AI SDK (Gemini), Anthropic TypeScript SDK (Claude), plain `fetch` for OpenAI-compatible APIs (Groq, Ollama), Strands Agents SDK (optional tie resolver), Zod, fast-xml-parser, Vitest.
+### Stack
+
+Next.js 15, React 19, TypeScript, Tailwind CSS, HeroUI, Strands Agents SDK with the OpenAI SDK (tie resolver agent), Google Gen AI SDK (Gemini), Anthropic TypeScript SDK (Claude), plain `fetch` for OpenAI-compatible APIs (Azure, Groq, Ollama), Zod, fast-xml-parser, Vitest. The live demo is hosted on Vercel.
 
 ## Scope
 
