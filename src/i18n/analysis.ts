@@ -200,6 +200,7 @@ const STEPS_EN: Record<string, string> = {
   "Construir pagos esperados": "Build the expected payments",
   "Emparejar facturas ↔ movimientos": "Match invoices ↔ movements",
   "Usar memoria de alias": "Use the alias memory",
+  "Memoria de alias": "Alias memory",
   "Desempatar candidatos": "Break ties between candidates",
   "Aplicar reglas fiscales": "Apply tax rules",
   "Confirmar candidatos": "Confirm candidates",
@@ -237,6 +238,11 @@ const DETAIL_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [
     /^(\d+) conciliación\(es\) usaron un alias aprendido; (\d+) alias en memoria, (\d+) en conflicto$/,
     (m) => `${m[1]} match(es) used a learned alias; ${m[2]} alias(es) in memory, ${m[3]} in conflict`,
+  ],
+  [/^La memoria de alias enviada no es válida; se ignoró\.$/, () => "The alias memory that was sent is not valid; it was ignored."],
+  [
+    /^La memoria de alias enviada no corresponde a este contribuyente o ejemplo; se ignoró\.$/,
+    () => "The alias memory that was sent does not belong to this taxpayer or sample; it was ignored.",
   ],
   [/^(\d+) decisión\(es\) aceptada\(s\) con confianza ≥ 75 %$/, (m) => `${m[1]} decision(s) accepted with confidence ≥ 75%`],
   [

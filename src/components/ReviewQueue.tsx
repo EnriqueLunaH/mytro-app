@@ -13,6 +13,8 @@ const NINGUNA = "__ninguna__";
 interface ReviewQueueProps {
   result: ReconciliationResult;
   evLabel: (eventId: string) => string;
+  /** La memoria se está actualizando: se conservan las selecciones, pero no se puede confirmar aún. */
+  ocupada: boolean;
   onConfirm: (itemId: string, decisiones: DecisionHumana[]) => void;
 }
 
@@ -22,7 +24,7 @@ interface GrupoRevisionProps extends ReviewQueueProps {
   evById: Map<string, PaymentEvent>;
 }
 
-function GrupoRevision({ result, item, movimientos, evById, evLabel, onConfirm }: GrupoRevisionProps) {
+function GrupoRevision({ result, item, movimientos, evById, evLabel, ocupada, onConfirm }: GrupoRevisionProps) {
   const { t, lang, locale } = useI18n();
   const [seleccion, setSeleccion] = useState<Record<string, string[]>>({});
   const moneda = new Intl.NumberFormat(locale, { style: "currency", currency: "MXN", currencyDisplay: "narrowSymbol" });
@@ -37,7 +39,9 @@ function GrupoRevision({ result, item, movimientos, evById, evLabel, onConfirm }
   }));
 
   let mensaje: MessageKey | null = null;
-  if (obsoletas.some(Boolean)) {
+  if (ocupada) {
+    mensaje = "review.busy";
+  } else if (obsoletas.some(Boolean)) {
     mensaje = "review.outdated";
   } else if (marcados.some((valores) => valores.length === 0)) {
     mensaje = "review.pending";
@@ -113,7 +117,7 @@ function GrupoRevision({ result, item, movimientos, evById, evLabel, onConfirm }
   );
 }
 
-export function ReviewQueue({ result, evLabel, onConfirm }: ReviewQueueProps) {
+export function ReviewQueue({ result, evLabel, ocupada, onConfirm }: ReviewQueueProps) {
   const { t } = useI18n();
   if (result.review.length === 0) return <p className="text-sm text-muted">{t("review.none")}</p>;
 
@@ -130,6 +134,7 @@ export function ReviewQueue({ result, evLabel, onConfirm }: ReviewQueueProps) {
           movimientos={item.txnIds.map((id) => txById.get(id)!)}
           evById={evById}
           evLabel={evLabel}
+          ocupada={ocupada}
           onConfirm={onConfirm}
         />
       ))}

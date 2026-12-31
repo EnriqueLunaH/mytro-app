@@ -2,9 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   borrarContexto,
   borrarLegado,
-  cargarMemoria,
   guardarContexto,
-  guardarMemoria,
   hayLegado,
   leerContexto,
 } from "../../components/memoria-local";
@@ -327,10 +325,9 @@ describe("Memoria antigua sin titular", () => {
     expect(hayLegado()).toEqual(ok(false));
   });
 
-  it("mantiene operativas las funciones que usa el cliente actual", () => {
-    expect(cargarMemoria()).toEqual(MEMORIA_VACIA);
-    guardarMemoria(memoria1);
-    expect(cargarMemoria()).toEqual(memoria1);
-    expect(almacen.copia()).toEqual({ [LEGADO]: JSON.stringify(memoria1) });
+  it("el adaptador ya no exporta el acceso global", async () => {
+    const adaptador = await import("../../components/memoria-local");
+    expect(adaptador).not.toHaveProperty("cargarMemoria");
+    expect(adaptador).not.toHaveProperty("guardarMemoria");
   });
 });

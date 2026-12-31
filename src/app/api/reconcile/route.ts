@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { claveContexto, contextoCarga, contextoMuestra, type ContextoMemoria } from "@/lib/contexto-memoria";
 import { createDeadline } from "@/lib/deadline";
 import { evaluate } from "@/lib/evaluate";
 import { parseIdioma, pick, type Idioma } from "@/lib/idioma";
@@ -21,8 +22,30 @@ const MAX_BANK_BYTES = 10 * 1024 * 1024;
 
 type Note = NonNullable<PipelineOptions["notes"]>[number];
 
-function leerMemoria(valor: unknown, notes: Note[], idioma: Idioma): MemoriaAlias | undefined {
+/** ¿La memoria enviada es del contribuyente o del ejemplo que se va a conciliar? */
+function mismoContexto(valor: unknown, esperado: ContextoMemoria | null): boolean {
+  try {
+    const recibido = claveContexto(typeof valor === "string" && valor.length <= 200 ? JSON.parse(valor) : valor);
+    return recibido !== null && recibido === claveContexto(esperado);
+  } catch {
+    return false;
+  }
+}
+
+function leerMemoria(valor: unknown, contexto: unknown, esperado: ContextoMemoria | null, notes: Note[], idioma: Idioma): MemoriaAlias | undefined {
   if (valor === undefined || valor === null) return undefined;
+  if (!mismoContexto(contexto, esperado)) {
+    notes.push({
+      step: pick(idioma, "Memoria de alias", "Alias memory"),
+      detail: pick(
+        idioma,
+        "La memoria de alias enviada no corresponde a este contribuyente o ejemplo; se ignoró.",
+        "The alias memory that was sent does not belong to this taxpayer or sample; it was ignored.",
+      ),
+      status: "aviso",
+    });
+    return undefined;
+  }
   try {
     const datos: unknown = typeof valor === "string" && valor.length <= 200_000 ? JSON.parse(valor) : valor;
     const memoria = parseMemoria(datos);
@@ -98,12 +121,12 @@ export async function POST(req: Request) {
 
     // Modo demo: datos de ejemplo generados en el servidor + evaluación contra la respuesta correcta.
     if (contentType.includes("application/json")) {
-      const body = (await req.json().catch(() => ({}))) as { banco?: "csv" | "text"; ia?: boolean; idioma?: unknown; ejemplo?: unknown; memoria?: unknown };
+      const body = (await req.json().catch(() => ({}))) as { banco?: "csv" | "text"; ia?: boolean; idioma?: unknown; ejemplo?: unknown; contextoMemoria?: unknown; memoria?: unknown };
       idioma = parseIdioma(body.idioma);
       const ejemplo = body.ejemplo === "recurrente-1" || body.ejemplo === "recurrente-2" || body.ejemplo === "recurrente-3" ? body.ejemplo : "nov";
       const ds = ejemplo === "nov" ? buildSampleDataset() : buildRecurringMonths({ seed: 1, meses: 3 })[Number(ejemplo.slice(-1)) - 1];
       const bank: BankInput = ejemplo === "nov" && body.banco === "text" ? { name: ds.bankText.name, content: ds.bankText.content, kind: "text" } : { name: ds.bankCsv.name, content: ds.bankCsv.content, kind: "csv" };
-      const memoria = leerMemoria(body.memoria, notes, idioma);
+      const memoria = leerMemoria(body.memoria, body.contextoMemoria, contextoMuestra(body.ejemplo), notes, idioma);
       const opts = aiOptions(req, bank.kind, body.ia !== false, notes, idioma);
       if ("limited" in opts) return tooMany(opts.limited, idioma);
       const result = await runPipeline(ds.cfdiFiles, bank, { ...opts, memoria });
@@ -160,7 +183,7 @@ export async function POST(req: Request) {
     const cfdiFiles = await Promise.all(xmlFiles.filter((f) => f.size <= MAX_XML_BYTES).map(async (f) => ({ name: f.name, content: await f.text() })));
     const bank: BankInput = { name: bankFile.name, kind, content };
 
-    const memoria = leerMemoria(form.get("memoria"), notes, idioma);
+    const memoria = leerMemoria(form.get("memoria"), form.get("contextoMemoria"), contextoCarga(rfc), notes, idioma);
     const opts = aiOptions(req, kind, true, notes, idioma);
     if ("limited" in opts) return tooMany(opts.limited, idioma);
     const result = await runPipeline(cfdiFiles, bank, { ...opts, rfc, memoria });

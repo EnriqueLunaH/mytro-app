@@ -10,7 +10,7 @@ export type ContextoMemoria =
 
 export type ResultadoLocal<T> =
   | { ok: true; valor: T }
-  | { ok: false; motivo: "contexto" | "datos" | "almacenamiento" };
+  | { ok: false; motivo: "contexto" | "datos" | "almacenamiento" | "conflicto" };
 
 /** Mismo formato que acepta src/app/api/reconcile/route.ts. */
 const FORMATO_RFC = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/i;

@@ -1,5 +1,5 @@
 import { claveContexto, type ContextoMemoria, type ResultadoLocal } from "@/lib/contexto-memoria";
-import { MEMORIA_VACIA, parseMemoria, type MemoriaAlias } from "@/lib/memoria";
+import { parseMemoria, type MemoriaAlias } from "@/lib/memoria";
 
 /** Memoria anterior a los contextos: no se sabe de qué contribuyente es, así que nunca se migra. */
 const CLAVE_MEMORIA = "mytro-memoria-v1";
@@ -34,12 +34,18 @@ export function leerContexto(c: ContextoMemoria | null): ResultadoLocal<MemoriaA
   return clave ? leerClave(clave) : fallo("contexto");
 }
 
+const mismaMemoria = (a: MemoriaAlias, b: MemoriaAlias) => JSON.stringify(parseMemoria(a)) === JSON.stringify(parseMemoria(b));
+
 /**
  * Reemplaza la memoria del contexto por la que devolvió `aplicarRevision`.
  * "datos": la memoria nueva no es válida o la guardada está dañada. En ambos casos se conserva
  * lo guardado; una memoria dañada solo se reemplaza después de `borrarContexto`.
+ *
+ * Con `base`, la última memoria sincronizada, responde "conflicto" si lo guardado ya es otra cosa.
+ * Comparar y escribir son dos pasos: para que otra pestaña no se cuele en medio, el cliente lo
+ * llama desde `conExclusion` (ver sesion-memoria.ts).
  */
-export function guardarContexto(c: ContextoMemoria | null, memoria: MemoriaAlias): ResultadoLocal<void> {
+export function guardarContexto(c: ContextoMemoria | null, memoria: MemoriaAlias, base?: MemoriaAlias): ResultadoLocal<void> {
   const clave = claveContexto(c);
   if (!clave) return fallo("contexto");
   // Se guarda la copia validada: sin campos ajenos al esquema.
@@ -47,13 +53,38 @@ export function guardarContexto(c: ContextoMemoria | null, memoria: MemoriaAlias
   if (!valida) return fallo("datos");
   const actual = leerClave(clave);
   if (!actual.ok) return actual;
+  if (base && !mismaMemoria(actual.valor, base)) return fallo("conflicto");
   return conAlmacen((almacen) => almacen.setItem(clave, JSON.stringify(valida)));
 }
 
-/** Borra la memoria del contexto, aunque esté dañada. La interfaz debe pedir confirmación antes. */
-export function borrarContexto(c: ContextoMemoria | null): ResultadoLocal<void> {
+/**
+ * Borra la memoria del contexto, aunque esté dañada. La interfaz debe pedir confirmación antes.
+ * Con `base` solo borra lo que la persona vio: esa memoria o, si es `null`, una dañada.
+ */
+export function borrarContexto(c: ContextoMemoria | null, base?: MemoriaAlias | null): ResultadoLocal<void> {
   const clave = claveContexto(c);
-  return clave ? conAlmacen((almacen) => almacen.removeItem(clave)) : fallo("contexto");
+  if (!clave) return fallo("contexto");
+  if (base !== undefined) {
+    const actual = leerClave(clave);
+    if (actual.ok) {
+      if (!base || !mismaMemoria(actual.valor, base)) return fallo("conflicto");
+    } else if (base || actual.motivo !== "datos") return actual;
+  }
+  return conAlmacen((almacen) => almacen.removeItem(clave));
+}
+
+/**
+ * Ejecuta `operar` sin que otra pestaña que también use esta función opere a la vez sobre `clave`,
+ * y en orden de llegada. Si el navegador no ofrece Web Locks, la ejecuta sin esa garantía.
+ */
+export async function conExclusion<T>(clave: string, operar: () => T): Promise<T> {
+  let hecho: { valor: T } | undefined;
+  const unaVez = () => (hecho ??= { valor: operar() }).valor;
+  try {
+    return await navigator.locks.request(clave, unaVez);
+  } catch {
+    return unaVez();
+  }
 }
 
 /** Indica si queda memoria antigua, sin interpretarla: también cuenta si es ilegible. */
@@ -64,24 +95,4 @@ export function hayLegado(): ResultadoLocal<boolean> {
 /** Borra solo la memoria antigua. Requiere una acción explícita de la persona. */
 export function borrarLegado(): ResultadoLocal<void> {
   return conAlmacen((almacen) => almacen.removeItem(CLAVE_MEMORIA));
-}
-
-// Funciones globales que usa Reconciler.tsx hasta que la tarea 008 las sustituya.
-
-export function cargarMemoria(): MemoriaAlias {
-  if (typeof window === "undefined") return MEMORIA_VACIA;
-  try {
-    const texto = window.localStorage.getItem(CLAVE_MEMORIA);
-    return texto === null ? MEMORIA_VACIA : parseMemoria(JSON.parse(texto)) ?? MEMORIA_VACIA;
-  } catch {
-    return MEMORIA_VACIA;
-  }
-}
-
-export function guardarMemoria(m: MemoriaAlias): void {
-  try {
-    window.localStorage.setItem(CLAVE_MEMORIA, JSON.stringify(m));
-  } catch {
-    // El navegador puede bloquear el almacenamiento o haber agotado su espacio.
-  }
 }

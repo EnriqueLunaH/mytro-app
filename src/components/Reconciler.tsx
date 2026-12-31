@@ -1,10 +1,10 @@
 "use client";
 
 import { Alert, Button, Card, Chip, Description, Form, Input, Label, Link, Radio, RadioGroup, Spinner, Table, Tabs, TextField } from "@heroui/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { contextoCarga, contextoMuestra } from "@/lib/contexto-memoria";
 import type { EvalReport } from "@/lib/evaluate";
-import { MEMORIA_VACIA, olvidarAlias, type MemoriaAlias } from "@/lib/memoria";
-import { aplicarRevision, validarRevision, type DecisionHumana } from "@/lib/revision";
+import type { DecisionHumana } from "@/lib/revision";
 import type { AgentName, Finding, ReconciliationResult, TraceEvent } from "@/lib/types";
 import {
   translateAgent,
@@ -20,7 +20,9 @@ import { useI18n } from "@/i18n/language";
 import type { Lang, MessageKey } from "@/i18n/messages";
 import { MemoryPanel } from "./MemoryPanel";
 import { ReviewQueue } from "./ReviewQueue";
-import { cargarMemoria, guardarMemoria } from "./memoria-local";
+import { borrarLegado, hayLegado } from "./memoria-local";
+import { abrirSesion, estadoDelAprendizaje, type SesionMemoria, type VistaMemoria } from "./sesion-memoria";
+import { cuerpoCarga, cuerpoDemo, hayDecisiones, recibir, revisar, type Estado, type Solicitud } from "./solicitud";
 
 interface SavedEval {
   fecha: string;
@@ -49,7 +51,6 @@ interface HardEval {
   }[];
 }
 
-type Status = { kind: "idle" } | { kind: "loading"; label: string } | { kind: "error"; message: string; trace?: TraceEvent[] } | { kind: "done"; result: ReconciliationResult; evalReport?: EvalReport };
 const EJEMPLOS_RECURRENTES = ["recurrente-1", "recurrente-2", "recurrente-3"] as const;
 type Ejemplo = "nov" | (typeof EJEMPLOS_RECURRENTES)[number];
 
@@ -69,18 +70,19 @@ const roundPct = (ratio: number, lang: Lang) => `${Math.round(ratio * 100)}${lan
 
 export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEval; hardEval: HardEval }) {
   const { t, lang } = useI18n();
-  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [status, setStatus] = useState<Estado>({ kind: "idle" });
   const [llm, setLlm] = useState<{ llm: boolean; model: string | null; provider?: "claude" | "gemini" | "compat" | null; fallback?: string | null } | null>(null);
   const [banco, setBanco] = useState<"csv" | "text">("csv");
   const [ejemplo, setEjemplo] = useState<Ejemplo>("nov");
-  const [memoria, setMemoria] = useState(MEMORIA_VACIA);
+  const [rfc, setRfc] = useState("");
   // Lo último aplicado, aunque React no haya vuelto a pintar: dos confirmaciones seguidas no se pisan.
-  const vigente = useRef<{ result: ReconciliationResult | null; memoria: MemoriaAlias }>({ result: null, memoria: MEMORIA_VACIA });
+  const vigente = useRef<Estado>(status);
+  const ultimaSolicitud = useRef(0);
 
-  useEffect(() => {
-    vigente.current.memoria = cargarMemoria();
-    setMemoria(vigente.current.memoria);
-  }, []);
+  function cambiar(estado: Estado) {
+    vigente.current = estado;
+    setStatus(estado);
+  }
 
   useEffect(() => {
     fetch("/api/reconcile")
@@ -89,53 +91,64 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
       .catch(() => setLlm({ llm: false, model: null }));
   }, []);
 
-  async function call(init: RequestInit, label: string) {
-    setStatus({ kind: "loading", label });
-    vigente.current.result = null;
+  /** `armar` recibe la memoria del contexto capturado: lo que se cambie después en el formulario no influye. */
+  async function enviar(datos: Omit<Solicitud, "id">, armar: (memoria: VistaMemoria["memoria"]) => RequestInit) {
+    const id = ++ultimaSolicitud.current;
+    cambiar({ kind: "loading", solicitud: { ...datos, id } });
     try {
-      const res = await fetch("/api/reconcile", { method: "POST", ...init });
+      const sesion = await abrirSesion(datos.contexto);
+      const res = await fetch("/api/reconcile", { method: "POST", ...armar(sesion.vista().memoria) });
       // Si la plataforma corta la función (504) la respuesta no es JSON: mostramos el código.
       const data = await res.json().catch(() => ({}));
       // El backend ya devuelve los errores en el idioma de la petición.
-      if (!res.ok)
-        setStatus({
-          kind: "error",
-          message: data.error ?? t("status.serverError", { status: res.status }),
-          trace: data.trace,
-        });
-      else {
-        vigente.current.result = data.result;
-        setStatus({ kind: "done", result: data.result, evalReport: data.eval });
-      }
+      cambiar(
+        recibir(
+          vigente.current,
+          id,
+          res.ok
+            ? { kind: "done", result: data.result, evalReport: data.eval, sesion }
+            : { kind: "error", message: data.error ?? t("status.serverError", { status: res.status }), trace: data.trace },
+        ),
+      );
     } catch {
-      setStatus({ kind: "error", message: t("status.network") });
+      cambiar(recibir(vigente.current, id, { kind: "error", message: t("status.network") }));
     }
   }
 
-  const runDemo = () => call({ headers: { "content-type": "application/json" }, body: JSON.stringify({ banco, idioma: lang, ejemplo, memoria }) }, t("status.loadingDemo"));
+  function runDemo() {
+    const contexto = contextoMuestra(ejemplo);
+    enviar({ origen: "demo", contexto }, (memoria) => ({
+      headers: { "content-type": "application/json" },
+      body: cuerpoDemo({ banco, idioma: lang, ejemplo, contexto, memoria }),
+    }));
+  }
+
+  function conciliarArchivos(formulario: FormData) {
+    // Solo cuenta el RFC que la persona indicó; el inferido por el servidor nunca abre una memoria.
+    const contexto = contextoCarga(formulario.get("rfc"));
+    enviar({ origen: "carga", contexto, formulario }, (memoria) => ({ body: cuerpoCarga(formulario, { idioma: lang, contexto, memoria }) }));
+  }
 
   function onUpload(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const body = new FormData(e.currentTarget);
-    body.set("idioma", lang);
-    body.set("memoria", JSON.stringify(memoria));
-    call({ body }, t("status.loadingFiles"));
+    conciliarArchivos(new FormData(e.currentTarget));
   }
 
-  function actualizarMemoria(m: MemoriaAlias) {
-    vigente.current.memoria = m;
-    setMemoria(m);
-    guardarMemoria(m);
+  function conciliarConRfc(formulario: FormData, titular: string) {
+    if (hayDecisiones(vigente.current) && !window.confirm(t("inferred.confirm"))) return;
+    const otro = new FormData();
+    formulario.forEach((valor, campo) => otro.append(campo, valor));
+    otro.set("rfc", titular);
+    setRfc(titular);
+    conciliarArchivos(otro);
   }
 
-  function onConfirm(itemId: string, decisiones: DecisionHumana[]) {
-    const { result, memoria } = vigente.current;
-    // Un envío repetido u obsoleto no cambia nada; la cola ya muestra el estado actual.
-    if (!result || validarRevision(result, itemId, decisiones)) return;
-    const out = aplicarRevision(result, itemId, decisiones, memoria, new Date().toISOString().slice(0, 10));
-    vigente.current.result = out.result;
-    setStatus({ kind: "done", result: out.result, evalReport: undefined });
-    actualizarMemoria(out.memoria);
+  function onConfirm(id: number, itemId: string, decisiones: DecisionHumana[]) {
+    const estado = vigente.current;
+    if (estado.kind !== "done" || estado.solicitud.id !== id) return;
+    // Un envío repetido, obsoleto o con la memoria ocupada no cambia nada; la cola ya muestra el estado actual.
+    const salida = estado.sesion.confirmar(estado.result, itemId, decisiones, new Date().toISOString().slice(0, 10));
+    if (salida) cambiar(revisar(estado, id, salida.result));
   }
 
   const mes = ejemplo === "nov" ? null : ejemplo.slice(-1);
@@ -258,7 +271,7 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
                 <span className="font-medium">{t("upload.bank")}</span>
                 <input name="banco" type="file" accept=".csv,.pdf,.txt" required className={fileInputClass} />
               </label>
-              <TextField name="rfc">
+              <TextField name="rfc" value={rfc} onChange={setRfc}>
                 <Label>{t("upload.rfc")}</Label>
                 <Input placeholder="LORM900101AB1" className="num uppercase" />
                 <Description>{t("upload.rfc.help")}</Description>
@@ -273,13 +286,8 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
         </Card>
       </section>
 
-      {memoria.alias.length > 0 && (
-        <MemoryPanel
-          memoria={memoria}
-          onForget={(indice) => actualizarMemoria(olvidarAlias(memoria, indice))}
-          onForgetAll={() => actualizarMemoria(MEMORIA_VACIA)}
-        />
-      )}
+      <PrivacyNote />
+      <LegacyNotice />
 
       {status.kind === "loading" && (
         <Alert status="accent">
@@ -287,7 +295,7 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
             <Spinner size="sm" />
           </Alert.Indicator>
           <Alert.Content>
-            <Alert.Title>{status.label}</Alert.Title>
+            <Alert.Title>{t(status.solicitud.origen === "demo" ? "status.loadingDemo" : "status.loadingFiles")}</Alert.Title>
             <Alert.Description>
               <span className="mt-2 flex flex-wrap gap-2">
                 {AGENTS.map((a) => (
@@ -314,7 +322,18 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
         </div>
       )}
 
-      {status.kind === "done" && <Results result={status.result} evalReport={status.evalReport} onConfirm={onConfirm} />}
+      {status.kind === "done" && (
+        // La clave reinicia selecciones y pestañas: nada de un reporte pasa al siguiente.
+        <Results
+          key={status.solicitud.id}
+          solicitud={status.solicitud}
+          sesion={status.sesion}
+          result={status.result}
+          evalReport={status.evalReport}
+          onConfirm={(itemId, decisiones) => onConfirm(status.solicitud.id, itemId, decisiones)}
+          onReconcileWithRfc={conciliarConRfc}
+        />
+      )}
 
       <EvalTable savedEval={savedEval} />
       <HardEvalTable hardEval={hardEval} />
@@ -322,13 +341,166 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
   );
 }
 
-function Results({ result, evalReport, onConfirm }: {
+/** Qué se guarda en el navegador y qué viaja al servidor. */
+function PrivacyNote() {
+  const { t } = useI18n();
+  return (
+    <section className="flex flex-col gap-2 text-sm text-muted">
+      <h2 className="font-medium text-foreground">{t("privacy.title")}</h2>
+      <p>{t("privacy.local")}</p>
+      <p>{t("privacy.sent")}</p>
+      <p>{t("privacy.shared")}</p>
+    </section>
+  );
+}
+
+/** Memoria anterior a los contextos: solo se informa de que existe, sin mostrar su contenido. */
+function LegacyNotice() {
+  const { t } = useI18n();
+  const [estado, setEstado] = useState<"no" | "hay" | "error">("no");
+  useEffect(() => {
+    const legado = hayLegado();
+    if (legado.ok && legado.valor) setEstado("hay");
+  }, []);
+  if (estado === "no") return null;
+  return (
+    <Alert status="warning">
+      <Alert.Indicator />
+      <Alert.Content>
+        <Alert.Title>{t("legacy.title")}</Alert.Title>
+        <Alert.Description>{t("legacy.text")}</Alert.Description>
+        {estado === "error" && <p role="alert" className="mt-2 text-sm text-danger">{t("legacy.error")}</p>}
+        <Button
+          className="mt-3"
+          size="sm"
+          variant="outline"
+          onPress={() => {
+            if (window.confirm(t("legacy.confirm"))) setEstado(borrarLegado().ok ? "no" : "error");
+          }}
+        >
+          {t("legacy.delete")}
+        </Button>
+      </Alert.Content>
+    </Alert>
+  );
+}
+
+const APRENDIZAJE = ["guardados", "pendientes", "temporales", "noGuardados", "olvidados"] as const;
+
+/** Qué enseñaron las confirmaciones y qué está guardado de verdad. */
+function LearningStatus({ vista, onRetry }: { vista: VistaMemoria; onRetry: () => void }) {
+  const { t } = useI18n();
+  if (!vista.aprendidos.length) return null;
+  const estado = estadoDelAprendizaje(vista);
+  return (
+    <section className="flex flex-col items-start gap-1 text-sm">
+      <div role="status">
+        <h3 className="font-medium">{t("learning.title")}</h3>
+        <p>{t("learning.learned", { n: vista.aprendidos.length })}</p>
+        {APRENDIZAJE.filter((clave) => estado[clave] > 0).map((clave) => (
+          <p key={clave} className="text-muted">
+            {t(`learning.${clave}`, { n: estado[clave] })}
+          </p>
+        ))}
+      </div>
+      {vista.reintentable && (
+        <Button className="mt-2" size="sm" variant="outline" isDisabled={vista.ocupada} onPress={onRetry}>
+          {t("learning.retry")}
+        </Button>
+      )}
+    </section>
+  );
+}
+
+/** Aprendizaje, avisos y panel de la memoria del reporte visible. Todo actúa sobre el contexto de su solicitud. */
+function ReportMemory({ sesion, vista }: { sesion: SesionMemoria; vista: VistaMemoria }) {
+  const { t } = useI18n();
+  const { contexto, memoria, guardada, aviso, ocupada } = vista;
+  const aprendizaje = <LearningStatus vista={vista} onRetry={() => sesion.reintentar()} />;
+  if (!contexto) return aprendizaje;
+  const context = contexto.tipo === "carga" ? t("memory.context.carga", { rfc: contexto.rfc }) : t(`memory.context.${contexto.serie}`);
+  return (
+    <>
+      {aviso && (
+        <Alert status="warning" role="alert">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t("memory.notice.title")}</Alert.Title>
+            <Alert.Description>{t(`memory.notice.${aviso}`, { context })}</Alert.Description>
+            {(aviso === "conflicto" || aviso === "recarga") && (
+              <Button className="mt-3" size="sm" variant="outline" isDisabled={ocupada} onPress={() => sesion.recargar()}>
+                {t("memory.reload")}
+              </Button>
+            )}
+            {aviso === "danada" && (
+              <Button
+                className="mt-3"
+                size="sm"
+                variant="outline"
+                isDisabled={ocupada}
+                onPress={() => {
+                  if (window.confirm(t("memory.resetConfirm", { context }))) sesion.restablecer();
+                }}
+              >
+                {t("memory.reset")}
+              </Button>
+            )}
+          </Alert.Content>
+        </Alert>
+      )}
+      {aprendizaje}
+      {memoria.alias.length > 0 && (
+        <MemoryPanel memoria={memoria} guardada={guardada} ocupada={ocupada} contexto={context} onForget={sesion.olvidar} onForgetAll={sesion.olvidarTodo} />
+      )}
+    </>
+  );
+}
+
+/** Carga sin RFC explícito apto: la persona puede revisar el inferido y volver a conciliar con él. */
+function InferredRfc({ inferido, onSubmit }: { inferido: string; onSubmit: (rfc: string) => void }) {
+  const { t } = useI18n();
+  const [rfc, setRfc] = useState(inferido);
+  const [invalido, setInvalido] = useState(false);
+  return (
+    <Alert status="accent">
+      <Alert.Indicator />
+      <Alert.Content>
+        <Alert.Title>{t("inferred.title")}</Alert.Title>
+        <Alert.Description>{t("inferred.text")}</Alert.Description>
+        <Form
+          className="mt-3 flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const contexto = contextoCarga(rfc);
+            setInvalido(!contexto);
+            if (contexto?.tipo === "carga") onSubmit(contexto.rfc);
+          }}
+        >
+          <TextField value={rfc} onChange={setRfc}>
+            <Label>{t("upload.rfc")}</Label>
+            <Input className="num uppercase" />
+          </TextField>
+          <Button type="submit" size="sm" variant="outline">
+            {t("inferred.submit")}
+          </Button>
+        </Form>
+        {invalido && <p role="alert" className="mt-2 text-sm text-danger">{t("inferred.invalid")}</p>}
+      </Alert.Content>
+    </Alert>
+  );
+}
+
+function Results({ solicitud, sesion, result, evalReport, onConfirm, onReconcileWithRfc }: {
+  solicitud: Solicitud;
+  sesion: SesionMemoria;
   result: ReconciliationResult;
   evalReport?: EvalReport;
   onConfirm: (itemId: string, decisiones: DecisionHumana[]) => void;
+  onReconcileWithRfc: (formulario: FormData, rfc: string) => void;
 }) {
   const { t, lang, locale } = useI18n();
   const r = result.resumen;
+  const vista = useSyncExternalStore(sesion.suscribir, sesion.vista, sesion.vista);
   const txById = useMemo(() => new Map(result.txns.map((tx) => [tx.id, tx])), [result]);
   const evById = useMemo(() => new Map(result.events.map((e) => [e.id, e])), [result]);
   const cfdiByUuid = useMemo(() => new Map(result.cfdis.map((c) => [c.uuid, c])), [result]);
@@ -374,6 +546,11 @@ function Results({ result, evalReport, onConfirm }: {
           </Alert.Content>
         </Alert>
       )}
+
+      {solicitud.formulario && !solicitud.contexto && (
+        <InferredRfc inferido={result.rfcContribuyente} onSubmit={(rfc) => onReconcileWithRfc(solicitud.formulario!, rfc)} />
+      )}
+      <ReportMemory sesion={sesion} vista={vista} />
 
       <Tabs variant="secondary" className="w-full">
         <Tabs.ListContainer>
@@ -436,7 +613,7 @@ function Results({ result, evalReport, onConfirm }: {
         </Tabs.Panel>
 
         <Tabs.Panel className="pt-4" id="revision">
-          <ReviewQueue result={result} evLabel={evLabel} onConfirm={onConfirm} />
+          <ReviewQueue result={result} evLabel={evLabel} ocupada={vista.ocupada} onConfirm={onConfirm} />
         </Tabs.Panel>
 
         <Tabs.Panel className="pt-4" id="conciliaciones">
