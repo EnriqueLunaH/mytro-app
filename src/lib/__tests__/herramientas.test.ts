@@ -255,14 +255,14 @@ describe("A8: privacidad", () => {
   const sanear = crearSaneador({ events: [evento("e", { folio: "98765" })], txns: [abono("t", "", { saldo: SALDO }), abono("u", "", { saldo: 123456 }), abono("v", "", { saldo: 98765 }), abono("w", "", { saldo: 1000 })] });
 
   it.each([
-    "A106", "LICENCIAS", "FACT TV-88231", "2026-0015", "Renta local 14 noviembre 2026", "PC-1020 y FH-0912", "REF 261115 NOV", "SPEI 0011873",
+    "A106", "LICENCIAS", "FACT TV-88231", "2026-0015", "Renta local 14 noviembre 2026", "PC-1020 y FH-0912", "REF 261115 NOV", "REF 261115 A10", "FACT 261115 001", "PAGO 261115 1B2", "SPEI 261115 A106", "SPEI 0011873",
     "FACTURAS 1001 1002 1003 1004", "Anticipo $1,000.00", "Folio 98765", "Diseño de sitio web, 2ª fase", "Servicio del 01/11/2026 al 30/11/2026", "CUENTA 106", "PEDIDO 4500012345",
   ])("conserva «%s»", (texto) => {
     expect(sanear(texto)).toBe(texto);
   });
 
   it.each([
-    AJENO, "xyz-850312-qw8", "RFC XYZ 850312 QW8", "G S O 2 0 0 1 1 5 M N 3", "GSO20\u200B0115MN3", "A&B850312QW8", "ÑAÑ850312QW8", "XAXX010101000", "LORM900101MDFPZR09",
+    AJENO, "xyz-850312-qw8", "RFC XYZ 850312 QW8", "XYZ 850312 QW8", "abcd 850312 1h0", "G S O 2 0 0 1 1 5 M N 3", "GSO20\u200B0115MN3", "A&B850312QW8", "ÑAÑ850312QW8", "XAXX010101000", "LORM900101MDFPZR09",
     UUID, UUID.replace(/-/g, " "), CLABE, "012 180 00123456789 1", "4111 1111 1111 1111", "CTA. 0123456789", "98,765.43", "$98765.43", "123456", "$123456",
   ])("oculta «%s»", (texto) => {
     expect(sanear(`antes ${texto} después`)).toBe(`antes ${DATO_PROTEGIDO} después`);
@@ -363,7 +363,7 @@ describe("A4 y A11: instrucciones incrustadas y ausencia de efectos", () => {
     const fuente = readFileSync("src/lib/ai/herramientas.ts", "utf8");
     const importados = [...fuente.matchAll(/^import .*? from "(.+)";$/gm)].map((m) => m[1]).sort();
     expect(importados).toEqual(["../evidencia", "../memoria", "../reconcile", "../texto", "../types", "zod"]);
-    expect(fuente).toContain('import { rfcPorAlias, type MemoriaAlias } from "../memoria"');
+    expect(fuente).toContain('import { rfcPorAlias, RUIDO_BANCARIO, type MemoriaAlias } from "../memoria"');
     expect(fuente).not.toMatch(/aplicarRevision|aprenderAlias|olvidarAlias|localStorage|fetch\(|console\.|process\.|import\(/);
   });
 });

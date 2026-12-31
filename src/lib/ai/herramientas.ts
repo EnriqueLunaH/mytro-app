@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 import { crearContraste, type Contradiccion, type Contraste, type Senal } from "../evidencia";
-import { rfcPorAlias, type MemoriaAlias } from "../memoria";
+import { rfcPorAlias, RUIDO_BANCARIO, type MemoriaAlias } from "../memoria";
 import { claveContraparte, daysBetween, type AmbiguousGroup } from "../reconcile";
 import { palabras } from "../texto";
 import type { BankTxn, PaymentEvent } from "../types";
@@ -121,13 +121,19 @@ const PATRONES = [
   `${INICIO}[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+`, // correo
   `(?<![0-9A-F])[0-9A-F]{8}([\\s_-]?)[0-9A-F]{4}\\1[0-9A-F]{4}\\1[0-9A-F]{4}\\1[0-9A-F]{12}(?![0-9A-F])`, // UUID
   `${INICIO}[A-Z]{4}\\d{6}[A-Z]{6}[A-Z0-9]\\d${FIN}`, // CURP
-  // Un RFC separado con espacios solo se reconoce con su etiqueta: "REF 261115 NOV" no es un RFC.
   `${INICIO}RFC[\\s:.#-]*${RFC("[\\s._/-]?")}`,
   `${INICIO}${RFC("[._/-]?")}`,
   "\\d{16,}", // tarjeta, CLABE o clave de rastreo; ningún folio que lea el verificador es tan largo
   `(?<!\\d)\\d{3}[ -]\\d{3}[ -]\\d{11}[ -]?\\d(?!\\d)`, // CLABE por partes
   `${INICIO}(?:CUENTA|CTA|CLABE|TARJETA)[\\s:.#-]*\\d{8,}`,
 ].map((patron) => new RegExp(patron, "giu"));
+
+/**
+ * RFC escrito con espacios y sin etiqueta. "REF 261115 NOV" tiene la misma forma, así que se exige una homoclave con
+ * algún número y que no empiece por una palabra que el banco pone antes de una referencia.
+ */
+const RFC_CON_ESPACIOS = new RegExp(`${INICIO}(?=[A-ZÑ&]+ \\d+ [A-Z]*\\d)${RFC(" ")}`, "giu");
+const ANTES_DE_REFERENCIA = new Set([...RUIDO_BANCARIO, "AUT", "CFDI", "FAC", "FOL", "GUIA", "LOTE", "NUM", "OPER", "TRF"]);
 
 const TARJETA_POR_PARTES = /(?<!\d)\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?!\d)/g;
 /** Dígito de control de una tarjeta: cuatro folios seguidos ("1001 1002 1003 1004") no suelen cumplirlo. */
@@ -162,6 +168,7 @@ export function crearSaneador({ events, txns }: Pick<AmbiguousGroup, "events" | 
     let limpio = texto.normalize("NFC").replace(/\p{Cf}/gu, "").replace(/\p{Cc}+/gu, " ");
     for (const patron of patrones) limpio = limpio.replace(patron, DATO_PROTEGIDO);
     return limpio
+      .replace(RFC_CON_ESPACIOS, (n) => (ANTES_DE_REFERENCIA.has(n.split(" ")[0].toUpperCase()) ? n : DATO_PROTEGIDO))
       .replace(TARJETA_POR_PARTES, (n) => (luhn(n.replace(/\D/g, "")) ? DATO_PROTEGIDO : n))
       .replace(IMPORTE, (n) => (esSaldo(n) ? DATO_PROTEGIDO : n));
   };
