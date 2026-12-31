@@ -197,11 +197,15 @@ An alias links the significant words in a bank description to a counterparty's R
 
 ```bash
 npm install
-cp .env.example .env.local   # paste GEMINI_API_KEY (free at aistudio.google.com/apikey) to enable the AI agents (optional)
+cp .env.example .env.local   # optional: add your keys to enable the AI agents
 npm run dev                  # http://localhost:3000
 ```
 
-With only `GEMINI_API_KEY`, ties go to the classic resolver. To run the Strands agent as the live demo does, use the [variables below](#choosing-the-engine-that-investigates-ties).
+[`.env.example`](.env.example) is set up like the live demo: the Strands agent with `gpt-4.1-mini` on Azure.
+
+- **Azure:** fill in `AZURE_AI_ENDPOINT` (it ends in `/openai/v1`) and `AZURE_AI_API_KEY`.
+- **Gemini**, which has a [free tier](https://aistudio.google.com/apikey): fill in `GEMINI_API_KEY`, then set `MYTRO_PROVIDER=gemini` and `MYTRO_RESOLVER=clasico`.
+- **No keys:** the app runs on rules only, and ties go to human review.
 
 | Command | What it does |
 |---|---|
