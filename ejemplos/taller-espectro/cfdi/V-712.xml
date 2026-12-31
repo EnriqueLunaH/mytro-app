@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULACIÓN MYTRO. Sin sello ni validez fiscal. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="V" Folio="712" Fecha="2026-11-18T10:30:00" SubTotal="6800.00" Moneda="MXN" Total="7888.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="06700" FormaPago="03" MetodoPago="PUE">
+  <cfdi:Emisor Rfc="MTR241115D0V" Nombre="TALLER ESPECTRO FICTICIO" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="MMI240110ZZ4" Nombre="MUSEOS MINA" DomicilioFiscalReceptor="36000" RegimenFiscalReceptor="601" UsoCFDI="G03" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="82101800" Cantidad="1" ClaveUnidad="E48" Descripcion="Diseño y entrega de mapa de exhibición" ValorUnitario="6800.00" Importe="6800.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="6800.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1088.00" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="1088.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="6800.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1088.00" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="C586544E-F094-59BF-9949-D4D4CD736EF7" FechaTimbrado="2026-11-18T10:31:00" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>

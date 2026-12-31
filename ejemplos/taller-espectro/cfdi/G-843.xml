@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULACIÓN MYTRO. Sin sello ni validez fiscal. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="G" Folio="843" Fecha="2026-11-18T10:30:00" SubTotal="2760.00" Moneda="MXN" Total="3201.60" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="03400" FormaPago="03" MetodoPago="PUE">
+  <cfdi:Emisor Rfc="PFA230913ZZ7" Nombre="PAQUETERÍA FARALLÓN" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="MTR241115D0V" Nombre="TALLER ESPECTRO FICTICIO" DomicilioFiscalReceptor="06700" RegimenFiscalReceptor="601" UsoCFDI="G03" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="78102200" Cantidad="1" ClaveUnidad="E48" Descripcion="Servicio de mensajería de obra entre sedes" ValorUnitario="2760.00" Importe="2760.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="2760.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="441.60" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="441.60">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="2760.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="441.60" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="8B2E9A67-9B7E-5A8C-847C-B7915EBA6B62" FechaTimbrado="2026-11-18T10:31:00" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>

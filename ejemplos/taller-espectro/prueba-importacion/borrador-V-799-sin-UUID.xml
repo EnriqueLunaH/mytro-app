@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULACIÓN MYTRO. Sin sello ni validez fiscal. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Serie="V" Folio="799" Fecha="2026-11-30T10:30:00" SubTotal="32560.00" Moneda="MXN" Total="37769.60" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="06700" FormaPago="03" MetodoPago="PUE">
+  <cfdi:Emisor Rfc="MTR241115D0V" Nombre="TALLER ESPECTRO FICTICIO" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="RCA230808ZZ9" Nombre="RED CAUCE" DomicilioFiscalReceptor="58000" RegimenFiscalReceptor="601" UsoCFDI="G03" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="82101800" Cantidad="1" ClaveUnidad="E48" Descripcion="Campaña de lanzamiento de Red Cauce" ValorUnitario="32560.00" Importe="32560.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="32560.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="5209.60" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="5209.60">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="32560.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="5209.60" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+</cfdi:Comprobante>

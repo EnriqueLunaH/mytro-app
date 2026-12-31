@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULACIÓN MYTRO. Sin sello ni validez fiscal. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="V" Folio="717" Fecha="2026-11-20T10:30:00" SubTotal="5000.00" Moneda="MXN" Total="5800.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="06700" FormaPago="03" MetodoPago="PUE">
+  <cfdi:Emisor Rfc="MTR241115D0V" Nombre="TALLER ESPECTRO FICTICIO" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="CCA230210ZZ5" Nombre="COLECTIVO CALDERA" DomicilioFiscalReceptor="68000" RegimenFiscalReceptor="601" UsoCFDI="G03" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="81112100" Cantidad="1" ClaveUnidad="E48" Descripcion="Diseño de micrositio" ValorUnitario="5000.00" Importe="5000.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="5000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="800.00" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="800.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="5000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="800.00" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="1D2DD734-C308-5CB3-99A1-749FAC3D07B0" FechaTimbrado="2026-11-20T10:31:00" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>

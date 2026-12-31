@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULACIÓN MYTRO. Sin sello ni validez fiscal. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="V" Folio="704" Fecha="2026-11-12T10:30:00" SubTotal="5200.00" Moneda="MXN" Total="6032.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="06700" FormaPago="03" MetodoPago="PUE">
+  <cfdi:Emisor Rfc="MTR241115D0V" Nombre="TALLER ESPECTRO FICTICIO" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="PBA210805ZZ2" Nombre="PRODUCCIONES BALIZA" DomicilioFiscalReceptor="53100" RegimenFiscalReceptor="601" UsoCFDI="G03" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="82101500" Cantidad="1" ClaveUnidad="E48" Descripcion="Diseño de mapas y letreros de orientación para la muestra Isla Niebla" ValorUnitario="5200.00" Importe="5200.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="5200.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="832.00" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="832.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="5200.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="832.00" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="6BDBAFEB-C5E3-5056-B94B-DF0FF40AE6EC" FechaTimbrado="2026-11-12T10:31:00" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>

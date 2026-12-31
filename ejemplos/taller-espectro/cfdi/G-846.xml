@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULACIÓN MYTRO. Sin sello ni validez fiscal. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="G" Folio="846" Fecha="2026-11-11T10:30:00" SubTotal="1724.14" Moneda="MXN" Total="2000.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="03100" FormaPago="01" MetodoPago="PUE">
+  <cfdi:Emisor Rfc="BSA231114ZZ1" Nombre="BROCHAS SALVIA" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="MTR241115D0V" Nombre="TALLER ESPECTRO FICTICIO" DomicilioFiscalReceptor="06700" RegimenFiscalReceptor="601" UsoCFDI="G03" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="31211900" Cantidad="1" ClaveUnidad="E48" Descripcion="Brochas y rodillos para el taller, pago de caja chica" ValorUnitario="1724.14" Importe="1724.14" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="1724.14" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="275.86" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="275.86">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="1724.14" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="275.86" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="451DA3FB-CD97-5E98-BC17-4CEBB754F6DF" FechaTimbrado="2026-11-11T10:31:00" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>

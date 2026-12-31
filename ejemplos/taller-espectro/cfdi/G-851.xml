@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULACIÓN MYTRO. Sin sello ni validez fiscal. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="G" Folio="851" Fecha="2026-11-05T10:30:00" SubTotal="5980.00" Moneda="MXN" Total="6936.80" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="02800" FormaPago="99" MetodoPago="PPD">
+  <cfdi:Emisor Rfc="AAZ221202ZZ6" Nombre="ARCO AZAHAR" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="MTR241115D0V" Nombre="TALLER ESPECTRO FICTICIO" DomicilioFiscalReceptor="06700" RegimenFiscalReceptor="601" UsoCFDI="G03" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="72141700" Cantidad="1" ClaveUnidad="E48" Descripcion="Renta de andamio para instalación" ValorUnitario="5980.00" Importe="5980.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="5980.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="956.80" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="956.80">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="5980.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="956.80" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="01ECE860-6960-5845-9E97-14582BC9B241" FechaTimbrado="2026-11-05T10:31:00" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>

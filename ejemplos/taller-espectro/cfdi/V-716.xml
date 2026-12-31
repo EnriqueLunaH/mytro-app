@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULACIÓN MYTRO. Sin sello ni validez fiscal. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="V" Folio="716" Fecha="2026-11-20T10:30:00" SubTotal="3200.00" Moneda="MXN" Total="3712.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="06700" FormaPago="03" MetodoPago="PUE">
+  <cfdi:Emisor Rfc="MTR241115D0V" Nombre="TALLER ESPECTRO FICTICIO" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="CCA230210ZZ5" Nombre="COLECTIVO CALDERA" DomicilioFiscalReceptor="68000" RegimenFiscalReceptor="601" UsoCFDI="G03" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="82101800" Cantidad="1" ClaveUnidad="E48" Descripcion="Adaptación de lona de acceso" ValorUnitario="3200.00" Importe="3200.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="3200.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="512.00" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="512.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="3200.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="512.00" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="9E61981C-AEF1-56BB-90B6-F372A6AC853A" FechaTimbrado="2026-11-20T10:31:00" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>

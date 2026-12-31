@@ -32,6 +32,8 @@ One recorded run of each sample there, on Dec 31, 2026:
 
 These runs show that the deployed system works. They are not a benchmark: see [Measured accuracy](#measured-accuracy).
 
+**Try the upload form:** [`ejemplos/taller-espectro/`](ejemplos/taller-espectro) has a harder fictitious month, with 37 CFDI files, a bank statement and the expected results, including two cases that Mytro does not solve yet.
+
 ## Architecture
 
 ```

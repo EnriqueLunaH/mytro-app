@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULACIÓN MYTRO. Sin sello ni validez fiscal. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="V" Folio="702" Fecha="2026-11-05T10:30:00" SubTotal="7385.00" Moneda="MXN" Total="8566.60" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="06700" FormaPago="03" MetodoPago="PUE">
+  <cfdi:Emisor Rfc="MTR241115D0V" Nombre="TALLER ESPECTRO FICTICIO" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="MAL230522ZZ1" Nombre="MURALIA ALTIPLANO" DomicilioFiscalReceptor="78100" RegimenFiscalReceptor="601" UsoCFDI="G03" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="82101800" Cantidad="1" ClaveUnidad="E48" Descripcion="Adaptación de murales para la campaña Patio Vivo" ValorUnitario="7385.00" Importe="7385.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="7385.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1181.60" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="1181.60">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="7385.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1181.60" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="18AD6A5C-F0FF-5478-91CA-35F1ABDFAD21" FechaTimbrado="2026-11-05T10:31:00" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>

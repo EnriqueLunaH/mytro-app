@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULACIÓN MYTRO. Sin sello ni validez fiscal. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="G" Folio="844" Fecha="2026-11-17T10:30:00" SubTotal="1200.00" Moneda="MXN" Total="1392.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="06100" FormaPago="28" MetodoPago="PUE">
+  <cfdi:Emisor Rfc="CSU220218ZZ8" Nombre="CASONA SAUCE" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="MTR241115D0V" Nombre="TALLER ESPECTRO FICTICIO" DomicilioFiscalReceptor="06700" RegimenFiscalReceptor="601" UsoCFDI="S01" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="90101501" Cantidad="1" ClaveUnidad="E48" Descripcion="Alimentos durante montaje en sitio" ValorUnitario="1200.00" Importe="1200.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="1200.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="192.00" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="192.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="1200.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="192.00" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="9D34D2CC-BC90-51B0-923E-45B9DCE94875" FechaTimbrado="2026-11-17T10:31:00" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULACIÓN MYTRO. Sin sello ni validez fiscal. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="G" Folio="849" Fecha="2026-11-30T10:30:00" SubTotal="9510.00" Moneda="MXN" Total="11031.60" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="03700" FormaPago="03" MetodoPago="PUE">
+  <cfdi:Emisor Rfc="LPE220717ZZ4" Nombre="LUMINARIAS PÉNDULO" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="MTR241115D0V" Nombre="TALLER ESPECTRO FICTICIO" DomicilioFiscalReceptor="06700" RegimenFiscalReceptor="601" UsoCFDI="G03" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="39111500" Cantidad="1" ClaveUnidad="E48" Descripcion="Suministro de riel y proyectores de galería" ValorUnitario="9510.00" Importe="9510.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="9510.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1521.60" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="1521.60">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="9510.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1521.60" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="F6D3718E-B79F-55B0-ADD6-BB640CFEE9AF" FechaTimbrado="2026-11-30T10:31:00" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>

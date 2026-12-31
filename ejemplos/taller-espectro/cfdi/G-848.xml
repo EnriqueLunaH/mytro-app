@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SIMULACIÓN MYTRO. Sin sello ni validez fiscal. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="G" Folio="848" Fecha="2026-11-06T10:30:00" SubTotal="8650.00" Moneda="MXN" Total="10034.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="02080" FormaPago="99" MetodoPago="PPD">
+  <cfdi:Emisor Rfc="AJA231109ZZ3" Nombre="AUDIO JACARANDA" RegimenFiscal="601" />
+  <cfdi:Receptor Rfc="MTR241115D0V" Nombre="TALLER ESPECTRO FICTICIO" DomicilioFiscalReceptor="06700" RegimenFiscalReceptor="601" UsoCFDI="G03" />
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="45111700" Cantidad="1" ClaveUnidad="E48" Descripcion="Renta de sistema de audio para una exhibición" ValorUnitario="8650.00" Importe="8650.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="8650.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1384.00" />
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="1384.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="8650.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1384.00" />
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="621690FD-D4AB-5172-99AD-10B022BB6C07" FechaTimbrado="2026-11-06T10:31:00" />
+  </cfdi:Complemento>
+</cfdi:Comprobante>
