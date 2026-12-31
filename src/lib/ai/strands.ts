@@ -20,6 +20,7 @@ import type { MotivoFallo } from "../types";
 import { ajustesChat } from "./azure";
 import { compatError, serviceLabel, type CompatOptions } from "./compat";
 import { crearHerramientas, crearSaneador, type CatalogoHerramientas } from "./herramientas";
+import { MAX_TOKENS_SALIDA, topeEfectivo, topeStrands } from "./limites";
 import { addUsage, ensureTime, LlmError, toJsonSchema, type Usage } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -29,7 +30,7 @@ import { addUsage, ensureTime, LlmError, toJsonSchema, type Usage } from "./type
 /** Límites por grupo. Los reintentos y las correcciones de la salida estructurada cuentan como llamadas. */
 export const MAX_LLAMADAS = 3;
 export const MAX_CONSULTAS = 6;
-export const MAX_TOKENS_SALIDA = 1024;
+export { MAX_TOKENS_SALIDA };
 
 /** API compatible con OpenAI, siempre con destino explícito. El modelo se indica aparte. */
 export type TransporteStrands = Omit<CompatOptions, "model" | "sinReintentos">;
@@ -188,7 +189,7 @@ function crearTraductor(grupo: AmbiguousGroup) {
 // ---------------------------------------------------------------------------
 
 function crearModelo(modelo: string, { baseURL, apiKey, maxOutputTokens, perfil, fetch: enviar }: TransporteStrands): Model<BaseModelConfig> {
-  const maxTokens = Math.min(MAX_TOKENS_SALIDA, maxOutputTokens ?? MAX_TOKENS_SALIDA);
+  const maxTokens = topeEfectivo(MAX_TOKENS_SALIDA, topeStrands(maxOutputTokens));
   // El agente siempre envía herramientas, también en el turno de la salida estructurada.
   const { esfuerzoConHerramientas } = ajustesChat({ baseURL, model: modelo, perfil });
   return new OpenAIModel({

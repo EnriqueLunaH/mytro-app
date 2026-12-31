@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { addUsage, ensureTime, errorSeguro, type LlmProvider, type Turn, type Usage } from "./ai";
 import { checkBalanceChain } from "./bank-csv";
+import { MAX_TOKENS_CLASICO } from "./ai/limites";
 import { noDeadline, type Deadline } from "./deadline";
 import { confianzaValida } from "./evidencia";
 import { pick, type Idioma } from "./idioma";
@@ -152,7 +153,7 @@ export function createResolver(
         turns: [{ role: "user", parts: [{ type: "text", text: JSON.stringify(payload, null, 2) }] }],
         schema,
         effort: "medium",
-        maxTokens: 8000,
+        maxTokens: MAX_TOKENS_CLASICO,
         deadline,
         idioma,
       })

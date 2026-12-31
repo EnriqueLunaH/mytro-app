@@ -22,6 +22,8 @@
     "eval:mitigacion:check": "tsx scripts/eval-mitigacion-memoria.ts --check",
     "eval:comparativa": "tsx scripts/eval-comparativa.ts",
     "eval:comparativa:check": "tsx scripts/eval-comparativa.ts --check",
+    "eval:informe": "tsx scripts/informe-comparativo.ts",
+    "eval:informe:check": "tsx scripts/informe-comparativo.ts --check",
     "prueba:azure": "tsx scripts/probar-azure.ts"
   },
   "dependencies": {
@@ -44,6 +46,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@next/env": "15.5.29",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

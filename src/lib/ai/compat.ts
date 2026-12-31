@@ -5,6 +5,7 @@
 
 import { pick, type Idioma } from "../idioma";
 import { ajustesChat, esAzure, type PerfilAzure } from "./azure";
+import { topeCompat, topeEfectivo } from "./limites";
 import { ensureTime, errorSeguro, LlmError, toJsonSchema, type LlmProvider, type StructuredRequest, type StructuredResponse, type Turn } from "./types";
 
 export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
@@ -113,7 +114,7 @@ export function createCompatProvider(opts: CompatOptions): LlmProvider {
   const baseURL = opts.baseURL.replace(/\/+$/, "");
   const label = serviceLabel(baseURL);
   const isGroq = label === "Groq";
-  const maxOutput = opts.maxOutputTokens ?? 32_768;
+  const maxOutput = topeCompat(opts.maxOutputTokens);
   const { tope = "max_tokens", sinTemperatura } = ajustesChat({ baseURL, model, perfil: opts.perfil });
 
   return {
@@ -139,7 +140,7 @@ export function createCompatProvider(opts: CompatOptions): LlmProvider {
               model,
               messages,
               response_format: { type: "json_object" },
-              [tope]: Math.min(req.maxTokens, maxOutput),
+              [tope]: topeEfectivo(req.maxTokens, maxOutput),
               ...(sinTemperatura ? {} : { temperature: 0 }),
               ...reasoning,
             }),

@@ -32,5 +32,9 @@ jobs:
         run: npm run eval:robustez:check
       - name: Mitigación con evidencia en contra (falla si empeora o si autorizar deja de equivaler a aprender)
         run: npm run eval:mitigacion:check
+      - name: Comparativa de cuatro modos con un proveedor simulado (falla si la matriz o su contabilidad no son íntegras)
+        run: npm run eval:comparativa:check
+      - name: Informe comparativo (falla si no corresponde a sus entradas)
+        run: npm run eval:informe:check
       - name: Build
         run: npm run build
