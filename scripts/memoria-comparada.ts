@@ -68,16 +68,16 @@ export interface RunComparado {
   falsosPositivosNuevos: number;
 }
 
-const json = (valor: unknown) => JSON.stringify(valor);
+export const json = (valor: unknown) => JSON.stringify(valor);
 const mismas = (a: unknown[], b: unknown[]) => json(a.map(json).sort()) === json(b.map(json).sort());
 const repetidos = (ids: string[]) => [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 
-function exigir(condicion: boolean, mensaje: string): asserts condicion {
+export function exigir(condicion: boolean, mensaje: string): asserts condicion {
   if (!condicion) throw new Error(mensaje);
 }
 
 /** Va antes de puntuar: `evaluate` usa un Map por movimiento, que ocultaría los repetidos. */
-function comprobarIntegridad({ matches, txns, events }: ReconciliationResult, etapa: string) {
+export function comprobarIntegridad({ matches, txns, events }: ReconciliationResult, etapa: string) {
   const movimientos = matches.map((m) => m.txnId);
   const eventos = matches.flatMap((m) => m.eventIds);
   const inventados = [
@@ -99,7 +99,7 @@ export function clavesDeHallazgos(findings: Finding[], ds: SampleDataset): Set<s
 const menos = (a: Set<string>, b: Set<string>) => [...a].filter((x) => !b.has(x));
 
 /** Aplica la misma decisión sin y con segunda pasada, desde el mismo estado, y comprueba qué se debe a la pasada. */
-async function confirmarConControl(
+export async function confirmarConControl(
   result: ReconciliationResult,
   itemId: string,
   decisiones: DecisionHumana[],

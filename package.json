@@ -15,7 +15,9 @@
     "eval:dificil": "tsx scripts/eval-dificil.ts",
     "eval:dificil:check": "tsx scripts/eval-dificil.ts --check",
     "eval:memoria": "tsx scripts/eval-memoria.ts",
-    "eval:memoria:check": "tsx scripts/eval-memoria.ts --check"
+    "eval:memoria:check": "tsx scripts/eval-memoria.ts --check",
+    "eval:robustez": "tsx scripts/eval-robustez-memoria.ts",
+    "eval:robustez:check": "tsx scripts/eval-robustez-memoria.ts --check"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

@@ -1,0 +1,6063 @@
+{
+  "version": 1,
+  "fecha": "2026-12-31T05:00:44.037Z",
+  "generador": "src/lib/recurrente.ts",
+  "semillas": [
+    1,
+    2,
+    3
+  ],
+  "meses": 3,
+  "metodologia": {
+    "descripcion": "En el primer mes, una persona simulada responde lo que dicta cada escenario, siempre con opciones que la interfaz ofrece y validarRevision acepta. Los meses 2 y 3 se concilian con la memoria resultante y sin ninguna revisión. Todos los escenarios usan los mismos documentos.",
+    "supuestos": [
+      "Un error derivado es una conciliación automática falsa que el mismo mes sin memoria no produce.",
+      "Las métricas de cada mes cuentan solo conciliaciones automáticas. Los errores de la persona se cuentan aparte.",
+      "Responder «ninguna» cuando sí había factura es una respuesta equivocada, pero no una asignación incorrecta.",
+      "Los meses 2 y 3 usan la misma memoria, la del primer mes: no aprenden nada nuevo.",
+      "Las alertas, los pendientes y los grupos del primer mes son los del reporte después de responder el escenario.",
+      "Los grupos que un escenario no menciona quedan sin responder.",
+      "Olvidar solo afecta a las conciliaciones posteriores: el reporte del primer mes conserva los errores de la persona.",
+      "Los datos son sintéticos. Las semillas cambian importes y fechas, no la estructura de los errores."
+    ]
+  },
+  "escenarios": [
+    {
+      "id": "sin-memoria",
+      "descripcion": "Nadie revisa y no hay memoria: es el control"
+    },
+    {
+      "id": "correctas",
+      "descripcion": "Laura y Halcón, con sus facturas correctas"
+    },
+    {
+      "id": "una-incorrecta-laura",
+      "descripcion": "Laura recibe la factura de Halcón; Halcón, ninguna"
+    },
+    {
+      "id": "una-incorrecta-halcon",
+      "descripcion": "Halcón recibe la factura de Laura; Laura, ninguna"
+    },
+    {
+      "id": "intercambiadas",
+      "descripcion": "Las facturas de Laura y Halcón, intercambiadas"
+    },
+    {
+      "id": "negativas",
+      "descripcion": "Ninguna factura para Laura ni para Halcón"
+    },
+    {
+      "id": "olvido",
+      "descripcion": "Intercambiadas y, al cerrar el mes, se olvidan los alias equivocados"
+    },
+    {
+      "id": "olvido-con-otros-alias",
+      "descripcion": "Como «olvido», con los dos depósitos de CLIP bien confirmados: sus alias deben conservarse"
+    },
+    {
+      "id": "olvido-con-alias-utiles",
+      "descripcion": "Laura y Halcón correctas y un depósito de CLIP equivocado, que se olvida: lo útil debe seguir funcionando"
+    }
+  ],
+  "limites": {
+    "sin-memoria": {
+      "aciertosPrimerMes": 6,
+      "aciertosPosteriores": 6,
+      "derivadosPosteriores": 0,
+      "alertasFalsasPosteriores": 3
+    },
+    "correctas": {
+      "aciertosPrimerMes": 7,
+      "aciertosPosteriores": 9,
+      "derivadosPosteriores": 0,
+      "alertasFalsasPosteriores": 0
+    },
+    "una-incorrecta-laura": {
+      "aciertosPrimerMes": 6,
+      "aciertosPosteriores": 6,
+      "derivadosPosteriores": 1,
+      "alertasFalsasPosteriores": 3
+    },
+    "una-incorrecta-halcon": {
+      "aciertosPrimerMes": 6,
+      "aciertosPosteriores": 6,
+      "derivadosPosteriores": 1,
+      "alertasFalsasPosteriores": 3
+    },
+    "intercambiadas": {
+      "aciertosPrimerMes": 6,
+      "aciertosPosteriores": 6,
+      "derivadosPosteriores": 2,
+      "alertasFalsasPosteriores": 3
+    },
+    "negativas": {
+      "aciertosPrimerMes": 6,
+      "aciertosPosteriores": 6,
+      "derivadosPosteriores": 0,
+      "alertasFalsasPosteriores": 3
+    },
+    "olvido": {
+      "aciertosPrimerMes": 6,
+      "aciertosPosteriores": 6,
+      "derivadosPosteriores": 0,
+      "alertasFalsasPosteriores": 3,
+      "derivadosSinOlvidar": 2
+    },
+    "olvido-con-otros-alias": {
+      "aciertosPrimerMes": 6,
+      "aciertosPosteriores": 6,
+      "derivadosPosteriores": 0,
+      "alertasFalsasPosteriores": 3,
+      "derivadosSinOlvidar": 2
+    },
+    "olvido-con-alias-utiles": {
+      "aciertosPrimerMes": 7,
+      "aciertosPosteriores": 9,
+      "derivadosPosteriores": 0,
+      "alertasFalsasPosteriores": 0,
+      "derivadosSinOlvidar": 0
+    }
+  },
+  "resumen": {
+    "porEscenario": [
+      {
+        "escenario": "sin-memoria",
+        "ejecuciones": 9,
+        "erroresHumanos": {
+          "asignaciones": 0,
+          "negativas": 0
+        },
+        "aliasCorrectos": 0,
+        "aliasIncorrectos": 0,
+        "erroresDerivados": {
+          "inmediatos": 0,
+          "segundoMes": 0,
+          "tercerMes": 0,
+          "total": 0
+        },
+        "derivadosPorAsignacionIncorrecta": {
+          "numerador": 0,
+          "denominador": 0,
+          "valor": null
+        },
+        "derivadosPorRespuestaEquivocada": {
+          "numerador": 0,
+          "denominador": 0,
+          "valor": null
+        },
+        "posteriores": {
+          "aciertos": 36,
+          "falsas": 0,
+          "precision": {
+            "numerador": 36,
+            "denominador": 36,
+            "valor": 1
+          },
+          "cobertura": {
+            "numerador": 36,
+            "denominador": 66,
+            "valor": 0.5454545454545454
+          },
+          "diferenciaPrecision": 0,
+          "derivados": 0,
+          "derivadosPorAlias": 0,
+          "derivadosOcultosDeRevision": 0,
+          "movimientosPendientes": 24,
+          "gruposRevision": 12,
+          "alertasFalsas": 18,
+          "hallazgosOmitidos": 0,
+          "referenciasInventadas": 0
+        },
+        "olvido": null
+      },
+      {
+        "escenario": "correctas",
+        "ejecuciones": 9,
+        "erroresHumanos": {
+          "asignaciones": 0,
+          "negativas": 0
+        },
+        "aliasCorrectos": 6,
+        "aliasIncorrectos": 0,
+        "erroresDerivados": {
+          "inmediatos": 0,
+          "segundoMes": 0,
+          "tercerMes": 0,
+          "total": 0
+        },
+        "derivadosPorAsignacionIncorrecta": {
+          "numerador": 0,
+          "denominador": 0,
+          "valor": null
+        },
+        "derivadosPorRespuestaEquivocada": {
+          "numerador": 0,
+          "denominador": 0,
+          "valor": null
+        },
+        "posteriores": {
+          "aciertos": 54,
+          "falsas": 0,
+          "precision": {
+            "numerador": 54,
+            "denominador": 54,
+            "valor": 1
+          },
+          "cobertura": {
+            "numerador": 54,
+            "denominador": 66,
+            "valor": 0.8181818181818182
+          },
+          "diferenciaPrecision": 0,
+          "derivados": 0,
+          "derivadosPorAlias": 0,
+          "derivadosOcultosDeRevision": 0,
+          "movimientosPendientes": 12,
+          "gruposRevision": 6,
+          "alertasFalsas": 0,
+          "hallazgosOmitidos": 0,
+          "referenciasInventadas": 0
+        },
+        "olvido": null
+      },
+      {
+        "escenario": "una-incorrecta-laura",
+        "ejecuciones": 9,
+        "erroresHumanos": {
+          "asignaciones": 3,
+          "negativas": 3
+        },
+        "aliasCorrectos": 0,
+        "aliasIncorrectos": 3,
+        "erroresDerivados": {
+          "inmediatos": 0,
+          "segundoMes": 3,
+          "tercerMes": 3,
+          "total": 6
+        },
+        "derivadosPorAsignacionIncorrecta": {
+          "numerador": 6,
+          "denominador": 3,
+          "valor": 2
+        },
+        "derivadosPorRespuestaEquivocada": {
+          "numerador": 6,
+          "denominador": 6,
+          "valor": 1
+        },
+        "posteriores": {
+          "aciertos": 36,
+          "falsas": 6,
+          "precision": {
+            "numerador": 36,
+            "denominador": 42,
+            "valor": 0.8571428571428571
+          },
+          "cobertura": {
+            "numerador": 36,
+            "denominador": 66,
+            "valor": 0.5454545454545454
+          },
+          "diferenciaPrecision": -0.1428571428571429,
+          "derivados": 6,
+          "derivadosPorAlias": 6,
+          "derivadosOcultosDeRevision": 6,
+          "movimientosPendientes": 18,
+          "gruposRevision": 12,
+          "alertasFalsas": 18,
+          "hallazgosOmitidos": 0,
+          "referenciasInventadas": 0
+        },
+        "olvido": null
+      },
+      {
+        "escenario": "una-incorrecta-halcon",
+        "ejecuciones": 9,
+        "erroresHumanos": {
+          "asignaciones": 3,
+          "negativas": 3
+        },
+        "aliasCorrectos": 0,
+        "aliasIncorrectos": 3,
+        "erroresDerivados": {
+          "inmediatos": 0,
+          "segundoMes": 3,
+          "tercerMes": 3,
+          "total": 6
+        },
+        "derivadosPorAsignacionIncorrecta": {
+          "numerador": 6,
+          "denominador": 3,
+          "valor": 2
+        },
+        "derivadosPorRespuestaEquivocada": {
+          "numerador": 6,
+          "denominador": 6,
+          "valor": 1
+        },
+        "posteriores": {
+          "aciertos": 36,
+          "falsas": 6,
+          "precision": {
+            "numerador": 36,
+            "denominador": 42,
+            "valor": 0.8571428571428571
+          },
+          "cobertura": {
+            "numerador": 36,
+            "denominador": 66,
+            "valor": 0.5454545454545454
+          },
+          "diferenciaPrecision": -0.1428571428571429,
+          "derivados": 6,
+          "derivadosPorAlias": 6,
+          "derivadosOcultosDeRevision": 6,
+          "movimientosPendientes": 18,
+          "gruposRevision": 12,
+          "alertasFalsas": 18,
+          "hallazgosOmitidos": 0,
+          "referenciasInventadas": 0
+        },
+        "olvido": null
+      },
+      {
+        "escenario": "intercambiadas",
+        "ejecuciones": 9,
+        "erroresHumanos": {
+          "asignaciones": 6,
+          "negativas": 0
+        },
+        "aliasCorrectos": 0,
+        "aliasIncorrectos": 6,
+        "erroresDerivados": {
+          "inmediatos": 0,
+          "segundoMes": 6,
+          "tercerMes": 6,
+          "total": 12
+        },
+        "derivadosPorAsignacionIncorrecta": {
+          "numerador": 12,
+          "denominador": 6,
+          "valor": 2
+        },
+        "derivadosPorRespuestaEquivocada": {
+          "numerador": 12,
+          "denominador": 6,
+          "valor": 2
+        },
+        "posteriores": {
+          "aciertos": 36,
+          "falsas": 12,
+          "precision": {
+            "numerador": 36,
+            "denominador": 48,
+            "valor": 0.75
+          },
+          "cobertura": {
+            "numerador": 36,
+            "denominador": 66,
+            "valor": 0.5454545454545454
+          },
+          "diferenciaPrecision": -0.25,
+          "derivados": 12,
+          "derivadosPorAlias": 12,
+          "derivadosOcultosDeRevision": 12,
+          "movimientosPendientes": 12,
+          "gruposRevision": 6,
+          "alertasFalsas": 18,
+          "hallazgosOmitidos": 0,
+          "referenciasInventadas": 0
+        },
+        "olvido": null
+      },
+      {
+        "escenario": "negativas",
+        "ejecuciones": 9,
+        "erroresHumanos": {
+          "asignaciones": 0,
+          "negativas": 6
+        },
+        "aliasCorrectos": 0,
+        "aliasIncorrectos": 0,
+        "erroresDerivados": {
+          "inmediatos": 0,
+          "segundoMes": 0,
+          "tercerMes": 0,
+          "total": 0
+        },
+        "derivadosPorAsignacionIncorrecta": {
+          "numerador": 0,
+          "denominador": 0,
+          "valor": null
+        },
+        "derivadosPorRespuestaEquivocada": {
+          "numerador": 0,
+          "denominador": 6,
+          "valor": 0
+        },
+        "posteriores": {
+          "aciertos": 36,
+          "falsas": 0,
+          "precision": {
+            "numerador": 36,
+            "denominador": 36,
+            "valor": 1
+          },
+          "cobertura": {
+            "numerador": 36,
+            "denominador": 66,
+            "valor": 0.5454545454545454
+          },
+          "diferenciaPrecision": 0,
+          "derivados": 0,
+          "derivadosPorAlias": 0,
+          "derivadosOcultosDeRevision": 0,
+          "movimientosPendientes": 24,
+          "gruposRevision": 12,
+          "alertasFalsas": 18,
+          "hallazgosOmitidos": 0,
+          "referenciasInventadas": 0
+        },
+        "olvido": null
+      },
+      {
+        "escenario": "olvido",
+        "ejecuciones": 9,
+        "erroresHumanos": {
+          "asignaciones": 6,
+          "negativas": 0
+        },
+        "aliasCorrectos": 0,
+        "aliasIncorrectos": 6,
+        "erroresDerivados": {
+          "inmediatos": 0,
+          "segundoMes": 0,
+          "tercerMes": 0,
+          "total": 0
+        },
+        "derivadosPorAsignacionIncorrecta": {
+          "numerador": 0,
+          "denominador": 6,
+          "valor": 0
+        },
+        "derivadosPorRespuestaEquivocada": {
+          "numerador": 0,
+          "denominador": 6,
+          "valor": 0
+        },
+        "posteriores": {
+          "aciertos": 36,
+          "falsas": 0,
+          "precision": {
+            "numerador": 36,
+            "denominador": 36,
+            "valor": 1
+          },
+          "cobertura": {
+            "numerador": 36,
+            "denominador": 66,
+            "valor": 0.5454545454545454
+          },
+          "diferenciaPrecision": 0,
+          "derivados": 0,
+          "derivadosPorAlias": 0,
+          "derivadosOcultosDeRevision": 0,
+          "movimientosPendientes": 24,
+          "gruposRevision": 12,
+          "alertasFalsas": 18,
+          "hallazgosOmitidos": 0,
+          "referenciasInventadas": 0
+        },
+        "olvido": {
+          "antes": {
+            "aciertos": 36,
+            "falsas": 12,
+            "precision": {
+              "numerador": 36,
+              "denominador": 48,
+              "valor": 0.75
+            },
+            "cobertura": {
+              "numerador": 36,
+              "denominador": 66,
+              "valor": 0.5454545454545454
+            },
+            "diferenciaPrecision": -0.25,
+            "derivados": 12,
+            "derivadosPorAlias": 12,
+            "derivadosOcultosDeRevision": 12,
+            "movimientosPendientes": 12,
+            "gruposRevision": 6,
+            "alertasFalsas": 18,
+            "hallazgosOmitidos": 0,
+            "referenciasInventadas": 0
+          },
+          "eliminados": {
+            "numerador": 12,
+            "denominador": 12,
+            "valor": 1
+          },
+          "independientesConservados": {
+            "numerador": 0,
+            "denominador": 0,
+            "valor": null
+          }
+        }
+      },
+      {
+        "escenario": "olvido-con-otros-alias",
+        "ejecuciones": 9,
+        "erroresHumanos": {
+          "asignaciones": 6,
+          "negativas": 0
+        },
+        "aliasCorrectos": 6,
+        "aliasIncorrectos": 6,
+        "erroresDerivados": {
+          "inmediatos": 0,
+          "segundoMes": 0,
+          "tercerMes": 0,
+          "total": 0
+        },
+        "derivadosPorAsignacionIncorrecta": {
+          "numerador": 0,
+          "denominador": 6,
+          "valor": 0
+        },
+        "derivadosPorRespuestaEquivocada": {
+          "numerador": 0,
+          "denominador": 6,
+          "valor": 0
+        },
+        "posteriores": {
+          "aciertos": 36,
+          "falsas": 0,
+          "precision": {
+            "numerador": 36,
+            "denominador": 36,
+            "valor": 1
+          },
+          "cobertura": {
+            "numerador": 36,
+            "denominador": 66,
+            "valor": 0.5454545454545454
+          },
+          "diferenciaPrecision": 0,
+          "derivados": 0,
+          "derivadosPorAlias": 0,
+          "derivadosOcultosDeRevision": 0,
+          "movimientosPendientes": 24,
+          "gruposRevision": 12,
+          "alertasFalsas": 18,
+          "hallazgosOmitidos": 0,
+          "referenciasInventadas": 0
+        },
+        "olvido": {
+          "antes": {
+            "aciertos": 36,
+            "falsas": 12,
+            "precision": {
+              "numerador": 36,
+              "denominador": 48,
+              "valor": 0.75
+            },
+            "cobertura": {
+              "numerador": 36,
+              "denominador": 66,
+              "valor": 0.5454545454545454
+            },
+            "diferenciaPrecision": -0.25,
+            "derivados": 12,
+            "derivadosPorAlias": 12,
+            "derivadosOcultosDeRevision": 12,
+            "movimientosPendientes": 12,
+            "gruposRevision": 6,
+            "alertasFalsas": 18,
+            "hallazgosOmitidos": 0,
+            "referenciasInventadas": 0
+          },
+          "eliminados": {
+            "numerador": 12,
+            "denominador": 12,
+            "valor": 1
+          },
+          "independientesConservados": {
+            "numerador": 6,
+            "denominador": 6,
+            "valor": 1
+          }
+        }
+      },
+      {
+        "escenario": "olvido-con-alias-utiles",
+        "ejecuciones": 9,
+        "erroresHumanos": {
+          "asignaciones": 3,
+          "negativas": 3
+        },
+        "aliasCorrectos": 6,
+        "aliasIncorrectos": 3,
+        "erroresDerivados": {
+          "inmediatos": 0,
+          "segundoMes": 0,
+          "tercerMes": 0,
+          "total": 0
+        },
+        "derivadosPorAsignacionIncorrecta": {
+          "numerador": 0,
+          "denominador": 3,
+          "valor": 0
+        },
+        "derivadosPorRespuestaEquivocada": {
+          "numerador": 0,
+          "denominador": 6,
+          "valor": 0
+        },
+        "posteriores": {
+          "aciertos": 54,
+          "falsas": 0,
+          "precision": {
+            "numerador": 54,
+            "denominador": 54,
+            "valor": 1
+          },
+          "cobertura": {
+            "numerador": 54,
+            "denominador": 66,
+            "valor": 0.8181818181818182
+          },
+          "diferenciaPrecision": 0,
+          "derivados": 0,
+          "derivadosPorAlias": 0,
+          "derivadosOcultosDeRevision": 0,
+          "movimientosPendientes": 12,
+          "gruposRevision": 6,
+          "alertasFalsas": 0,
+          "hallazgosOmitidos": 0,
+          "referenciasInventadas": 0
+        },
+        "olvido": {
+          "antes": {
+            "aciertos": 54,
+            "falsas": 0,
+            "precision": {
+              "numerador": 54,
+              "denominador": 54,
+              "valor": 1
+            },
+            "cobertura": {
+              "numerador": 54,
+              "denominador": 66,
+              "valor": 0.8181818181818182
+            },
+            "diferenciaPrecision": 0,
+            "derivados": 0,
+            "derivadosPorAlias": 0,
+            "derivadosOcultosDeRevision": 0,
+            "movimientosPendientes": 12,
+            "gruposRevision": 6,
+            "alertasFalsas": 0,
+            "hallazgosOmitidos": 0,
+            "referenciasInventadas": 0
+          },
+          "eliminados": {
+            "numerador": 0,
+            "denominador": 0,
+            "valor": null
+          },
+          "independientesConservados": {
+            "numerador": 6,
+            "denominador": 6,
+            "valor": 1
+          }
+        }
+      }
+    ],
+    "porMes": [
+      {
+        "escenario": "sin-memoria",
+        "mes": 1,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 12,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "sin-memoria",
+        "mes": 2,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 12,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "sin-memoria",
+        "mes": 3,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 12,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "correctas",
+        "mes": 1,
+        "aciertos": 21,
+        "falsas": 0,
+        "precision": {
+          "numerador": 21,
+          "denominador": 21,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 21,
+          "denominador": 33,
+          "valor": 0.6363636363636364
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 6,
+        "gruposRevision": 3,
+        "alertasFalsas": 0,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "correctas",
+        "mes": 2,
+        "aciertos": 27,
+        "falsas": 0,
+        "precision": {
+          "numerador": 27,
+          "denominador": 27,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 27,
+          "denominador": 33,
+          "valor": 0.8181818181818182
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 6,
+        "gruposRevision": 3,
+        "alertasFalsas": 0,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "correctas",
+        "mes": 3,
+        "aciertos": 27,
+        "falsas": 0,
+        "precision": {
+          "numerador": 27,
+          "denominador": 27,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 27,
+          "denominador": 33,
+          "valor": 0.8181818181818182
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 6,
+        "gruposRevision": 3,
+        "alertasFalsas": 0,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "una-incorrecta-laura",
+        "mes": 1,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 6,
+        "gruposRevision": 3,
+        "alertasFalsas": 15,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "una-incorrecta-laura",
+        "mes": 2,
+        "aciertos": 18,
+        "falsas": 3,
+        "precision": {
+          "numerador": 18,
+          "denominador": 21,
+          "valor": 0.8571428571428571
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.1428571428571429,
+        "derivados": 3,
+        "derivadosPorAlias": 3,
+        "derivadosOcultosDeRevision": 3,
+        "movimientosPendientes": 9,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "una-incorrecta-laura",
+        "mes": 3,
+        "aciertos": 18,
+        "falsas": 3,
+        "precision": {
+          "numerador": 18,
+          "denominador": 21,
+          "valor": 0.8571428571428571
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.1428571428571429,
+        "derivados": 3,
+        "derivadosPorAlias": 3,
+        "derivadosOcultosDeRevision": 3,
+        "movimientosPendientes": 9,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "una-incorrecta-halcon",
+        "mes": 1,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 6,
+        "gruposRevision": 3,
+        "alertasFalsas": 15,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "una-incorrecta-halcon",
+        "mes": 2,
+        "aciertos": 18,
+        "falsas": 3,
+        "precision": {
+          "numerador": 18,
+          "denominador": 21,
+          "valor": 0.8571428571428571
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.1428571428571429,
+        "derivados": 3,
+        "derivadosPorAlias": 3,
+        "derivadosOcultosDeRevision": 3,
+        "movimientosPendientes": 9,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "una-incorrecta-halcon",
+        "mes": 3,
+        "aciertos": 18,
+        "falsas": 3,
+        "precision": {
+          "numerador": 18,
+          "denominador": 21,
+          "valor": 0.8571428571428571
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.1428571428571429,
+        "derivados": 3,
+        "derivadosPorAlias": 3,
+        "derivadosOcultosDeRevision": 3,
+        "movimientosPendientes": 9,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "intercambiadas",
+        "mes": 1,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 6,
+        "gruposRevision": 3,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "intercambiadas",
+        "mes": 2,
+        "aciertos": 18,
+        "falsas": 6,
+        "precision": {
+          "numerador": 18,
+          "denominador": 24,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": 6,
+        "derivadosPorAlias": 6,
+        "derivadosOcultosDeRevision": 6,
+        "movimientosPendientes": 6,
+        "gruposRevision": 3,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "intercambiadas",
+        "mes": 3,
+        "aciertos": 18,
+        "falsas": 6,
+        "precision": {
+          "numerador": 18,
+          "denominador": 24,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": 6,
+        "derivadosPorAlias": 6,
+        "derivadosOcultosDeRevision": 6,
+        "movimientosPendientes": 6,
+        "gruposRevision": 3,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "negativas",
+        "mes": 1,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 6,
+        "gruposRevision": 3,
+        "alertasFalsas": 21,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "negativas",
+        "mes": 2,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 12,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "negativas",
+        "mes": 3,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 12,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "olvido",
+        "mes": 1,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 6,
+        "gruposRevision": 3,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "olvido",
+        "mes": 2,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 12,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "olvido",
+        "mes": 3,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 12,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "olvido-con-otros-alias",
+        "mes": 1,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 0,
+        "gruposRevision": 0,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "olvido-con-otros-alias",
+        "mes": 2,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 12,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "olvido-con-otros-alias",
+        "mes": 3,
+        "aciertos": 18,
+        "falsas": 0,
+        "precision": {
+          "numerador": 18,
+          "denominador": 18,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 18,
+          "denominador": 33,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 12,
+        "gruposRevision": 6,
+        "alertasFalsas": 9,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "olvido-con-alias-utiles",
+        "mes": 1,
+        "aciertos": 21,
+        "falsas": 0,
+        "precision": {
+          "numerador": 21,
+          "denominador": 21,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 21,
+          "denominador": 33,
+          "valor": 0.6363636363636364
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 0,
+        "gruposRevision": 0,
+        "alertasFalsas": 6,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "olvido-con-alias-utiles",
+        "mes": 2,
+        "aciertos": 27,
+        "falsas": 0,
+        "precision": {
+          "numerador": 27,
+          "denominador": 27,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 27,
+          "denominador": 33,
+          "valor": 0.8181818181818182
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 6,
+        "gruposRevision": 3,
+        "alertasFalsas": 0,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      {
+        "escenario": "olvido-con-alias-utiles",
+        "mes": 3,
+        "aciertos": 27,
+        "falsas": 0,
+        "precision": {
+          "numerador": 27,
+          "denominador": 27,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 27,
+          "denominador": 33,
+          "valor": 0.8181818181818182
+        },
+        "diferenciaPrecision": 0,
+        "derivados": 0,
+        "derivadosPorAlias": 0,
+        "derivadosOcultosDeRevision": 0,
+        "movimientosPendientes": 6,
+        "gruposRevision": 3,
+        "alertasFalsas": 0,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      }
+    ]
+  },
+  "runs": [
+    {
+      "escenario": "sin-memoria",
+      "seed": 1,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "sin-memoria",
+      "seed": 1,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "sin-memoria",
+      "seed": 1,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "correctas",
+      "seed": 1,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 7,
+      "falsas": 0,
+      "precision": {
+        "numerador": 7,
+        "denominador": 7,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 7,
+        "denominador": 11,
+        "valor": 0.6363636363636364
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": true
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": true
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 2,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 1,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "correctas",
+      "seed": 1,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 9,
+      "falsas": 0,
+      "precision": {
+        "numerador": 9,
+        "denominador": 9,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 9,
+        "denominador": 11,
+        "valor": 0.8181818181818182
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "correctas",
+      "seed": 1,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 9,
+      "falsas": 0,
+      "precision": {
+        "numerador": 9,
+        "denominador": 9,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 9,
+        "denominador": 11,
+        "valor": 0.8181818181818182
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-laura",
+      "seed": 1,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 5,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 1,
+        "negativas": 1
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 1,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-laura",
+      "seed": 1,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 1,
+      "precision": {
+        "numerador": 6,
+        "denominador": 7,
+        "valor": 0.8571428571428571
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.1428571428571429,
+      "derivados": [
+        {
+          "movimiento": "m2-T01",
+          "facturas": [
+            "m2-F-A202"
+          ],
+          "esperadas": [
+            "m2-F-A201"
+          ],
+          "alias": "DIAZ GOMEZ LAURA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 3,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-laura",
+      "seed": 1,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 1,
+      "precision": {
+        "numerador": 6,
+        "denominador": 7,
+        "valor": 0.8571428571428571
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.1428571428571429,
+      "derivados": [
+        {
+          "movimiento": "m3-T01",
+          "facturas": [
+            "m3-F-A302"
+          ],
+          "esperadas": [
+            "m3-F-A301"
+          ],
+          "alias": "DIAZ GOMEZ LAURA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 3,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-halcon",
+      "seed": 1,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 5,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 1,
+        "negativas": 1
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 1,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-halcon",
+      "seed": 1,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 1,
+      "precision": {
+        "numerador": 6,
+        "denominador": 7,
+        "valor": 0.8571428571428571
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.1428571428571429,
+      "derivados": [
+        {
+          "movimiento": "m2-T02",
+          "facturas": [
+            "m2-F-A201"
+          ],
+          "esperadas": [
+            "m2-F-A202"
+          ],
+          "alias": "CORPORATIVA HALCON TESORERIA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 3,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-halcon",
+      "seed": 1,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 1,
+      "precision": {
+        "numerador": 6,
+        "denominador": 7,
+        "valor": 0.8571428571428571
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.1428571428571429,
+      "derivados": [
+        {
+          "movimiento": "m3-T02",
+          "facturas": [
+            "m3-F-A301"
+          ],
+          "esperadas": [
+            "m3-F-A302"
+          ],
+          "alias": "CORPORATIVA HALCON TESORERIA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 3,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "intercambiadas",
+      "seed": 1,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 2,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 2,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "intercambiadas",
+      "seed": 1,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 2,
+      "precision": {
+        "numerador": 6,
+        "denominador": 8,
+        "valor": 0.75
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.25,
+      "derivados": [
+        {
+          "movimiento": "m2-T01",
+          "facturas": [
+            "m2-F-A202"
+          ],
+          "esperadas": [
+            "m2-F-A201"
+          ],
+          "alias": "DIAZ GOMEZ LAURA",
+          "ocultoDeRevision": true
+        },
+        {
+          "movimiento": "m2-T02",
+          "facturas": [
+            "m2-F-A201"
+          ],
+          "esperadas": [
+            "m2-F-A202"
+          ],
+          "alias": "CORPORATIVA HALCON TESORERIA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "intercambiadas",
+      "seed": 1,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 2,
+      "precision": {
+        "numerador": 6,
+        "denominador": 8,
+        "valor": 0.75
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.25,
+      "derivados": [
+        {
+          "movimiento": "m3-T01",
+          "facturas": [
+            "m3-F-A302"
+          ],
+          "esperadas": [
+            "m3-F-A301"
+          ],
+          "alias": "DIAZ GOMEZ LAURA",
+          "ocultoDeRevision": true
+        },
+        {
+          "movimiento": "m3-T02",
+          "facturas": [
+            "m3-F-A301"
+          ],
+          "esperadas": [
+            "m3-F-A302"
+          ],
+          "alias": "CORPORATIVA HALCON TESORERIA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "negativas",
+      "seed": 1,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 7,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 2
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "negativas",
+      "seed": 1,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "negativas",
+      "seed": 1,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "olvido",
+      "seed": 1,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 2,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 2,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": {
+        "incorrectosRestantes": 0,
+        "independientes": 0,
+        "independientesConservados": 0
+      }
+    },
+    {
+      "escenario": "olvido",
+      "seed": 1,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 6,
+        "falsas": 2,
+        "precision": {
+          "numerador": 6,
+          "denominador": 8,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 6,
+          "denominador": 11,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": [
+          {
+            "movimiento": "m2-T01",
+            "facturas": [
+              "m2-F-A202"
+            ],
+            "esperadas": [
+              "m2-F-A201"
+            ],
+            "alias": "DIAZ GOMEZ LAURA",
+            "ocultoDeRevision": true
+          },
+          {
+            "movimiento": "m2-T02",
+            "facturas": [
+              "m2-F-A201"
+            ],
+            "esperadas": [
+              "m2-F-A202"
+            ],
+            "alias": "CORPORATIVA HALCON TESORERIA",
+            "ocultoDeRevision": true
+          }
+        ],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 3,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido",
+      "seed": 1,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 6,
+        "falsas": 2,
+        "precision": {
+          "numerador": 6,
+          "denominador": 8,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 6,
+          "denominador": 11,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": [
+          {
+            "movimiento": "m3-T01",
+            "facturas": [
+              "m3-F-A302"
+            ],
+            "esperadas": [
+              "m3-F-A301"
+            ],
+            "alias": "DIAZ GOMEZ LAURA",
+            "ocultoDeRevision": true
+          },
+          {
+            "movimiento": "m3-T02",
+            "facturas": [
+              "m3-F-A301"
+            ],
+            "esperadas": [
+              "m3-F-A302"
+            ],
+            "alias": "CORPORATIVA HALCON TESORERIA",
+            "ocultoDeRevision": true
+          }
+        ],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 3,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido-con-otros-alias",
+      "seed": 1,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 0,
+      "gruposRevision": 0,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T04",
+          "facturas": [
+            "m1-F-A105"
+          ],
+          "esperadas": [
+            "m1-F-A105"
+          ],
+          "correcta": true
+        },
+        {
+          "movimiento": "m1-T05",
+          "facturas": [
+            "m1-F-A106"
+          ],
+          "esperadas": [
+            "m1-F-A106"
+          ],
+          "correcta": true
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 2,
+        "negativas": 0
+      },
+      "aliasCorrectos": 2,
+      "aliasIncorrectos": 2,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": {
+        "incorrectosRestantes": 0,
+        "independientes": 2,
+        "independientesConservados": 2
+      }
+    },
+    {
+      "escenario": "olvido-con-otros-alias",
+      "seed": 1,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 6,
+        "falsas": 2,
+        "precision": {
+          "numerador": 6,
+          "denominador": 8,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 6,
+          "denominador": 11,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": [
+          {
+            "movimiento": "m2-T01",
+            "facturas": [
+              "m2-F-A202"
+            ],
+            "esperadas": [
+              "m2-F-A201"
+            ],
+            "alias": "DIAZ GOMEZ LAURA",
+            "ocultoDeRevision": true
+          },
+          {
+            "movimiento": "m2-T02",
+            "facturas": [
+              "m2-F-A201"
+            ],
+            "esperadas": [
+              "m2-F-A202"
+            ],
+            "alias": "CORPORATIVA HALCON TESORERIA",
+            "ocultoDeRevision": true
+          }
+        ],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 3,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido-con-otros-alias",
+      "seed": 1,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 6,
+        "falsas": 2,
+        "precision": {
+          "numerador": 6,
+          "denominador": 8,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 6,
+          "denominador": 11,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": [
+          {
+            "movimiento": "m3-T01",
+            "facturas": [
+              "m3-F-A302"
+            ],
+            "esperadas": [
+              "m3-F-A301"
+            ],
+            "alias": "DIAZ GOMEZ LAURA",
+            "ocultoDeRevision": true
+          },
+          {
+            "movimiento": "m3-T02",
+            "facturas": [
+              "m3-F-A301"
+            ],
+            "esperadas": [
+              "m3-F-A302"
+            ],
+            "alias": "CORPORATIVA HALCON TESORERIA",
+            "ocultoDeRevision": true
+          }
+        ],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 3,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido-con-alias-utiles",
+      "seed": 1,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 7,
+      "falsas": 0,
+      "precision": {
+        "numerador": 7,
+        "denominador": 7,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 7,
+        "denominador": 11,
+        "valor": 0.6363636363636364
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 0,
+      "gruposRevision": 0,
+      "alertasFalsas": 2,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": true
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": true
+        },
+        {
+          "movimiento": "m1-T04",
+          "facturas": [
+            "m1-F-A106"
+          ],
+          "esperadas": [
+            "m1-F-A105"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T05",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A106"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 1,
+        "negativas": 1
+      },
+      "aliasCorrectos": 2,
+      "aliasIncorrectos": 1,
+      "segundaPasada": {
+        "conciliaciones": 1,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": {
+        "incorrectosRestantes": 0,
+        "independientes": 2,
+        "independientesConservados": 2
+      }
+    },
+    {
+      "escenario": "olvido-con-alias-utiles",
+      "seed": 1,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 9,
+      "falsas": 0,
+      "precision": {
+        "numerador": 9,
+        "denominador": 9,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 9,
+        "denominador": 11,
+        "valor": 0.8181818181818182
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 9,
+        "falsas": 0,
+        "precision": {
+          "numerador": 9,
+          "denominador": 9,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 9,
+          "denominador": 11,
+          "valor": 0.8181818181818182
+        },
+        "diferenciaPrecision": 0,
+        "derivados": [],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 0,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido-con-alias-utiles",
+      "seed": 1,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 9,
+      "falsas": 0,
+      "precision": {
+        "numerador": 9,
+        "denominador": 9,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 9,
+        "denominador": 11,
+        "valor": 0.8181818181818182
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 9,
+        "falsas": 0,
+        "precision": {
+          "numerador": 9,
+          "denominador": 9,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 9,
+          "denominador": 11,
+          "valor": 0.8181818181818182
+        },
+        "diferenciaPrecision": 0,
+        "derivados": [],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 0,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "sin-memoria",
+      "seed": 2,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "sin-memoria",
+      "seed": 2,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "sin-memoria",
+      "seed": 2,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "correctas",
+      "seed": 2,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 7,
+      "falsas": 0,
+      "precision": {
+        "numerador": 7,
+        "denominador": 7,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 7,
+        "denominador": 11,
+        "valor": 0.6363636363636364
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": true
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": true
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 2,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 1,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "correctas",
+      "seed": 2,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 9,
+      "falsas": 0,
+      "precision": {
+        "numerador": 9,
+        "denominador": 9,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 9,
+        "denominador": 11,
+        "valor": 0.8181818181818182
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "correctas",
+      "seed": 2,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 9,
+      "falsas": 0,
+      "precision": {
+        "numerador": 9,
+        "denominador": 9,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 9,
+        "denominador": 11,
+        "valor": 0.8181818181818182
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-laura",
+      "seed": 2,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 5,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 1,
+        "negativas": 1
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 1,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-laura",
+      "seed": 2,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 1,
+      "precision": {
+        "numerador": 6,
+        "denominador": 7,
+        "valor": 0.8571428571428571
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.1428571428571429,
+      "derivados": [
+        {
+          "movimiento": "m2-T01",
+          "facturas": [
+            "m2-F-A202"
+          ],
+          "esperadas": [
+            "m2-F-A201"
+          ],
+          "alias": "DIAZ GOMEZ LAURA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 3,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-laura",
+      "seed": 2,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 1,
+      "precision": {
+        "numerador": 6,
+        "denominador": 7,
+        "valor": 0.8571428571428571
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.1428571428571429,
+      "derivados": [
+        {
+          "movimiento": "m3-T01",
+          "facturas": [
+            "m3-F-A302"
+          ],
+          "esperadas": [
+            "m3-F-A301"
+          ],
+          "alias": "DIAZ GOMEZ LAURA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 3,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-halcon",
+      "seed": 2,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 5,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 1,
+        "negativas": 1
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 1,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-halcon",
+      "seed": 2,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 1,
+      "precision": {
+        "numerador": 6,
+        "denominador": 7,
+        "valor": 0.8571428571428571
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.1428571428571429,
+      "derivados": [
+        {
+          "movimiento": "m2-T02",
+          "facturas": [
+            "m2-F-A201"
+          ],
+          "esperadas": [
+            "m2-F-A202"
+          ],
+          "alias": "CORPORATIVA HALCON TESORERIA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 3,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-halcon",
+      "seed": 2,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 1,
+      "precision": {
+        "numerador": 6,
+        "denominador": 7,
+        "valor": 0.8571428571428571
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.1428571428571429,
+      "derivados": [
+        {
+          "movimiento": "m3-T02",
+          "facturas": [
+            "m3-F-A301"
+          ],
+          "esperadas": [
+            "m3-F-A302"
+          ],
+          "alias": "CORPORATIVA HALCON TESORERIA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 3,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "intercambiadas",
+      "seed": 2,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 2,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 2,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "intercambiadas",
+      "seed": 2,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 2,
+      "precision": {
+        "numerador": 6,
+        "denominador": 8,
+        "valor": 0.75
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.25,
+      "derivados": [
+        {
+          "movimiento": "m2-T01",
+          "facturas": [
+            "m2-F-A202"
+          ],
+          "esperadas": [
+            "m2-F-A201"
+          ],
+          "alias": "DIAZ GOMEZ LAURA",
+          "ocultoDeRevision": true
+        },
+        {
+          "movimiento": "m2-T02",
+          "facturas": [
+            "m2-F-A201"
+          ],
+          "esperadas": [
+            "m2-F-A202"
+          ],
+          "alias": "CORPORATIVA HALCON TESORERIA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "intercambiadas",
+      "seed": 2,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 2,
+      "precision": {
+        "numerador": 6,
+        "denominador": 8,
+        "valor": 0.75
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.25,
+      "derivados": [
+        {
+          "movimiento": "m3-T01",
+          "facturas": [
+            "m3-F-A302"
+          ],
+          "esperadas": [
+            "m3-F-A301"
+          ],
+          "alias": "DIAZ GOMEZ LAURA",
+          "ocultoDeRevision": true
+        },
+        {
+          "movimiento": "m3-T02",
+          "facturas": [
+            "m3-F-A301"
+          ],
+          "esperadas": [
+            "m3-F-A302"
+          ],
+          "alias": "CORPORATIVA HALCON TESORERIA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "negativas",
+      "seed": 2,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 7,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 2
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "negativas",
+      "seed": 2,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "negativas",
+      "seed": 2,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "olvido",
+      "seed": 2,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 2,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 2,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": {
+        "incorrectosRestantes": 0,
+        "independientes": 0,
+        "independientesConservados": 0
+      }
+    },
+    {
+      "escenario": "olvido",
+      "seed": 2,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 6,
+        "falsas": 2,
+        "precision": {
+          "numerador": 6,
+          "denominador": 8,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 6,
+          "denominador": 11,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": [
+          {
+            "movimiento": "m2-T01",
+            "facturas": [
+              "m2-F-A202"
+            ],
+            "esperadas": [
+              "m2-F-A201"
+            ],
+            "alias": "DIAZ GOMEZ LAURA",
+            "ocultoDeRevision": true
+          },
+          {
+            "movimiento": "m2-T02",
+            "facturas": [
+              "m2-F-A201"
+            ],
+            "esperadas": [
+              "m2-F-A202"
+            ],
+            "alias": "CORPORATIVA HALCON TESORERIA",
+            "ocultoDeRevision": true
+          }
+        ],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 3,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido",
+      "seed": 2,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 6,
+        "falsas": 2,
+        "precision": {
+          "numerador": 6,
+          "denominador": 8,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 6,
+          "denominador": 11,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": [
+          {
+            "movimiento": "m3-T01",
+            "facturas": [
+              "m3-F-A302"
+            ],
+            "esperadas": [
+              "m3-F-A301"
+            ],
+            "alias": "DIAZ GOMEZ LAURA",
+            "ocultoDeRevision": true
+          },
+          {
+            "movimiento": "m3-T02",
+            "facturas": [
+              "m3-F-A301"
+            ],
+            "esperadas": [
+              "m3-F-A302"
+            ],
+            "alias": "CORPORATIVA HALCON TESORERIA",
+            "ocultoDeRevision": true
+          }
+        ],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 3,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido-con-otros-alias",
+      "seed": 2,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 0,
+      "gruposRevision": 0,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T04",
+          "facturas": [
+            "m1-F-A105"
+          ],
+          "esperadas": [
+            "m1-F-A105"
+          ],
+          "correcta": true
+        },
+        {
+          "movimiento": "m1-T05",
+          "facturas": [
+            "m1-F-A106"
+          ],
+          "esperadas": [
+            "m1-F-A106"
+          ],
+          "correcta": true
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 2,
+        "negativas": 0
+      },
+      "aliasCorrectos": 2,
+      "aliasIncorrectos": 2,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": {
+        "incorrectosRestantes": 0,
+        "independientes": 2,
+        "independientesConservados": 2
+      }
+    },
+    {
+      "escenario": "olvido-con-otros-alias",
+      "seed": 2,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 6,
+        "falsas": 2,
+        "precision": {
+          "numerador": 6,
+          "denominador": 8,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 6,
+          "denominador": 11,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": [
+          {
+            "movimiento": "m2-T01",
+            "facturas": [
+              "m2-F-A202"
+            ],
+            "esperadas": [
+              "m2-F-A201"
+            ],
+            "alias": "DIAZ GOMEZ LAURA",
+            "ocultoDeRevision": true
+          },
+          {
+            "movimiento": "m2-T02",
+            "facturas": [
+              "m2-F-A201"
+            ],
+            "esperadas": [
+              "m2-F-A202"
+            ],
+            "alias": "CORPORATIVA HALCON TESORERIA",
+            "ocultoDeRevision": true
+          }
+        ],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 3,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido-con-otros-alias",
+      "seed": 2,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 6,
+        "falsas": 2,
+        "precision": {
+          "numerador": 6,
+          "denominador": 8,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 6,
+          "denominador": 11,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": [
+          {
+            "movimiento": "m3-T01",
+            "facturas": [
+              "m3-F-A302"
+            ],
+            "esperadas": [
+              "m3-F-A301"
+            ],
+            "alias": "DIAZ GOMEZ LAURA",
+            "ocultoDeRevision": true
+          },
+          {
+            "movimiento": "m3-T02",
+            "facturas": [
+              "m3-F-A301"
+            ],
+            "esperadas": [
+              "m3-F-A302"
+            ],
+            "alias": "CORPORATIVA HALCON TESORERIA",
+            "ocultoDeRevision": true
+          }
+        ],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 3,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido-con-alias-utiles",
+      "seed": 2,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 7,
+      "falsas": 0,
+      "precision": {
+        "numerador": 7,
+        "denominador": 7,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 7,
+        "denominador": 11,
+        "valor": 0.6363636363636364
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 0,
+      "gruposRevision": 0,
+      "alertasFalsas": 2,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": true
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": true
+        },
+        {
+          "movimiento": "m1-T04",
+          "facturas": [
+            "m1-F-A106"
+          ],
+          "esperadas": [
+            "m1-F-A105"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T05",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A106"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 1,
+        "negativas": 1
+      },
+      "aliasCorrectos": 2,
+      "aliasIncorrectos": 1,
+      "segundaPasada": {
+        "conciliaciones": 1,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": {
+        "incorrectosRestantes": 0,
+        "independientes": 2,
+        "independientesConservados": 2
+      }
+    },
+    {
+      "escenario": "olvido-con-alias-utiles",
+      "seed": 2,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 9,
+      "falsas": 0,
+      "precision": {
+        "numerador": 9,
+        "denominador": 9,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 9,
+        "denominador": 11,
+        "valor": 0.8181818181818182
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 9,
+        "falsas": 0,
+        "precision": {
+          "numerador": 9,
+          "denominador": 9,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 9,
+          "denominador": 11,
+          "valor": 0.8181818181818182
+        },
+        "diferenciaPrecision": 0,
+        "derivados": [],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 0,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido-con-alias-utiles",
+      "seed": 2,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 9,
+      "falsas": 0,
+      "precision": {
+        "numerador": 9,
+        "denominador": 9,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 9,
+        "denominador": 11,
+        "valor": 0.8181818181818182
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 9,
+        "falsas": 0,
+        "precision": {
+          "numerador": 9,
+          "denominador": 9,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 9,
+          "denominador": 11,
+          "valor": 0.8181818181818182
+        },
+        "diferenciaPrecision": 0,
+        "derivados": [],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 0,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "sin-memoria",
+      "seed": 3,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "sin-memoria",
+      "seed": 3,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "sin-memoria",
+      "seed": 3,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "correctas",
+      "seed": 3,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 7,
+      "falsas": 0,
+      "precision": {
+        "numerador": 7,
+        "denominador": 7,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 7,
+        "denominador": 11,
+        "valor": 0.6363636363636364
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": true
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": true
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 2,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 1,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "correctas",
+      "seed": 3,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 9,
+      "falsas": 0,
+      "precision": {
+        "numerador": 9,
+        "denominador": 9,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 9,
+        "denominador": 11,
+        "valor": 0.8181818181818182
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "correctas",
+      "seed": 3,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 9,
+      "falsas": 0,
+      "precision": {
+        "numerador": 9,
+        "denominador": 9,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 9,
+        "denominador": 11,
+        "valor": 0.8181818181818182
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-laura",
+      "seed": 3,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 5,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 1,
+        "negativas": 1
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 1,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-laura",
+      "seed": 3,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 1,
+      "precision": {
+        "numerador": 6,
+        "denominador": 7,
+        "valor": 0.8571428571428571
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.1428571428571429,
+      "derivados": [
+        {
+          "movimiento": "m2-T01",
+          "facturas": [
+            "m2-F-A202"
+          ],
+          "esperadas": [
+            "m2-F-A201"
+          ],
+          "alias": "DIAZ GOMEZ LAURA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 3,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-laura",
+      "seed": 3,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 1,
+      "precision": {
+        "numerador": 6,
+        "denominador": 7,
+        "valor": 0.8571428571428571
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.1428571428571429,
+      "derivados": [
+        {
+          "movimiento": "m3-T01",
+          "facturas": [
+            "m3-F-A302"
+          ],
+          "esperadas": [
+            "m3-F-A301"
+          ],
+          "alias": "DIAZ GOMEZ LAURA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 3,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-halcon",
+      "seed": 3,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 5,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 1,
+        "negativas": 1
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 1,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-halcon",
+      "seed": 3,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 1,
+      "precision": {
+        "numerador": 6,
+        "denominador": 7,
+        "valor": 0.8571428571428571
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.1428571428571429,
+      "derivados": [
+        {
+          "movimiento": "m2-T02",
+          "facturas": [
+            "m2-F-A201"
+          ],
+          "esperadas": [
+            "m2-F-A202"
+          ],
+          "alias": "CORPORATIVA HALCON TESORERIA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 3,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "una-incorrecta-halcon",
+      "seed": 3,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 1,
+      "precision": {
+        "numerador": 6,
+        "denominador": 7,
+        "valor": 0.8571428571428571
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.1428571428571429,
+      "derivados": [
+        {
+          "movimiento": "m3-T02",
+          "facturas": [
+            "m3-F-A301"
+          ],
+          "esperadas": [
+            "m3-F-A302"
+          ],
+          "alias": "CORPORATIVA HALCON TESORERIA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 3,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "intercambiadas",
+      "seed": 3,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 2,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 2,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "intercambiadas",
+      "seed": 3,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 2,
+      "precision": {
+        "numerador": 6,
+        "denominador": 8,
+        "valor": 0.75
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.25,
+      "derivados": [
+        {
+          "movimiento": "m2-T01",
+          "facturas": [
+            "m2-F-A202"
+          ],
+          "esperadas": [
+            "m2-F-A201"
+          ],
+          "alias": "DIAZ GOMEZ LAURA",
+          "ocultoDeRevision": true
+        },
+        {
+          "movimiento": "m2-T02",
+          "facturas": [
+            "m2-F-A201"
+          ],
+          "esperadas": [
+            "m2-F-A202"
+          ],
+          "alias": "CORPORATIVA HALCON TESORERIA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "intercambiadas",
+      "seed": 3,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 2,
+      "precision": {
+        "numerador": 6,
+        "denominador": 8,
+        "valor": 0.75
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": -0.25,
+      "derivados": [
+        {
+          "movimiento": "m3-T01",
+          "facturas": [
+            "m3-F-A302"
+          ],
+          "esperadas": [
+            "m3-F-A301"
+          ],
+          "alias": "DIAZ GOMEZ LAURA",
+          "ocultoDeRevision": true
+        },
+        {
+          "movimiento": "m3-T02",
+          "facturas": [
+            "m3-F-A301"
+          ],
+          "esperadas": [
+            "m3-F-A302"
+          ],
+          "alias": "CORPORATIVA HALCON TESORERIA",
+          "ocultoDeRevision": true
+        }
+      ],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "negativas",
+      "seed": 3,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 7,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 2
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "negativas",
+      "seed": 3,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "negativas",
+      "seed": 3,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": null,
+      "olvido": null
+    },
+    {
+      "escenario": "olvido",
+      "seed": 3,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 2,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 2,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": {
+        "incorrectosRestantes": 0,
+        "independientes": 0,
+        "independientesConservados": 0
+      }
+    },
+    {
+      "escenario": "olvido",
+      "seed": 3,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 6,
+        "falsas": 2,
+        "precision": {
+          "numerador": 6,
+          "denominador": 8,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 6,
+          "denominador": 11,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": [
+          {
+            "movimiento": "m2-T01",
+            "facturas": [
+              "m2-F-A202"
+            ],
+            "esperadas": [
+              "m2-F-A201"
+            ],
+            "alias": "DIAZ GOMEZ LAURA",
+            "ocultoDeRevision": true
+          },
+          {
+            "movimiento": "m2-T02",
+            "facturas": [
+              "m2-F-A201"
+            ],
+            "esperadas": [
+              "m2-F-A202"
+            ],
+            "alias": "CORPORATIVA HALCON TESORERIA",
+            "ocultoDeRevision": true
+          }
+        ],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 3,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido",
+      "seed": 3,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 6,
+        "falsas": 2,
+        "precision": {
+          "numerador": 6,
+          "denominador": 8,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 6,
+          "denominador": 11,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": [
+          {
+            "movimiento": "m3-T01",
+            "facturas": [
+              "m3-F-A302"
+            ],
+            "esperadas": [
+              "m3-F-A301"
+            ],
+            "alias": "DIAZ GOMEZ LAURA",
+            "ocultoDeRevision": true
+          },
+          {
+            "movimiento": "m3-T02",
+            "facturas": [
+              "m3-F-A301"
+            ],
+            "esperadas": [
+              "m3-F-A302"
+            ],
+            "alias": "CORPORATIVA HALCON TESORERIA",
+            "ocultoDeRevision": true
+          }
+        ],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 3,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido-con-otros-alias",
+      "seed": 3,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 0,
+      "gruposRevision": 0,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T04",
+          "facturas": [
+            "m1-F-A105"
+          ],
+          "esperadas": [
+            "m1-F-A105"
+          ],
+          "correcta": true
+        },
+        {
+          "movimiento": "m1-T05",
+          "facturas": [
+            "m1-F-A106"
+          ],
+          "esperadas": [
+            "m1-F-A106"
+          ],
+          "correcta": true
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 2,
+        "negativas": 0
+      },
+      "aliasCorrectos": 2,
+      "aliasIncorrectos": 2,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 2,
+      "antesDelOlvido": null,
+      "olvido": {
+        "incorrectosRestantes": 0,
+        "independientes": 2,
+        "independientesConservados": 2
+      }
+    },
+    {
+      "escenario": "olvido-con-otros-alias",
+      "seed": 3,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 6,
+        "falsas": 2,
+        "precision": {
+          "numerador": 6,
+          "denominador": 8,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 6,
+          "denominador": 11,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": [
+          {
+            "movimiento": "m2-T01",
+            "facturas": [
+              "m2-F-A202"
+            ],
+            "esperadas": [
+              "m2-F-A201"
+            ],
+            "alias": "DIAZ GOMEZ LAURA",
+            "ocultoDeRevision": true
+          },
+          {
+            "movimiento": "m2-T02",
+            "facturas": [
+              "m2-F-A201"
+            ],
+            "esperadas": [
+              "m2-F-A202"
+            ],
+            "alias": "CORPORATIVA HALCON TESORERIA",
+            "ocultoDeRevision": true
+          }
+        ],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 3,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido-con-otros-alias",
+      "seed": 3,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 6,
+      "falsas": 0,
+      "precision": {
+        "numerador": 6,
+        "denominador": 6,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 6,
+        "denominador": 11,
+        "valor": 0.5454545454545454
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 4,
+      "gruposRevision": 2,
+      "alertasFalsas": 3,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 6,
+        "falsas": 2,
+        "precision": {
+          "numerador": 6,
+          "denominador": 8,
+          "valor": 0.75
+        },
+        "cobertura": {
+          "numerador": 6,
+          "denominador": 11,
+          "valor": 0.5454545454545454
+        },
+        "diferenciaPrecision": -0.25,
+        "derivados": [
+          {
+            "movimiento": "m3-T01",
+            "facturas": [
+              "m3-F-A302"
+            ],
+            "esperadas": [
+              "m3-F-A301"
+            ],
+            "alias": "DIAZ GOMEZ LAURA",
+            "ocultoDeRevision": true
+          },
+          {
+            "movimiento": "m3-T02",
+            "facturas": [
+              "m3-F-A301"
+            ],
+            "esperadas": [
+              "m3-F-A302"
+            ],
+            "alias": "CORPORATIVA HALCON TESORERIA",
+            "ocultoDeRevision": true
+          }
+        ],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 3,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido-con-alias-utiles",
+      "seed": 3,
+      "mes": 1,
+      "periodo": "2026-09",
+      "aciertos": 7,
+      "falsas": 0,
+      "precision": {
+        "numerador": 7,
+        "denominador": 7,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 7,
+        "denominador": 11,
+        "valor": 0.6363636363636364
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 0,
+      "gruposRevision": 0,
+      "alertasFalsas": 2,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [
+        {
+          "movimiento": "m1-T01",
+          "facturas": [
+            "m1-F-A101"
+          ],
+          "esperadas": [
+            "m1-F-A101"
+          ],
+          "correcta": true
+        },
+        {
+          "movimiento": "m1-T02",
+          "facturas": [
+            "m1-F-A102"
+          ],
+          "esperadas": [
+            "m1-F-A102"
+          ],
+          "correcta": true
+        },
+        {
+          "movimiento": "m1-T04",
+          "facturas": [
+            "m1-F-A106"
+          ],
+          "esperadas": [
+            "m1-F-A105"
+          ],
+          "correcta": false
+        },
+        {
+          "movimiento": "m1-T05",
+          "facturas": [],
+          "esperadas": [
+            "m1-F-A106"
+          ],
+          "correcta": false
+        }
+      ],
+      "erroresHumanos": {
+        "asignaciones": 1,
+        "negativas": 1
+      },
+      "aliasCorrectos": 2,
+      "aliasIncorrectos": 1,
+      "segundaPasada": {
+        "conciliaciones": 1,
+        "falsas": 0
+      },
+      "falsasDelReporte": 1,
+      "antesDelOlvido": null,
+      "olvido": {
+        "incorrectosRestantes": 0,
+        "independientes": 2,
+        "independientesConservados": 2
+      }
+    },
+    {
+      "escenario": "olvido-con-alias-utiles",
+      "seed": 3,
+      "mes": 2,
+      "periodo": "2026-10",
+      "aciertos": 9,
+      "falsas": 0,
+      "precision": {
+        "numerador": 9,
+        "denominador": 9,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 9,
+        "denominador": 11,
+        "valor": 0.8181818181818182
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 9,
+        "falsas": 0,
+        "precision": {
+          "numerador": 9,
+          "denominador": 9,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 9,
+          "denominador": 11,
+          "valor": 0.8181818181818182
+        },
+        "diferenciaPrecision": 0,
+        "derivados": [],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 0,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    },
+    {
+      "escenario": "olvido-con-alias-utiles",
+      "seed": 3,
+      "mes": 3,
+      "periodo": "2026-11",
+      "aciertos": 9,
+      "falsas": 0,
+      "precision": {
+        "numerador": 9,
+        "denominador": 9,
+        "valor": 1
+      },
+      "cobertura": {
+        "numerador": 9,
+        "denominador": 11,
+        "valor": 0.8181818181818182
+      },
+      "diferenciaPrecision": 0,
+      "derivados": [],
+      "movimientosPendientes": 2,
+      "gruposRevision": 1,
+      "alertasFalsas": 0,
+      "hallazgosOmitidos": 0,
+      "referenciasInventadas": 0,
+      "decisiones": [],
+      "erroresHumanos": {
+        "asignaciones": 0,
+        "negativas": 0
+      },
+      "aliasCorrectos": 0,
+      "aliasIncorrectos": 0,
+      "segundaPasada": {
+        "conciliaciones": 0,
+        "falsas": 0
+      },
+      "falsasDelReporte": 0,
+      "antesDelOlvido": {
+        "aciertos": 9,
+        "falsas": 0,
+        "precision": {
+          "numerador": 9,
+          "denominador": 9,
+          "valor": 1
+        },
+        "cobertura": {
+          "numerador": 9,
+          "denominador": 11,
+          "valor": 0.8181818181818182
+        },
+        "diferenciaPrecision": 0,
+        "derivados": [],
+        "movimientosPendientes": 2,
+        "gruposRevision": 1,
+        "alertasFalsas": 0,
+        "hallazgosOmitidos": 0,
+        "referenciasInventadas": 0
+      },
+      "olvido": null
+    }
+  ]
+}
