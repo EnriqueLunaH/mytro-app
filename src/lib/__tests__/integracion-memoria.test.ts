@@ -13,7 +13,7 @@ import { createResolver, getProvider } from "../llm";
 import { MEMORIA_VACIA, type AliasAprendido, type MemoriaAlias } from "../memoria";
 import type { Resolver } from "../reconcile";
 import { buildRecurringMonths } from "../recurrente";
-import { aplicarRevision } from "../revision";
+import { aplicarRevisionConMemoria } from "../revision";
 import { USER_RFC } from "../sample";
 import type { ReconciliationResult, TraceEvent } from "../types";
 
@@ -26,7 +26,7 @@ vi.mock("../llm", async (original) => ({
 // Usa la función real; solo una prueba sustituye su respuesta.
 vi.mock("../revision", async (original) => {
   const real = await original<typeof import("../revision")>();
-  return { ...real, aplicarRevision: vi.fn(real.aplicarRevision) };
+  return { ...real, aplicarRevisionConMemoria: vi.fn(real.aplicarRevisionConMemoria) };
 });
 
 const LEGADO = "mytro-memoria-v1";
@@ -118,7 +118,7 @@ async function confirmarTodo(sesion: SesionMemoria, inicial: ReconciliationResul
   let result = inicial;
   while (result.review.length) {
     const item = result.review[0];
-    const salida = sesion.confirmar(result, item.id, decisionesDelOraculo(item, result, meses[mes - 1]), FECHA)!;
+    const salida = (await sesion.confirmar(result, item.id, decisionesDelOraculo(item, result, meses[mes - 1]), FECHA))!;
     result = salida.result;
     await salida.guardado;
   }
@@ -128,7 +128,7 @@ async function confirmarTodo(sesion: SesionMemoria, inicial: ReconciliationResul
 async function confirmarUno(sesion: SesionMemoria, inicial: ReconciliationResult) {
   for (const item of inicial.review) {
     const antes = sesion.vista().memoria.alias.length;
-    const salida = sesion.confirmar(inicial, item.id, decisionesDelOraculo(item, inicial, meses[0]), FECHA)!;
+    const salida = (await sesion.confirmar(inicial, item.id, decisionesDelOraculo(item, inicial, meses[0]), FECHA))!;
     await salida.guardado;
     if (sesion.vista().memoria.alias.length > antes) return salida.result;
   }
@@ -200,7 +200,7 @@ describe("Solicitudes y respuestas", () => {
     const listo = recibir({ kind: "loading", solicitud: solicitud(1) }, 1, { kind: "done", result, sesion });
     expect(hayDecisiones(listo)).toBe(false);
     const item = result.review[0];
-    const { result: revisado } = sesion.confirmar(result, item.id, item.txnIds.map((txnId) => ({ txnId, eventIds: [] })), FECHA)!;
+    const { result: revisado } = (await sesion.confirmar(result, item.id, item.txnIds.map((txnId) => ({ txnId, eventIds: [] })), FECHA))!;
     expect(hayDecisiones(revisar(listo, 1, revisado))).toBe(true);
   });
 });
@@ -238,8 +238,8 @@ describe("Memoria del reporte", () => {
   it("una decisión inválida o repetida no cambia el reporte ni la memoria", async () => {
     const sesion = await abrirSesion(recurrente);
     const result = await pedirDemo("recurrente-1");
-    expect(sesion.confirmar(result, "no-existe", [], FECHA)).toBeNull();
-    expect(sesion.confirmar(result, result.review[0].id, [], FECHA)).toBeNull();
+    expect(await sesion.confirmar(result, "no-existe", [], FECHA)).toBeNull();
+    expect(await sesion.confirmar(result, result.review[0].id, [], FECHA)).toBeNull();
     expect(almacen.escrituras).toEqual([]);
   });
 
@@ -247,7 +247,7 @@ describe("Memoria del reporte", () => {
     const sesion = await abrirSesion(recurrente);
     const result = await pedirDemo("recurrente-1");
     const item = result.review[0];
-    await sesion.confirmar(result, item.id, item.txnIds.map((txnId) => ({ txnId, eventIds: [] })), FECHA)!.guardado;
+    await (await sesion.confirmar(result, item.id, item.txnIds.map((txnId) => ({ txnId, eventIds: [] })), FECHA))!.guardado;
     expect(almacen.escrituras).toEqual([]);
   });
 
@@ -265,7 +265,7 @@ describe("Memoria del reporte", () => {
     const guardados: Promise<void>[] = [];
     while (result.review.length) {
       const item = result.review[0];
-      const salida = sesion.confirmar(result, item.id, decisionesDelOraculo(item, result, meses[0]), FECHA)!;
+      const salida = (await sesion.confirmar(result, item.id, decisionesDelOraculo(item, result, meses[0]), FECHA))!;
       result = salida.result;
       guardados.push(salida.guardado);
     }
@@ -336,14 +336,14 @@ describe("Memoria del reporte", () => {
     // La fecha inválida impide aprender: la memoria guardada no se toca ni se declara dañada.
     const sesion = await abrirSesion(cargaA);
     const item = result.review[0];
-    await sesion.confirmar(result, item.id, decisionesDelOraculo(item, result, meses[0]), "fecha")!.guardado;
+    await (await sesion.confirmar(result, item.id, decisionesDelOraculo(item, result, meses[0]), "fecha"))!.guardado;
     expect(guardada(cargaA)).toEqual(memoriaCon(NORTE));
     expect(sesion.vista().aviso).toBeNull();
 
     // Aunque la revisión devolviera una memoria inválida, no se guarda ni se culpa a la que ya había.
-    vi.mocked(aplicarRevision).mockReturnValueOnce({ result, memoria: memoriaCon(alias("NORTE", "RFC MALO")), aprendidos: [CENTRO] });
+    vi.mocked(aplicarRevisionConMemoria).mockResolvedValueOnce({ result, memoria: memoriaCon(alias("NORTE", "RFC MALO")), aprendidos: [CENTRO], automaticasExtra: [], atribuciones: {}, pasada: "completa" });
     const invalida = await abrirSesion(cargaA);
-    await invalida.confirmar(result, item.id, decisionesDelOraculo(item, result, meses[0]), FECHA)!.guardado;
+    await (await invalida.confirmar(result, item.id, decisionesDelOraculo(item, result, meses[0]), FECHA))!.guardado;
     expect(invalida.vista().aviso).toBe("invalida");
     expect(guardada(cargaA)).toEqual(memoriaCon(NORTE));
 
@@ -390,7 +390,7 @@ describe.each(["con candados", "sin candados"])("A5: escrituras obsoletas (%s)",
 
     // El segundo confirma otro grupo desde su copia anterior.
     const item = inicial.review.at(-1)!;
-    const salida = dos.confirmar(inicial, item.id, decisionesDelOraculo(item, inicial, meses[0]), FECHA)!;
+    const salida = (await dos.confirmar(inicial, item.id, decisionesDelOraculo(item, inicial, meses[0]), FECHA))!;
     await salida.guardado;
     expect(salida.result.matches.some((m) => m.method === "humano")).toBe(true);
     expect(dos.vista().aviso).toBe("conflicto");
@@ -468,11 +468,11 @@ describe("A6: una operación pendiente no borra lo que se aprende después", () 
     const confirmar = () => sesion.confirmar(result, item.id, decisionesDelOraculo(item, result, meses[0]), FECHA);
     const liberar = candados.ocupar(claveContexto(recurrente)!);
     const operacion = operar();
-    const primera = confirmar();
+    const primera = await confirmar();
     liberar();
     await operacion;
     // Si la sesión rechazó la confirmación, la persona la repite al terminar la operación.
-    const salida = primera ?? confirmar()!;
+    const salida = primera ?? (await confirmar())!;
     await salida.guardado;
     expect(salida.result.matches.filter((m) => m.method === "humano")).toHaveLength(2);
     return salida.result;
@@ -546,7 +546,7 @@ it("A6: mientras hay una operación pendiente se rechaza la confirmación, sin c
   const operaciones = [sesion.olvidar(NORTE), sesion.recargar()];
   expect(sesion.vista().ocupada).toBe(true);
   const antes = sesion.vista();
-  expect(sesion.confirmar(result, item.id, decisiones, FECHA)).toBeNull();
+  expect(await sesion.confirmar(result, item.id, decisiones, FECHA)).toBeNull();
   expect(sesion.vista()).toBe(antes);
   liberar();
   await operaciones[0];
@@ -554,7 +554,7 @@ it("A6: mientras hay una operación pendiente se rechaza la confirmación, sin c
   await operaciones[1];
   expect(sesion.vista().ocupada).toBe(false);
   expect(vistas.at(-1)).toBe(false);
-  expect(sesion.confirmar(result, item.id, decisiones, FECHA)).not.toBeNull();
+  expect(await sesion.confirmar(result, item.id, decisiones, FECHA)).not.toBeNull();
 });
 
 it("si la recarga no puede leer, no descarta nada y se puede repetir", async () => {
@@ -658,8 +658,10 @@ describe("A7 y A8: reintento y estado real del aprendizaje", () => {
     const sesion = await abrirSesion(recurrente);
     const result = await pedirDemo("recurrente-1");
     const item = result.review[0];
-    const { guardado } = sesion.confirmar(result, item.id, decisionesDelOraculo(item, result, meses[0]), FECHA)!;
+    const liberar = candados.ocupar(claveContexto(recurrente)!);
+    const { guardado } = (await sesion.confirmar(result, item.id, decisionesDelOraculo(item, result, meses[0]), FECHA))!;
     expect(estado(sesion)).toEqual({ ...nada, pendientes: 2 });
+    liberar();
     await guardado;
     expect(estado(sesion)).toEqual({ ...nada, guardados: 2 });
     await sesion.olvidar(sesion.vista().memoria.alias[0]);

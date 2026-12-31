@@ -133,6 +133,7 @@ const REASONS: Record<string, string> = {
   "contraparte parcialmente reconocida": "counterparty partly recognized",
   "contraparte no aparece en la descripción": "counterparty not in the description",
   "confirmado por una persona": "confirmed by a person",
+  "resuelto en la segunda pasada, tras la confirmación de una persona": "matched in the second pass, after a person's confirmation",
 };
 
 const EVIDENCE: Record<string, string> = {
@@ -205,6 +206,7 @@ const STEPS_EN: Record<string, string> = {
   "Aplicar reglas fiscales": "Apply tax rules",
   "Confirmar candidatos": "Confirm candidates",
   "Actualizar la cola": "Update the queue",
+  "Segunda pasada tras la revisión": "Second pass after the review",
 };
 
 export function translateStep(step: string, lang: Lang): string {
@@ -258,6 +260,14 @@ const DETAIL_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [
     /^(\d+) movimiento\(s\) salieron de la revisión porque ya no tienen facturas disponibles$/,
     (m) => `${m[1]} movement(s) left the review because they have no available invoices`,
+  ],
+  [
+    /^(\d+) movimiento\(s\) más conciliado\(s\) con lo que se acaba de aprender: (.+)$/,
+    (m) => `${m[1]} more movement(s) matched with what was just learned: ${m[2]}`,
+  ],
+  [
+    /^No se pudo completar la segunda pasada; se conservó la revisión de la persona, sin cambios automáticos$/,
+    () => "The second pass could not be completed; the person's review was kept, with no automatic changes",
   ],
 ];
 

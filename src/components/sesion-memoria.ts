@@ -1,6 +1,6 @@
 import { claveContexto, type ContextoMemoria, type ResultadoLocal } from "@/lib/contexto-memoria";
 import { MEMORIA_VACIA, olvidarAlias, type AliasAprendido, type MemoriaAlias } from "@/lib/memoria";
-import { aplicarRevision, validarRevision, type DecisionHumana } from "@/lib/revision";
+import { aplicarRevisionConMemoria, validarRevision, type DecisionHumana, type RevisionConMemoria } from "@/lib/revision";
 import type { ReconciliationResult } from "@/lib/types";
 import { borrarContexto, conExclusion, guardarContexto, leerContexto } from "./memoria-local";
 
@@ -22,23 +22,29 @@ export interface VistaMemoria {
   aprendidos: AliasAprendido[];
   /** Lo último que se comprobó que hay en el navegador. Es lo único que se puede dar por guardado. */
   guardada: MemoriaAlias;
-  /** Hay una recarga, un olvido o un restablecimiento sin terminar: no se aceptan confirmaciones. */
+  /** Hay una confirmación, una recarga, un olvido o un restablecimiento sin terminar: no se aceptan confirmaciones. */
   ocupada: boolean;
+  /** Se está aplicando una confirmación: la persona ya decidió, pero el reporte aún no lo muestra. */
+  confirmando: boolean;
   /** El último guardado falló por el navegador y se puede repetir sin pisar nada. */
   reintentable: boolean;
 }
 
-/** Dónde está hoy cada alias aprendido en el reporte. */
-export function estadoDelAprendizaje({ contexto, memoria, guardada, aprendidos, aviso }: VistaMemoria) {
+export type EstadoAlias = "guardados" | "pendientes" | "temporales" | "noGuardados" | "olvidados";
+
+/** Dónde está hoy un alias aprendido en el reporte. */
+export function estadoDeAlias({ contexto, memoria, guardada, aviso }: VistaMemoria, alias: AliasAprendido): EstadoAlias {
+  if (tiene(guardada, alias)) return "guardados";
+  if (!tiene(memoria, alias)) return "olvidados";
+  if (!contexto) return "temporales";
+  // Con la memoria dañada, en conflicto o inválida no hay un guardado posible: no se promete.
+  return aviso === "conflicto" || aviso === "recarga" || aviso === "danada" || aviso === "invalida" ? "noGuardados" : "pendientes";
+}
+
+/** Cuántos alias aprendidos en el reporte hay en cada estado. */
+export function estadoDelAprendizaje(vista: VistaMemoria): Record<EstadoAlias, number> {
   const estado = { guardados: 0, pendientes: 0, temporales: 0, noGuardados: 0, olvidados: 0 };
-  for (const alias of aprendidos) {
-    if (tiene(guardada, alias)) estado.guardados++;
-    else if (!tiene(memoria, alias)) estado.olvidados++;
-    else if (!contexto) estado.temporales++;
-    // Con la memoria dañada, en conflicto o inválida no hay un guardado posible: no se promete.
-    else if (aviso === "conflicto" || aviso === "recarga" || aviso === "danada" || aviso === "invalida") estado.noGuardados++;
-    else estado.pendientes++;
-  }
+  for (const alias of vista.aprendidos) estado[estadoDeAlias(vista, alias)]++;
   return estado;
 }
 
@@ -46,15 +52,17 @@ export interface SesionMemoria {
   vista: () => VistaMemoria;
   suscribir: (avisar: () => void) => () => void;
   /**
-   * Única vía para aprender: aplica una revisión humana válida y guarda lo que enseñó.
+   * Única vía para aprender: aplica una revisión humana válida, con su segunda pasada, y guarda lo que enseñó.
    * `null` si no es válida o si la memoria está `ocupada`: no cambia nada y se puede repetir después.
+   * Mientras calcula, la sesión queda `ocupada`, así que una decisión nunca se aplica dos veces ni sobre un
+   * reporte a medias. El candado del navegador se pide solo para guardar, no durante el cálculo.
    */
   confirmar: (
     result: ReconciliationResult,
     itemId: string,
     decisiones: DecisionHumana[],
     fecha: string,
-  ) => { result: ReconciliationResult; guardado: Promise<void> } | null;
+  ) => Promise<(RevisionConMemoria & { guardado: Promise<void> }) | null>;
   /** Repite un guardado que falló por el navegador. No vuelve a aplicar ninguna decisión. */
   reintentar: () => Promise<void>;
   olvidar: (alias: AliasAprendido) => Promise<void>;
@@ -76,7 +84,7 @@ export const tiene = (memoria: MemoriaAlias, alias: AliasAprendido) => memoria.a
 export async function abrirSesion(contexto: ContextoMemoria | null): Promise<SesionMemoria> {
   const clave = claveContexto(contexto);
   const oyentes = new Set<() => void>();
-  let vista: VistaMemoria = { contexto, memoria: MEMORIA_VACIA, aviso: null, aprendidos: [], guardada: MEMORIA_VACIA, ocupada: false, reintentable: false };
+  let vista: VistaMemoria = { contexto, memoria: MEMORIA_VACIA, aviso: null, aprendidos: [], guardada: MEMORIA_VACIA, ocupada: false, confirmando: false, reintentable: false };
   /** `null`: lo guardado está dañado. Si no se pudo leer, se supone vacío y cualquier otra cosa será un conflicto. */
   let base: MemoriaAlias | null = MEMORIA_VACIA;
 
@@ -97,11 +105,15 @@ export async function abrirSesion(contexto: ContextoMemoria | null): Promise<Ses
    * confirmación partiría de una memoria que está por cambiar y daría por conocido un alias que se va a borrar.
    */
   let pendientes = 0;
+  /** La confirmación que se está calculando. Termina cuando su guardado ya está en la fila. */
+  let enCurso: Promise<void> | null = null;
   const enExclusiva = async (operar: () => void) => {
     if (!clave) return;
     pendientes++;
     cambiar({ ocupada: true });
     try {
+      // Si no la esperara, la confirmación repondría la memoria de la que partió, con lo que aquí se borre.
+      if (enCurso) await enCurso;
       await enTurno(operar);
     } finally {
       pendientes--;
@@ -151,14 +163,25 @@ export async function abrirSesion(contexto: ContextoMemoria | null): Promise<Ses
       oyentes.add(avisar);
       return () => void oyentes.delete(avisar);
     },
-    confirmar(result, itemId, decisiones, fecha) {
+    async confirmar(result, itemId, decisiones, fecha) {
       if (vista.ocupada || validarRevision(result, itemId, decisiones)) return null;
-      const salida = aplicarRevision(result, itemId, decisiones, vista.memoria, fecha);
-      if (!salida.aprendidos.length) return { result: salida.result, guardado: Promise.resolve() };
-      // La memoria del reporte cambia ya: otra confirmación inmediata parte de ella.
-      const repetidos = (alias: AliasAprendido) => salida.aprendidos.some((otro) => mismoAlias(otro, alias));
-      cambiar({ memoria: salida.memoria, aprendidos: [...vista.aprendidos.filter((alias) => !repetidos(alias)), ...salida.aprendidos] });
-      return { result: salida.result, guardado: enTurno(guardar) };
+      pendientes++;
+      cambiar({ ocupada: true, confirmando: true });
+      let terminar = () => {};
+      enCurso = new Promise((resolver) => { terminar = resolver; });
+      try {
+        const salida = await aplicarRevisionConMemoria(result, itemId, decisiones, vista.memoria, fecha);
+        if (!salida.aprendidos.length) return { ...salida, guardado: Promise.resolve() };
+        const repetidos = (alias: AliasAprendido) => salida.aprendidos.some((otro) => mismoAlias(otro, alias));
+        // La memoria del reporte cambia antes de guardar: el guardado y otra confirmación inmediata parten de ella.
+        cambiar({ memoria: salida.memoria, aprendidos: [...vista.aprendidos.filter((alias) => !repetidos(alias)), ...salida.aprendidos] });
+        return { ...salida, guardado: enTurno(guardar) };
+      } finally {
+        pendientes--;
+        enCurso = null;
+        cambiar({ confirmando: false, ocupada: pendientes > 0 });
+        terminar();
+      }
     },
     reintentar: () =>
       enTurno(() => {

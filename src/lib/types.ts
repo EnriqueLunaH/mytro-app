@@ -192,6 +192,8 @@ export interface ReconciliationResult {
   events: PaymentEvent[];
   matches: Match[];
   review: ReviewItem[];
+  /** Movimientos que ya decidió una persona, también los que dejó sin factura. Ninguna regla los vuelve a asignar. */
+  txnIdsRevisados?: string[];
   findings: Finding[];
   trace: TraceEvent[];
   resumen: {

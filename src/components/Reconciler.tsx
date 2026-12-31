@@ -2,6 +2,7 @@
 
 import { Alert, Button, Card, Chip, Description, Form, Input, Label, Link, Radio, RadioGroup, Spinner, Table, Tabs, TextField } from "@heroui/react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { contextoCarga, contextoMuestra } from "@/lib/contexto-memoria";
 import type { EvalReport } from "@/lib/evaluate";
 import type { DecisionHumana } from "@/lib/revision";
@@ -21,8 +22,8 @@ import type { Lang, MessageKey } from "@/i18n/messages";
 import { MemoryPanel } from "./MemoryPanel";
 import { ReviewQueue } from "./ReviewQueue";
 import { borrarLegado, hayLegado } from "./memoria-local";
-import { abrirSesion, estadoDelAprendizaje, type SesionMemoria, type VistaMemoria } from "./sesion-memoria";
-import { cuerpoCarga, cuerpoDemo, hayDecisiones, recibir, revisar, type Estado, type Solicitud } from "./solicitud";
+import { abrirSesion, estadoDeAlias, estadoDelAprendizaje, type SesionMemoria, type VistaMemoria } from "./sesion-memoria";
+import { confirmarGrupo, cuerpoCarga, cuerpoDemo, hayDecisiones, preguntaDeReemplazo, recibir, type Confirmacion, type Estado, type Solicitud } from "./solicitud";
 
 interface SavedEval {
   fecha: string;
@@ -115,7 +116,14 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
     }
   }
 
+  /** Solo pregunta si el reporte visible tiene trabajo sin terminar. Cancelar lo deja como está. */
+  function puedeReemplazar(): boolean {
+    const pregunta = preguntaDeReemplazo(vigente.current);
+    return !pregunta || window.confirm(t(pregunta));
+  }
+
   function runDemo() {
+    if (!puedeReemplazar()) return;
     const contexto = contextoMuestra(ejemplo);
     enviar({ origen: "demo", contexto }, (memoria) => ({
       headers: { "content-type": "application/json" },
@@ -131,11 +139,12 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
 
   function onUpload(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!puedeReemplazar()) return;
     conciliarArchivos(new FormData(e.currentTarget));
   }
 
   function conciliarConRfc(formulario: FormData, titular: string) {
-    if (hayDecisiones(vigente.current) && !window.confirm(t("inferred.confirm"))) return;
+    if (hayDecisiones(vigente.current) ? !window.confirm(t("inferred.confirm")) : !puedeReemplazar()) return;
     const otro = new FormData();
     formulario.forEach((valor, campo) => otro.append(campo, valor));
     otro.set("rfc", titular);
@@ -144,11 +153,9 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
   }
 
   function onConfirm(id: number, itemId: string, decisiones: DecisionHumana[]) {
-    const estado = vigente.current;
-    if (estado.kind !== "done" || estado.solicitud.id !== id) return;
-    // Un envío repetido, obsoleto o con la memoria ocupada no cambia nada; la cola ya muestra el estado actual.
-    const salida = estado.sesion.confirmar(estado.result, itemId, decisiones, new Date().toISOString().slice(0, 10));
-    if (salida) cambiar(revisar(estado, id, salida.result));
+    // La memoria se pinta en cuanto cambia; el reporte y su aviso, en ese mismo momento y no en un cuadro posterior.
+    const publicar = (estado: Estado) => flushSync(() => cambiar(estado));
+    void confirmarGrupo({ leer: () => vigente.current, publicar }, id, itemId, decisiones, new Date().toISOString().slice(0, 10));
   }
 
   const mes = ejemplo === "nov" ? null : ejemplo.slice(-1);
@@ -330,6 +337,7 @@ export default function Reconciler({ savedEval, hardEval }: { savedEval: SavedEv
           sesion={status.sesion}
           result={status.result}
           evalReport={status.evalReport}
+          confirmacion={status.confirmacion}
           onConfirm={(itemId, decisiones) => onConfirm(status.solicitud.id, itemId, decisiones)}
           onReconcileWithRfc={conciliarConRfc}
         />
@@ -412,6 +420,45 @@ function LearningStatus({ vista, onRetry }: { vista: VistaMemoria; onRetry: () =
   );
 }
 
+/** Qué decidió la persona, qué resolvió Mytro después y con qué aprendizaje. */
+function ConfirmationNotice({ confirmacion, result, vista }: { confirmacion: Confirmacion; result: ReconciliationResult; vista: VistaMemoria }) {
+  const { t, locale } = useI18n();
+  const { decididos, sinFactura, automaticasExtra, atribuciones, pasada } = confirmacion;
+  const folio = (id: string) => {
+    const ev = result.events.find((e) => e.id === id)!;
+    return ev.folio ?? ev.sourceUuid.slice(0, 8);
+  };
+  const aprendizajes = [...new Set(automaticasExtra.map((m) => atribuciones[m.txnId]))];
+  return (
+    <Alert status={pasada === "fallida" ? "warning" : "success"}>
+      <Alert.Indicator />
+      <Alert.Content>
+        <Alert.Title>{t("confirmation.title")}</Alert.Title>
+        <div className="flex flex-col gap-2 text-sm">
+          <p>{t(sinFactura ? "confirmation.humanNone" : "confirmation.human", { n: decididos, none: sinFactura })}</p>
+          {pasada === "fallida" ? <p>{t("confirmation.failed")}</p> : <p>{t("confirmation.automatic", { n: automaticasExtra.length })}</p>}
+          {aprendizajes.map((alias) => (
+            <div key={`${alias.rfc}/${alias.tokens.join(" ")}`} className="flex flex-col gap-1">
+              <ul className="flex flex-col gap-1">
+                {automaticasExtra.filter((m) => atribuciones[m.txnId] === alias).map((m) => {
+                  const tx = result.txns.find((x) => x.id === m.txnId)!;
+                  return (
+                    <li key={m.txnId} className="num">
+                      {tx.id} · {tx.fecha} · {money(tx.monto, locale)} → {m.eventIds.map(folio).join(" + ")}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p>{t("confirmation.because", { words: alias.tokens.join(" "), client: alias.nombre })}</p>
+              <p className="text-muted">{t(`confirmation.scope.${estadoDeAlias(vista, alias)}`)}</p>
+            </div>
+          ))}
+        </div>
+      </Alert.Content>
+    </Alert>
+  );
+}
+
 /** Aprendizaje, avisos y panel de la memoria del reporte visible. Todo actúa sobre el contexto de su solicitud. */
 function ReportMemory({ sesion, vista }: { sesion: SesionMemoria; vista: VistaMemoria }) {
   const { t } = useI18n();
@@ -490,11 +537,12 @@ function InferredRfc({ inferido, onSubmit }: { inferido: string; onSubmit: (rfc:
   );
 }
 
-function Results({ solicitud, sesion, result, evalReport, onConfirm, onReconcileWithRfc }: {
+function Results({ solicitud, sesion, result, evalReport, confirmacion, onConfirm, onReconcileWithRfc }: {
   solicitud: Solicitud;
   sesion: SesionMemoria;
   result: ReconciliationResult;
   evalReport?: EvalReport;
+  confirmacion?: Confirmacion;
   onConfirm: (itemId: string, decisiones: DecisionHumana[]) => void;
   onReconcileWithRfc: (formulario: FormData, rfc: string) => void;
 }) {
@@ -551,6 +599,8 @@ function Results({ solicitud, sesion, result, evalReport, onConfirm, onReconcile
         <InferredRfc inferido={result.rfcContribuyente} onSubmit={(rfc) => onReconcileWithRfc(solicitud.formulario!, rfc)} />
       )}
       <ReportMemory sesion={sesion} vista={vista} />
+      {/* La región existe antes que el aviso: así los lectores de pantalla lo anuncian. */}
+      <div role="status">{confirmacion && <ConfirmationNotice confirmacion={confirmacion} result={result} vista={vista} />}</div>
 
       <Tabs variant="secondary" className="w-full">
         <Tabs.ListContainer>
@@ -613,7 +663,7 @@ function Results({ solicitud, sesion, result, evalReport, onConfirm, onReconcile
         </Tabs.Panel>
 
         <Tabs.Panel className="pt-4" id="revision">
-          <ReviewQueue result={result} evLabel={evLabel} ocupada={vista.ocupada} onConfirm={onConfirm} />
+          <ReviewQueue result={result} evLabel={evLabel} ocupada={vista.ocupada} confirmando={vista.confirmando} onConfirm={onConfirm} />
         </Tabs.Panel>
 
         <Tabs.Panel className="pt-4" id="conciliaciones">

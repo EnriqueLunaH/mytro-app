@@ -411,7 +411,22 @@ function crearIdentidad(events: PaymentEvent[], memoria?: MemoriaAlias, contrapa
     if (distintivo && nombre.every((p) => desc.includes(p))) return IDENTIDAD.NOMBRE;
     return parecido === IDENTIDAD.PARCIAL && nombreAbreviado(nombre, desc) ? IDENTIDAD.ABREVIADA : parecido;
   };
-  return { identidad, contradice, objecion };
+
+  /**
+   * Además del alias, la descripción trae una palabra propia de otra contraparte conocida. La misma persona puede
+   * pagar por varios clientes, así que el alias no decide por sí solo cuál es.
+   */
+  const mencionaAOtra = (ev: PaymentEvent, t: BankTxn): boolean => {
+    const deAlias = (memoria && rfcPorAlias(memoria, t.descripcion)?.tokens) ?? [];
+    const explicada = (d: string) => deAlias.includes(d) || palabrasNombre(ev.contraparteNombre).some((p) => abrevia(d, p));
+    const sueltas = palabras(t.descripcion).filter((d) => !STOPWORDS.has(d) && !RUIDO_BANCARIO.has(d) && !explicada(d));
+    const esOtra = ({ clave }: { clave: string }) => clave !== claveContraparte(ev);
+    return (
+      [...nombres.values()].some((o) => esOtra(o) && o.nombre.some((p) => !PALABRAS_GENERICAS.has(p) && sueltas.some((d) => abrevia(d, p)))) ||
+      nombradas(t).some((o) => esOtra(o) && !o.nombre.every((p) => deAlias.some((d) => abrevia(d, p))))
+    );
+  };
+  return { identidad, contradice, objecion, mencionaAOtra };
 }
 
 /**
@@ -649,8 +664,22 @@ export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) =>
 }
 const MIN_SCORE = 0.6;
 
-/** `contrapartes` amplía los nombres conocidos (ver buildContrapartes); sin ella se usan los de `events`. */
-export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolver?: Resolver, memoria?: MemoriaAlias, contrapartes?: Contraparte[]): Promise<ReconcileOutput> {
+/**
+ * `contrapartes` amplía los nombres conocidos (ver buildContrapartes); sin ella se usan los de `events`.
+ *
+ * `soloIndiscutibles` es para la segunda pasada (ver reproceso.ts): una sola ronda que asigna lo que identifica un
+ * RFC o un alias, cuadra al centavo y supera por evidencia a todas las alternativas con las que choca, incluidas
+ * las sumas desplazadas. Como no hay más rondas, descartar después una de sus propuestas no deja a otra sin rival.
+ * No consulta al resolutor ni arma la cola.
+ */
+export async function reconcile(
+  events: PaymentEvent[],
+  txns: BankTxn[],
+  resolver?: Resolver,
+  memoria?: MemoriaAlias,
+  contrapartes?: Contraparte[],
+  { soloIndiscutibles = false }: { soloIndiscutibles?: boolean } = {},
+): Promise<ReconcileOutput> {
   const evById = new Map(events.map((e) => [e.id, e]));
   const txById = new Map(txns.map((t) => [t.id, t]));
   const usedEv = new Set<string>();
@@ -662,7 +691,7 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
   // Paso 1: todas las alternativas, antes de reservar movimientos o facturas.
   // Un traspaso propio no paga facturas, así que no entra a pares, sumas ni resolutor.
   const conciliables = txns.filter((t) => !esTraspasoPropio(t));
-  const { identidad, contradice, objecion } = crearIdentidad(events, memoria, contrapartes);
+  const { identidad, contradice, objecion, mencionaAOtra } = crearIdentidad(events, memoria, contrapartes);
   const pares: Alternativa[] = [];
   const gruposSuma: { txn: BankTxn; contraparte: string; cands: PaymentEvent[] }[] = [];
   for (const t of conciliables) {
@@ -758,7 +787,12 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
     const lidera = (s: Alternativa) => porTxn.get(s.txnId)!.every((r) => r === s || ventaja(s, r));
     const lideres = new Set(sumas.filter(lidera));
 
-    const paresClaros = ps.filter((p) => {
+    const indiscutible = (a: Alternativa) =>
+      !a.truncada && a.exacta && a.identidad === IDENTIDAD.RFC && !a.objecion && !a.contradicciones.length &&
+      !a.eventIds.some((id) => mencionaAOtra(evById.get(id)!, txById.get(a.txnId)!)) &&
+      [...ps, ...sumas, ...descartadas].every((r) => r === a || ventaja(a, r) || !comparten(a, r));
+
+    const paresClaros = soloIndiscutibles ? ps.filter(indiscutible) : ps.filter((p) => {
       if (p.objecion || p.contradicciones.length) return false;
       // Un par que la descripción atribuye a otro nombre no le quita margen al que sí identifica.
       const rival = (q: Alternativa) => q !== p && comparten(p, q) && !((q.objecion === "otra" || q.objecion === "ajeno") && ventaja(p, q));
@@ -769,7 +803,7 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
         return (ventaja(s, p) || (lideres.has(s) && !ventaja(p, s))) && comparten(p, s);
       });
     });
-    const sumasClaras = [...lideres].filter((s) => !s.truncada && !s.contradicciones.length && s.identidad >= IDENTIDAD.ABREVIADA && [...ps, ...sumas].every((r) => r === s || ventaja(s, r) || !comparten(s, r)));
+    const sumasClaras = soloIndiscutibles ? sumas.filter(indiscutible) : [...lideres].filter((s) => !s.truncada && !s.contradicciones.length && s.identidad >= IDENTIDAD.ABREVIADA && [...ps, ...sumas].every((r) => r === s || ventaja(s, r) || !comparten(s, r)));
 
     for (const a of paresClaros) {
       const p = a.par!;
@@ -804,6 +838,7 @@ export async function reconcile(events: PaymentEvent[], txns: BankTxn[], resolve
       if (porAlias) stats.porAlias++;
       changed = true;
     }
+    if (soloIndiscutibles) return { matches, review, stats };
   }
 
   // Paso 3: los movimientos que todavía tienen una suma posible van a revisión con todas sus opciones.

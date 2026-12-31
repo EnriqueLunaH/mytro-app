@@ -1,6 +1,7 @@
 import { audit } from "./audit";
 import { aprenderAlias, type AliasAprendido, type MemoriaAlias } from "./memoria";
 import { actualizarRevision, claveContraparte, cuadraSuma, elegibleParaSuma, MAX_FACTURAS_SUMA, MIN_FACTURAS_SUMA } from "./reconcile";
+import { segundaPasada } from "./reproceso";
 import { calcularResumen } from "./resumen";
 import type { BankTxn, Match, PaymentEvent, ReconciliationResult, ReviewItem, TraceEvent } from "./types";
 
@@ -99,6 +100,7 @@ export function validarRevision(
   return null;
 }
 
+/** Aplica solo lo que decidió la persona. Es la referencia para medir qué aporta `aplicarRevisionConMemoria`. */
 export function aplicarRevision(
   result: ReconciliationResult,
   itemId: string,
@@ -157,5 +159,47 @@ export function aplicarRevision(
       ms: 0,
     });
   const resumen = calcularResumen({ cfdis, txns, events, matches, review, findings, llmDisponible: result.resumen.llmDisponible });
-  return { result: { ...result, matches, review, findings, trace, resumen }, memoria: mem, aprendidos };
+  const txnIdsRevisados = [...new Set([...(result.txnIdsRevisados ?? []), ...decisiones.map((decision) => decision.txnId)])];
+  return { result: { ...result, matches, review, txnIdsRevisados, findings, trace, resumen }, memoria: mem, aprendidos };
+}
+
+export interface RevisionConMemoria {
+  result: ReconciliationResult;
+  memoria: MemoriaAlias;
+  /** Lo que enseñó la persona. Las asignaciones automáticas no enseñan nada. */
+  aprendidos: AliasAprendido[];
+  /** Conciliaciones que agregó la segunda pasada: lo único que `result.matches` tiene de más que `aplicarRevision`. */
+  automaticasExtra: Match[];
+  /** El alias recién aprendido que explica cada una, por id de movimiento. */
+  atribuciones: Record<string, AliasAprendido>;
+  /** `omitida`: no hubo alias nuevos. `fallida`: se conserva la revisión de la persona, sin cambios automáticos. */
+  pasada: "omitida" | "completa" | "fallida";
+}
+
+/**
+ * Aplica la revisión de la persona y, si enseñó un alias nuevo, busca una sola vez, sin IA, otros movimientos
+ * pendientes que ese alias explique. Rechaza la promesa solo si la decisión de la persona no es válida.
+ */
+export async function aplicarRevisionConMemoria(
+  result: ReconciliationResult,
+  itemId: string,
+  decisiones: DecisionHumana[],
+  memoria: MemoriaAlias,
+  fecha: string,
+): Promise<RevisionConMemoria> {
+  const humana = aplicarRevision(result, itemId, decisiones, memoria, fecha);
+  if (!humana.aprendidos.length) return { ...humana, automaticasExtra: [], atribuciones: {}, pasada: "omitida" };
+  try {
+    const pasada = await segundaPasada(humana.result, { anterior: memoria, actual: humana.memoria, aprendidos: humana.aprendidos });
+    return { ...humana, ...pasada, pasada: "completa" };
+  } catch {
+    const aviso: TraceEvent = {
+      agent: "Conciliador",
+      step: "Segunda pasada tras la revisión",
+      detail: "No se pudo completar la segunda pasada; se conservó la revisión de la persona, sin cambios automáticos",
+      status: "aviso",
+      ms: 0,
+    };
+    return { ...humana, result: { ...humana.result, trace: [...humana.result.trace, aviso] }, automaticasExtra: [], atribuciones: {}, pasada: "fallida" };
+  }
 }

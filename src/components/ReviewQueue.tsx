@@ -15,6 +15,8 @@ interface ReviewQueueProps {
   evLabel: (eventId: string) => string;
   /** La memoria se está actualizando: se conservan las selecciones, pero no se puede confirmar aún. */
   ocupada: boolean;
+  /** El motivo de la espera es una confirmación que se está aplicando. */
+  confirmando: boolean;
   onConfirm: (itemId: string, decisiones: DecisionHumana[]) => void;
 }
 
@@ -24,7 +26,7 @@ interface GrupoRevisionProps extends ReviewQueueProps {
   evById: Map<string, PaymentEvent>;
 }
 
-function GrupoRevision({ result, item, movimientos, evById, evLabel, ocupada, onConfirm }: GrupoRevisionProps) {
+function GrupoRevision({ result, item, movimientos, evById, evLabel, ocupada, confirmando, onConfirm }: GrupoRevisionProps) {
   const { t, lang, locale } = useI18n();
   const [seleccion, setSeleccion] = useState<Record<string, string[]>>({});
   const moneda = new Intl.NumberFormat(locale, { style: "currency", currency: "MXN", currencyDisplay: "narrowSymbol" });
@@ -40,7 +42,7 @@ function GrupoRevision({ result, item, movimientos, evById, evLabel, ocupada, on
 
   let mensaje: MessageKey | null = null;
   if (ocupada) {
-    mensaje = "review.busy";
+    mensaje = confirmando ? "review.confirming" : "review.busy";
   } else if (obsoletas.some(Boolean)) {
     mensaje = "review.outdated";
   } else if (marcados.some((valores) => valores.length === 0)) {
@@ -117,7 +119,7 @@ function GrupoRevision({ result, item, movimientos, evById, evLabel, ocupada, on
   );
 }
 
-export function ReviewQueue({ result, evLabel, ocupada, onConfirm }: ReviewQueueProps) {
+export function ReviewQueue({ result, evLabel, ocupada, confirmando, onConfirm }: ReviewQueueProps) {
   const { t } = useI18n();
   if (result.review.length === 0) return <p className="text-sm text-muted">{t("review.none")}</p>;
 
@@ -135,6 +137,7 @@ export function ReviewQueue({ result, evLabel, ocupada, onConfirm }: ReviewQueue
           evById={evById}
           evLabel={evLabel}
           ocupada={ocupada}
+          confirmando={confirmando}
           onConfirm={onConfirm}
         />
       ))}
