@@ -7,7 +7,7 @@ import { ejecutar, medirMemoria } from "../../../scripts/eval-memoria";
 import {
   agregar, clavesDeHallazgos, construirComparativa, MODALIDADES, proporcion, verificarComparativa, type Modalidad, type RunComparado,
 } from "../../../scripts/memoria-comparada";
-import { evaluate } from "../evaluate";
+import { evaluate, VERSION_EVALUADOR, type EvalReportActual } from "../evaluate";
 import { MEMORIA_VACIA } from "../memoria";
 import { runPipeline } from "../pipeline";
 import { buildRecurringMonths } from "../recurrente";
@@ -396,7 +396,17 @@ describe("A7: línea de comandos", () => {
     expect(await ejecutar([], { destinos })).toBe(0);
     expect(readdirSync(carpeta)).toEqual(["historico.json"]);
     const historico = leer(join(DATOS, "eval-memoria.json"));
-    expect(leer(destinos.historico)).toEqual({ ...historico, fecha: expect.any(String) });
+    const nuevo = leer(destinos.historico);
+    // El histórico es del evaluador 1. Una medición nueva reproduce todo lo que trae y solo agrega lo que mide el 2.
+    const comoHistorico = (reporte: EvalReportActual) => {
+      const { versionEvaluador, movimientosEnRevision, contable, decisiones, ...resto } = reporte;
+      expect({ versionEvaluador, decisiones }).toEqual({ versionEvaluador: VERSION_EVALUADOR, decisiones: null });
+      expect(contable.correctas).toBe(resto.conciliacion.tp);
+      expect(movimientosEnRevision).toBeGreaterThanOrEqual(resto.enRevision);
+      return resto;
+    };
+    for (const run of nuevo.runs) for (const etapa of ["antes", "despues"]) run[etapa] = comoHistorico(run[etapa]);
+    expect(nuevo).toEqual({ ...historico, fecha: expect.any(String) });
   });
 
   it("una regresión devuelve un código distinto de cero y no escribe", async () => {
